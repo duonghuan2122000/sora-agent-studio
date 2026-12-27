@@ -90,11 +90,11 @@ Mỗi hạng mục: dựng đúng 1 nhóm component trong `prototype/Components.
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ C-01 | `sora-button` (primary/secondary/ghost/danger/disabled/icon-only) | FE | 2 | N-05, N-06 | Props `variant`, `disabled`, slot icon; test Vitest cho từng variant render đúng class; khớp hình `Components.dc.html` phần `sora-button` |
-| C-02 | `sora-input` + `sora-textarea` + `sora-select` (kèm state lỗi) | FE | 3 | N-05, N-06 | Props `label`, `error`, `modelValue` (v-model); test render + emit `update:modelValue`; khớp phần `sora-input / sora-textarea / sora-select` |
-| C-03 | `sora-tag` (default/thành công/cảnh báo/lỗi/trung tính) | FE | 1 | N-05, N-06 | Props `tone`; test render đúng class theo tone |
+| ✅ C-02 | `sora-input` + `sora-textarea` + `sora-select` (kèm state lỗi) | FE | 3 | N-05, N-06 | Props `label`, `error`, `modelValue` (v-model); test render + emit `update:modelValue`; khớp phần `sora-input / sora-textarea / sora-select` |
+| ✅ C-03 | `sora-tag` (default/thành công/cảnh báo/lỗi/trung tính) | FE | 1 | N-05, N-06 | Props `tone`; test render đúng class theo tone |
 | C-04 | `sora-file-chip` + `sora-dropzone` (chỉ UI: hiển thị file, sự kiện `@drop`/`@files-selected`, chưa xử lý nghiệp vụ) | FE | 3 | N-05, N-06 | Test giả lập event `drop`/`change` phát đúng payload; khớp phần `sora-file-chip / sora-dropzone` |
 | ✅ C-05 | `sora-tabs` + `sora-nav-item` | FE | 2 | N-05, N-06 | Props `items`, `activeKey`, emit `update:activeKey`; test chuyển tab đổi `activeKey`; khớp phần `sora-tabs / sora-nav-item` |
-| C-06 | `sora-chat-bubble` (role user/assistant) | FE | 1 | N-05, N-06 | Props `role`, slot nội dung; test render đúng class theo role |
+| ✅ C-06 | `sora-chat-bubble` (role user/assistant) | FE | 1 | N-05, N-06 | Props `role`, slot nội dung; test render đúng class theo role |
 | C-07 | `sora-progress` + `sora-spinner` + `sora-avatar` | FE | 2 | N-05, N-06 | Props tương ứng (`percent`, `label`, `initials`/`src`); test render; `sora-spinner` dùng được cho khối "đang xử lý" ở làn M |
 | C-08 | `sora-modal` (header/body/footer slot, nút đóng, backdrop) | FE | 2 | N-05, N-06 | Props `open`, emit `close`; test mở/đóng qua prop; khớp phần `sora-modal` (ví dụ "Xoá hội thoại này?") |
 
@@ -178,11 +178,11 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 ### Làn C — Component Library
 - [x] C-01 — sora-button
-- [ ] C-02 — sora-input/textarea/select
-- [ ] C-03 — sora-tag
+- [x] C-02 — sora-input/textarea/select
+- [x] C-03 — sora-tag
 - [ ] C-04 — sora-file-chip/dropzone
 - [x] C-05 — sora-tabs/nav-item
-- [ ] C-06 — sora-chat-bubble
+- [x] C-06 — sora-chat-bubble
 - [ ] C-07 — sora-progress/spinner/avatar
 - [ ] C-08 — sora-modal
 
