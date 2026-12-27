@@ -41,3 +41,12 @@ Ba hạng mục chạy song song qua `/sora-new-features`:
 - **C-05** (PR #18, `feature/C-05`): `sora-tabs` + `sora-nav-item` — props `items`/`activeKey`, emit `update:activeKey`.
 
 Đợt 0 (N-01..N-07) hoàn tất toàn bộ. Tạo page mới `component-library` (làn C) tổng hợp component đã xong + còn lại; cập nhật `kien-truc-ky-thuat` (mục khung layout N-07, link sang component-library), `lo-trinh-va-lan` (trạng thái Đợt 0 xong, làn C bắt đầu), `index.md`. `docs/lo-trinh.md`: đánh `✅ N-07`, `✅ C-01`, `✅ C-05`, tick checklist. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | C-02, C-03, C-06 — component sora-input/textarea/select, sora-tag, sora-chat-bubble (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **C-02** (PR #23, `feature/C-02`): `sora-input` + `sora-textarea` + `sora-select`, mỗi loại một thư mục riêng, props `label`/`error`/`modelValue` (v-model), `sora-select` thêm `options`. Quyết định: không bọc chung một component `sora-field.vue` trừu tượng — mỗi component tự quản DOM gốc, chỉ dùng chung style `sora-field` (copy riêng từng thư mục).
+- **C-03** (PR #22, `feature/C-03`): `sora-tag` — prop `tone` (`default|success|warning|danger|neutral`).
+- **C-06** (PR #21, `feature/C-06`): `sora-chat-bubble` — prop `role: 'user'|'assistant'`, slot nội dung, căn trái/phải theo role.
+
+Cập nhật `component-library` (thêm 3 component vào "Đã hoàn thành", còn lại C-04/C-07/C-08), `lo-trinh-va-lan` (trạng thái làn C: C-01,C-02,C-03,C-05,C-06 ✅). `docs/lo-trinh.md`: đánh `✅ C-02`, `✅ C-03`, `✅ C-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.

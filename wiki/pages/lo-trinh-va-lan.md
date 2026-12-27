@@ -51,4 +51,4 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 
 ## Trạng thái tiến độ
 
-Tính đến lần ingest gần nhất (2026-12-27): **Đợt 0 (N-01…N-07) đã ✅ toàn bộ** — scaffold Wails, migration runner SQLite, hợp đồng khung event/type, SCSS nền, lint/test tooling, và khung layout app (`AppShell.vue` + router). Làn `C` — Component Library đã bắt đầu: **C-01 (sora-button), C-05 (sora-tabs/nav-item) đã ✅** (xem [[component-library]]); còn lại C-02, C-03, C-04, C-06, C-07, C-08. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
+Tính đến lần ingest gần nhất (2026-12-27): **Đợt 0 (N-01…N-07) đã ✅ toàn bộ** — scaffold Wails, migration runner SQLite, hợp đồng khung event/type, SCSS nền, lint/test tooling, và khung layout app (`AppShell.vue` + router). Làn `C` — Component Library: **C-01, C-02, C-03, C-05, C-06 đã ✅** (xem [[component-library]]); còn lại C-04, C-07, C-08. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
