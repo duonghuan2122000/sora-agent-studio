@@ -51,4 +51,4 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 
 ## Trạng thái tiến độ
 
-Tính đến lần ingest gần nhất (2026-12-27): **N-01, N-02, N-03, N-04 đã ✅** — xong toàn bộ scaffold Wails, migration runner SQLite, và hợp đồng khung event/type. Các hạng mục còn lại của Đợt 0 (N-05 SCSS nền, N-06 lint/test tooling, N-07 khung layout app) chưa bắt đầu; đều chỉ phụ thuộc N-01 nên có thể làm song song. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
+Tính đến lần ingest gần nhất (2026-12-27): **N-01…N-06 đã ✅** — xong toàn bộ scaffold Wails, migration runner SQLite, hợp đồng khung event/type, SCSS nền và lint/test tooling (`make check` pass đủ 4 lệnh bắt buộc). Chỉ còn **N-07** (khung layout app, phụ thuộc N-01+N-05) trong Đợt 0, mở khoá toàn bộ làn `C` — Component Library. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
