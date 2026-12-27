@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cài đặt Model & Provider</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F7F6F2;--surface:#FFFFFF;--border:#E3E0D9;--text:#211F1C;--text2:#716C62;--accent:#3B6E8F;--accent-soft:#E8F0F4;--danger:#C0392B;--success:#2F7D5B;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.lbl{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.fld{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:13.5px;outline:none}
+</style>
+</helmet>
+<div style="width:100%;min-height:860px;display:flex">
+
+  <aside style="width:260px;min-width:220px;flex:0 0 260px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 16px">
+    <div style="display:flex;align-items:center;gap:10px;padding:0 4px 20px 4px">
+      <div style="width:28px;height:28px;border-radius:8px;background:var(--accent);display:flex;align-items:center;justify-content:center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.2 4.2l2.2 2.2M17.6 17.6l2.2 2.2M2 12h3M19 12h3M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg>
+      </div>
+      <span style="font-weight:700;font-size:15px">Sora Agent</span>
+    </div>
+    <a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--text2);font-size:14px;font-weight:500;margin-bottom:4px">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Hỏi đáp
+    </a>
+    <a href="Settings.dc.html" style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600;margin-bottom:4px">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Cài đặt
+    </a>
+  </aside>
+
+  <section style="flex:1;min-width:0;overflow:auto;padding:36px 44px;display:flex;flex-direction:column;gap:22px;max-width:900px">
+    <div>
+      <h1 style="margin:0 0 4px;font-size:22px">Cài đặt</h1>
+      <p style="margin:0;color:var(--text2);font-size:13.5px;max-width:560px">Quản lý kết nối model/provider và tuỳ chỉnh prompt mặc định của agent.</p>
+    </div>
+
+    <div style="display:flex;gap:4px;border-bottom:1px solid var(--border)">
+      <div onClick="{{pickModel}}" style="padding:9px 4px;margin-right:22px;font-size:13.5px;font-weight:600;cursor:pointer;color:{{modelColor}};border-bottom:2px solid {{modelBorder}}">Model &amp; Provider</div>
+      <div onClick="{{pickPrompt}}" style="padding:9px 4px;font-size:13.5px;font-weight:600;cursor:pointer;color:{{promptColor}};border-bottom:2px solid {{promptBorder}}">Prompt &amp; Instruction</div>
+    </div>
+
+    <sc-if value="{{isModel}}" hint-placeholder-val="{{true}}">
+    <!-- Danh sách kết nối đã lưu -->
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.04em">Kết nối đã lưu</div>
+
+      <div style="background:var(--surface);border:1.5px solid var(--accent);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+            <span style="font-size:14px;font-weight:700">Claude (qua proxy nội bộ)</span>
+            <span style="font-size:11px;font-weight:700;background:#D8E9DE;color:var(--success);padding:2px 9px;border-radius:999px">Mặc định</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text2);font-family:monospace">https://api.anthropic.com/v1 · model: claude-sonnet-5</div>
+        </div>
+        <div style="display:flex;gap:8px;flex:0 0 auto">
+          <button style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Sửa</button>
+          <button aria-label="Xoá kết nối" style="width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="min-width:0">
+          <div style="font-size:14px;font-weight:700;margin-bottom:3px">GPT-4o mini</div>
+          <div style="font-size:12.5px;color:var(--text2);font-family:monospace">https://api.openai.com/v1 · model: gpt-4o-mini</div>
+        </div>
+        <div style="display:flex;gap:8px;flex:0 0 auto">
+          <button style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Đặt mặc định</button>
+          <button style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Sửa</button>
+          <button aria-label="Xoá kết nối" style="width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div style="min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+            <span style="font-size:14px;font-weight:700">Llama 3 (local)</span>
+            <span style="font-size:11px;font-weight:700;background:#F7E6D8;color:#B4651A;padding:2px 9px;border-radius:999px">Chưa kết nối được</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text2);font-family:monospace">http://localhost:11434/v1 · model: llama3</div>
+        </div>
+        <div style="display:flex;gap:8px;flex:0 0 auto">
+          <button style="padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer">Sửa</button>
+          <button aria-label="Xoá kết nối" style="width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form thêm kết nối mới -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <div style="font-size:14px;font-weight:700">Thêm kết nối mới</div>
+      </div>
+
+      <div style="margin-bottom:16px">
+        <label class="lbl" for="s1">Tên kết nối</label>
+        <input id="s1" class="fld" type="text" placeholder="VD: Claude production, OpenAI backup...">
+      </div>
+
+      <div style="margin-bottom:16px">
+        <label class="lbl" for="s3">Base URL</label>
+        <input id="s3" class="fld" type="text" placeholder="https://api.openai.com/v1" style="font-family:monospace">
+        <div style="font-size:11.5px;color:var(--text2);margin-top:5px">Endpoint tương thích chuẩn OpenAI — ví dụ Base URL của Ollama local: http://localhost:11434/v1</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:18px">
+        <div>
+          <label class="lbl" for="s4">API Key</label>
+          <input id="s4" class="fld" type="password" placeholder="sk-••••••••••••••••" style="font-family:monospace">
+        </div>
+        <div>
+          <label class="lbl" for="s5">Header xác thực</label>
+          <select id="s5" class="fld" style="background:#fff">
+            <option>Authorization: Bearer</option>
+            <option>x-api-key</option>
+          </select>
+        </div>
+      </div>
+
+      <button style="display:flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--accent);border-radius:9px;background:var(--accent-soft);color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:18px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 4v5h-5"/></svg>
+        Tải danh sách model từ Base URL này
+      </button>
+
+      <!-- Bảng model editable, load sau khi kết nối thành công -->
+      <div style="margin-bottom:18px">
+        <label class="lbl">Model khả dụng</label>
+        <div style="border:1px solid var(--border);border-radius:9px;overflow:hidden">
+          <div style="display:grid;grid-template-columns:1fr 1fr 32px;gap:0;background:#FAF9F6;border-bottom:1px solid var(--border)">
+            <div style="padding:8px 12px;font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.03em">Tên hiển thị</div>
+            <div style="padding:8px 12px;font-size:11.5px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.03em">Model ID</div>
+            <div></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 32px;gap:0;border-bottom:1px solid var(--border);align-items:center">
+            <input type="text" value="GPT-4o" style="padding:9px 12px;border:none;border-right:1px solid var(--border);font-family:inherit;font-size:13px;outline:none;background:transparent">
+            <input type="text" value="gpt-4o" style="padding:9px 12px;border:none;font-family:monospace;font-size:12.5px;outline:none;background:transparent">
+            <button aria-label="Xoá dòng" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 32px;gap:0;border-bottom:1px solid var(--border);align-items:center">
+            <input type="text" value="GPT-4o mini" style="padding:9px 12px;border:none;border-right:1px solid var(--border);font-family:inherit;font-size:13px;outline:none;background:transparent">
+            <input type="text" value="gpt-4o-mini" style="padding:9px 12px;border:none;font-family:monospace;font-size:12.5px;outline:none;background:transparent">
+            <button aria-label="Xoá dòng" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 32px;gap:0;align-items:center">
+            <input type="text" value="GPT-4 Turbo" style="padding:9px 12px;border:none;border-right:1px solid var(--border);font-family:inherit;font-size:13px;outline:none;background:transparent">
+            <input type="text" value="gpt-4-turbo" style="padding:9px 12px;border:none;font-family:monospace;font-size:12.5px;outline:none;background:transparent">
+            <button aria-label="Xoá dòng" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <button style="display:flex;align-items:center;gap:5px;margin-top:8px;padding:6px 10px;border:1px dashed var(--border);border-radius:7px;background:#fff;font-family:inherit;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          Thêm dòng
+        </button>
+        <div style="font-size:11.5px;color:var(--text2);margin-top:6px">Model tự động liệt kê sau khi bấm "Tải danh sách model". Có thể sửa tên hiển thị, thêm/xoá model thủ công nếu provider không hỗ trợ tự liệt kê.</div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <button style="display:flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--border);border-radius:9px;background:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg>
+          Kiểm tra kết nối
+        </button>
+        <button style="padding:9px 18px;border:none;border-radius:9px;background:var(--accent);color:#fff;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer">Lưu kết nối</button>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isPrompt}}" hint-placeholder-val="{{false}}">
+    <div style="display:flex;flex-direction:column;gap:18px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+          <div style="font-size:14px;font-weight:700">System prompt</div>
+          <button style="padding:5px 10px;border:1px solid var(--border);border-radius:7px;background:#fff;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--text2);cursor:pointer">Khôi phục mặc định</button>
+        </div>
+        <p style="margin:0 0 12px;font-size:12.5px;color:var(--text2)">Chỉ dẫn nền cố định cho agent: vai trò, nguyên tắc trả lời, ngôn ngữ, giới hạn phạm vi. Áp dụng cho mọi phiên hỏi đáp.</p>
+        <textarea class="fld" rows="7" style="resize:vertical;font-family:monospace;font-size:12.5px;line-height:1.6">Bạn là Sora Agent — trợ lý văn phòng nội bộ. Luôn trả lời bằng tiếng Việt, ngắn gọn, có trích dẫn nguồn file khi dùng dữ liệu đính kèm. Không tự suy diễn số liệu khi không có trong tài liệu nguồn. Nếu không chắc chắn, hãy nói rõ là không chắc chắn thay vì đoán.</textarea>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px">
+        <div style="font-size:14px;font-weight:700;margin-bottom:6px">User prompt mặc định</div>
+        <p style="margin:0 0 12px;font-size:12.5px;color:var(--text2)">Nội dung gợi ý điền sẵn vào ô nhập câu hỏi khi bắt đầu phiên hỏi đáp mới (người dùng có thể sửa hoặc xoá trước khi gửi).</p>
+        <textarea class="fld" rows="3" style="resize:vertical;font-size:13.5px;line-height:1.6" placeholder="VD: Tóm tắt nội dung chính của file vừa đính kèm giúp tôi"></textarea>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end">
+        <button style="padding:9px 18px;border:none;border-radius:9px;background:var(--accent);color:#fff;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer">Lưu thay đổi</button>
+      </div>
+    </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  state = { tab: 'model' };
+  renderVals() {
+    const tab = this.state.tab;
+    const colorFor = (t) => (tab === t ? 'var(--accent)' : 'var(--text2)');
+    const borderFor = (t) => (tab === t ? 'var(--accent)' : 'transparent');
+    return {
+      isModel: tab === 'model',
+      isPrompt: tab === 'prompt',
+      modelColor: colorFor('model'), modelBorder: borderFor('model'),
+      promptColor: colorFor('prompt'), promptBorder: borderFor('prompt'),
+      pickModel: () => this.setState({ tab: 'model' }),
+      pickPrompt: () => this.setState({ tab: 'prompt' })
+    };
+  }
+}
+</script>
+</body>
+</html>

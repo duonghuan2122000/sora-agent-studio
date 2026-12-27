@@ -1,0 +1,57 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Components.dc.html": {
+      "expand": "fill",
+      "h": 1950,
+      "title": "Component Library",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1600,
+      "is_interactive": true,
+      "title": "Hỏi đáp - màn hình chính",
+      "w": 1480,
+      "x": 1343,
+      "y": -193
+    },
+    "Settings.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "is_interactive": true,
+      "title": "Cài đặt Model & Provider",
+      "w": 1280,
+      "x": 2920,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-27T14:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "title1": {
+      "kind": "title1",
+      "maxW": 4080,
+      "text": "Sora Agent Studio — Components & Screens",
+      "w": 240,
+      "x": 0,
+      "y": -320
+    }
+  },
+  "order": [
+    "Components.dc.html",
+    "Main.dc.html",
+    "Settings.dc.html"
+  ],
+  "pages": [],
+  "title": "Sora Agent Studio - UI Prototype"
+}
