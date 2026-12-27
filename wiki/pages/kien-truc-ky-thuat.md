@@ -48,6 +48,12 @@ app/
 
 Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template còn giữ `HelloWorld.vue` làm giao diện mẫu, thay ở N-07.
 
+Sau N-02/N-03/N-04 (hợp đồng khung + lưu trữ):
+
+- **Migration runner (N-02)**: `app/core/internal/database/migrate.go` tự viết — đọc các file `.sql` nhúng qua `embed.FS` (`app/core/database/migrations/embed.go`), tên file dạng `<version 4 chữ số>_<tên>.sql`, sort theo version rồi chạy tuần tự, mỗi migration một transaction, ghi `schema_migrations(version, name, applied_at)`, bỏ qua migration đã áp dụng. Migration đầu `0001_init.sql` chỉ tạo bảng `schema_migrations`. Driver SQLite: `modernc.org/sqlite` (pure Go, không cần CGO/gcc — tránh phụ thuộc toolchain khi build Linux cloud hoặc cross-build Windows/macOS sau này). DB mặc định tại `os.UserConfigDir()/sora-agent-studio/app.db`, mở + migrate trong `startup()` của `app.go`.
+- **Hợp đồng event khung (N-03)**: `app/core/pkg/events/events.go` (package `events`, const PascalCase, ví dụ `ExampleEvent = "example:event"`) và `app/ui/src/shared/events.ts` (const UPPER_SNAKE_CASE tương ứng). Quy ước ghi ngay trong comment 2 file: giá trị chuỗi dạng `"domain:action"`, không hard-code chuỗi event ở nơi gọi `EventsEmit`/`EventsOn`, thêm hằng số mới phải đồng bộ cả hai phía (cùng giá trị chuỗi).
+- **Hợp đồng type khung (N-04)**: `app/core/pkg/types/types.go` (struct ví dụ `ExampleContract`, tag json camelCase) và `app/ui/src/shared/types.ts` (interface tương ứng). Quy ước giống N-03: mỗi type dùng chung phải có bản sao đồng bộ ở cả hai phía, không định nghĩa lặp nơi khác.
+
 (Trước đó dùng tên `app/be`/`app/fe` — đã đổi sang `app/core`/`app/ui` vì app chạy hoàn toàn local trong một tiến trình, không có client-server thật; "core"/"ui" phản ánh đúng vai trò hơn.)
 
 ## UI component & styling

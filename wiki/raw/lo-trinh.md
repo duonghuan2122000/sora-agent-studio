@@ -76,9 +76,9 @@ flowchart LR
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts) | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails build` (Linux) qua không lỗi; `xvfb-run wails dev` khởi động được và thoát sạch (không crash), log không có lỗi — xem giới hạn môi trường ở `cong-nghe.md` mục 0 |
-| N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
-| N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
-| N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
+| ✅ N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
+| ✅ N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
+| ✅ N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
 | N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
 | N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
 | N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
@@ -169,9 +169,9 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 ### Đợt 0 — Nền tảng
 - [x] N-01 — Khởi tạo dự án Wails
-- [ ] N-02 — SQLite + migration runner
-- [ ] N-03 — Hợp đồng event khung
-- [ ] N-04 — Hợp đồng type khung
+- [x] N-02 — SQLite + migration runner
+- [x] N-03 — Hợp đồng event khung
+- [x] N-04 — Hợp đồng type khung
 - [ ] N-05 — SCSS nền
 - [ ] N-06 — Lint/test tooling
 - [ ] N-07 — Khung layout app
