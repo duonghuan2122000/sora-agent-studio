@@ -1,0 +1,20 @@
+// Mixin SCSS nền (N-05)
+@use 'variables' as *;
+
+@mixin flex-center($gap: $space-3) {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+}
+
+@mixin surface-card($radius: $radius-lg) {
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

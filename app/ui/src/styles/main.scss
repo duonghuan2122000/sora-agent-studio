@@ -1,0 +1,4 @@
+// Điểm import SCSS nền — mọi file SCSS khác import qua đây (N-05)
+@use 'variables' as *;
+@use 'mixins' as *;
+@use 'reset';
