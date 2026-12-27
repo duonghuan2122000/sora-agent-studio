@@ -4,13 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Trạng thái hiện tại
 
-Đây là giai đoạn **lập kế hoạch/scaffold**: `app/core`, `app/ui`, `docker`, `scripts`, `wiki` hiện chỉ có `.gitkeep` — chưa có code thật. Nguồn sự thật cho mọi quyết định là 3 file trong `docs/`:
+Đây là giai đoạn **lập kế hoạch/scaffold**: `app/core`, `app/ui`, `docker`, `scripts` hiện chỉ có `.gitkeep` — chưa có code thật.
 
-- `docs/nghiep-vu.md` — mục tiêu nghiệp vụ (Hỏi đáp, đọc file PDF/Word/Excel, chuyển đổi sang `.md`, phân tích thông tin), ràng buộc, ngoài phạm vi.
-- `docs/cong-nghe.md` — quyết định kỹ thuật: nền tảng Wails (Go + Vue), kiến trúc IPC, UI component tự build, SCSS/BEM, SQLite, quy ước dùng chung, yêu cầu type safety/lint/test. **Mục 0** chốt rõ: app nhắm Windows/macOS/Linux, nhưng các phiên Claude Code (cloud, không màn hình thật) chỉ build/test được trên Linux bằng dòng lệnh (`wails build`, `go test`, `vitest`, `xvfb-run` khi cần webview) — không dựa vào thao tác tay trên GUI hay build thử Windows/macOS.
-- `docs/lo-trinh.md` — lộ trình thi công: mọi hạng mục ≤4 giờ (thi công + test), chia theo làn (`N` nền tảng, `C` component library, `M` Hỏi đáp, `S` Cài đặt, `F` đọc file, `D` convert `.md`, `A` phân tích/RAG, `X` hoàn thiện). Trạng thái đánh trực tiếp trong ô "Mã": `N-01` chưa làm, `🚧 N-01` đang làm, `✅ N-01` đã xong.
+## Nguồn kiến thức: đọc wiki trước, không đọc thẳng `docs/`
 
-`prototype/` chứa bản xuất tĩnh (`.dc.html`) của UI prototype thiết kế bằng Claude Artifacts — xem `prototype/README.md` để lấy link artifact tương tác gốc. Đây là nguồn tham khảo UI/UX khi thi công làn `C`/`M`/`S`.
+Kiến thức dự án đã được biên soạn vào `wiki/` theo pattern LLM-wiki (schema: `wiki/CLAUDE.md`). **Luôn bắt đầu từ `wiki/index.md`**, chọn page liên quan rồi đọc sâu — không quét lại `docs/` hay `wiki/raw/` trừ khi page không đủ chi tiết (ví dụ cần đúng số giờ/phụ thuộc từng hạng mục trong lộ trình).
+
+- `wiki/pages/nghiep-vu-cot-loi.md` — 4 nhóm năng lực cốt lõi (Hỏi đáp, đọc file PDF/Word/Excel, chuyển đổi sang `.md`, phân tích), luồng nghiệp vụ, ràng buộc, ngoài phạm vi, rủi ro.
+- `wiki/pages/kien-truc-ky-thuat.md` — quyết định kỹ thuật: Wails (Go+Vue), tách Core/UI qua IPC, quy ước event/type dùng chung, cấu trúc `app/core`+`app/ui`, UI component/SCSS/BEM, SQLite, yêu cầu lint/test.
+- `wiki/pages/moi-truong-thi-cong.md` — app nhắm Windows/macOS/Linux, nhưng các phiên Claude Code (cloud, không màn hình thật) chỉ build/test được trên Linux bằng dòng lệnh — không dựa vào thao tác tay trên GUI hay build thử Windows/macOS.
+- `wiki/pages/prototype-ui.md` — 3 artboard UI prototype (Components, Hỏi đáp, Cài đặt) và link artifact tương tác gốc.
+- `wiki/pages/lo-trinh-va-lan.md` — tổng quan 8 làn thi công, mốc, đường găng, nguyên tắc chia việc, trạng thái tiến độ hiện tại. **Chi tiết từng hạng mục** (mã, giờ, phụ thuộc, tiêu chí xong chính xác) vẫn tra trực tiếp `docs/lo-trinh.md` — trạng thái `✅`/`🚧` ở đó mới là nguồn thật, wiki chỉ tổng hợp.
+
+`docs/` (`nghiep-vu.md`, `cong-nghe.md`, `lo-trinh.md`) là **nguồn sự thật gốc** (đặc biệt `lo-trinh.md` cho trạng thái thi công) và là nơi `/sora-new-feature` ghi lại tiến độ — sửa ở đó khi quyết định/lộ trình đổi, rồi dùng skill `sora-wiki` để đồng bộ lại wiki, đừng chỉ sửa trong `wiki/pages/`.
 
 ## Quy trình thi công một hạng mục
 
@@ -20,11 +26,11 @@ Các bước con có thể gọi riêng: `/sora-spec`, `/sora-plan`, `/sora-task
 
 Quy ước đọc `lo-trinh.md` (quan trọng khi tự chọn hạng mục kế tiếp): chỉ các bảng ở mục 3–7 có cột đầu dạng `X-nn` mới là hạng mục; một phụ thuộc coi là thỏa khi hạng mục đó đã `✅` (hoặc `🚧` nếu phụ thuộc ghi kèm `(hđ)` — chỉ cần hợp đồng kiểu dữ liệu/IPC đã chốt, chưa cần xong hẳn).
 
-Sau khi thi công, dùng `sora-wiki` skill (hoặc nói "gắn vào wiki") để biên soạn kiến thức mới vào `wiki/` — đây là wiki tổng hợp dần (không phải RAG), có `index.md`/`log.md` và schema riêng `wiki/CLAUDE.md`.
+Sau khi thi công, dùng `sora-wiki` skill (hoặc nói "gắn vào wiki") để biên soạn kiến thức mới vào `wiki/`: đọc nguồn thay đổi trong `docs/` (và copy đè vào `wiki/raw/`), cập nhật page liên quan trong `wiki/pages/`, ghi `wiki/log.md`.
 
 Commit theo `/sora-git-commit` (không thêm `Co-Authored-By` trong message do skill tạo, nhưng dòng attribution ở system reminder của phiên vẫn áp dụng khi commit trực tiếp ngoài skill).
 
-## Kiến trúc dự kiến (`docs/cong-nghe.md`)
+## Kiến trúc dự kiến (`wiki/pages/kien-truc-ky-thuat.md`)
 
 ```
 app/
@@ -48,7 +54,7 @@ Nguyên tắc bắt buộc khi code core/ui:
 
 ## Build/lint/test (một khi có code)
 
-Theo `docs/cong-nghe.md` mục 7, "xong" nghĩa là 4 lệnh này đều pass (trong môi trường cloud chỉ Linux, không GUI thật — xem mục 0):
+Theo `wiki/pages/kien-truc-ky-thuat.md`, "xong" nghĩa là các lệnh này đều pass (môi trường cloud chỉ Linux, không GUI thật — xem `wiki/pages/moi-truong-thi-cong.md`):
 
 ```bash
 golangci-lint run          # Go lint
