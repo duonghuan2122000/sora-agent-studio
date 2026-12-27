@@ -1,0 +1,3 @@
+- [x] T001 Tạo `app/core/pkg/types/types.go` với 1 struct `ExampleContract` ví dụ + comment quy ước
+- [x] T002 [P] Tạo `app/ui/src/shared/types.ts` với 1 interface `ExampleContract` tương ứng + comment quy ước
+- [x] T003 Chạy `go build ./pkg/...` và `npx vue-tsc --noEmit` làm bằng chứng test, ghi log vào evidence/
