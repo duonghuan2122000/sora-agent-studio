@@ -1,0 +1,41 @@
+@use '../../styles/variables' as *;
+
+.sora-field {
+  display: block;
+
+  &__label {
+    display: block;
+    font-size: $font-size-sm;
+    font-weight: 600;
+    margin-bottom: $space-3;
+    color: $color-text;
+  }
+
+  &__control {
+    width: 100%;
+    padding: $space-4 $space-5;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    font-family: $font-family-base;
+    font-size: $font-size-base;
+    outline: none;
+    background: $color-surface;
+    color: $color-text;
+  }
+
+  &__error {
+    font-size: $font-size-sm;
+    color: $color-danger;
+    margin-top: $space-2;
+  }
+
+  &--error {
+    .sora-field__label {
+      color: $color-danger;
+    }
+
+    .sora-field__control {
+      border-color: $color-danger;
+    }
+  }
+}
