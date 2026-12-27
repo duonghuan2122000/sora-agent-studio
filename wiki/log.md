@@ -22,3 +22,13 @@ Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục m�
 Cập nhật `kien-truc-ky-thuat` (thêm mục migration runner + quy ước event/type khung), `lo-trinh-va-lan` (trạng thái N-01..N-04 ✅). `docs/lo-trinh.md`: đánh `✅ N-02`, `✅ N-03`, `✅ N-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
 
 Lưu ý vận hành: lần chạy đầu của batch này thất bại một phần vì nhánh `master` cục bộ của session điều phối bị cũ (thiếu merge N-01 do PR merge qua GitHub API không tự fetch về local) — 2/3 agent (N-02, N-04) dừng nhầm vì tưởng N-01 chưa xong, 1 agent (N-03) tự tạo file scaffold giả đè lên. Đã sửa bằng cách `git fetch` + cập nhật `master` cục bộ trước khi tạo worktree, rồi chạy lại cả 3.
+
+## [2026-12-27] ingest | N-05, N-06 — SCSS nền + lint/test tooling (chạy song song)
+
+Hai hạng mục chạy song song qua `/sora-new-features` trên worktree dựa trên `master` đã có N-01..N-04:
+- **N-05** (PR #14, `feature/N-05`): `app/ui/src/styles/_variables.scss` + `_mixins.scss` + `_reset.scss` + `main.scss`, giá trị màu/spacing/font trích từ quét `prototype/*.dc.html` (nền `#F7F6F2`, bề mặt `#FFFFFF`, accent `#2F7D5B`...), export qua custom property `:root`. Thêm `sass` làm dev dependency.
+- **N-06** (PR #15, `feature/N-06`): `.golangci.yml` (schema v2), ESLint 9 flat config + Prettier + Vitest cho FE, `Makefile` gộp `make check` (build frontend trước vì `go:embed` cần `frontend/dist`, rồi chạy đủ 4 lệnh kiểm tra bắt buộc). Sửa 3 lỗi `errcheck` thật phát hiện trong `internal/database/migrate.go`/`migrate_test.go`.
+
+N-07 (khung layout app) bị loại khỏi batch vì phụ thuộc N-05 chưa thỏa tại thời điểm chạy song song — sẽ chạy riêng sau khi N-05 merge.
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục SCSS nền + lint/test tooling cụ thể), `lo-trinh-va-lan` (N-01..N-06 ✅, chỉ còn N-07 trong Đợt 0). `docs/lo-trinh.md`: đánh `✅ N-05`, `✅ N-06`, tick checklist. Raw đồng bộ `lo-trinh.md`.
