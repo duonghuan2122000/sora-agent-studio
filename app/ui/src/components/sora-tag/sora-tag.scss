@@ -1,0 +1,37 @@
+@use '../../styles/variables' as *;
+
+.sora-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: $space-2 $space-4;
+  border-radius: $radius-md;
+  font-family: $font-family-base;
+  font-size: $font-size-sm;
+  font-weight: 600;
+
+  &--default {
+    background: $color-surface-alt;
+    color: $color-text;
+  }
+
+  &--success {
+    background: $color-accent-soft;
+    color: $color-accent;
+  }
+
+  &--warning {
+    background: $color-warning-soft;
+    color: $color-warning;
+  }
+
+  &--danger {
+    background: $color-danger-soft;
+    color: $color-danger;
+  }
+
+  &--neutral {
+    background: $color-surface;
+    color: $color-text-muted;
+    border: 1px solid $color-border;
+  }
+}
