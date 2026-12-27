@@ -11,3 +11,14 @@ Trạng thái dự án tại thời điểm này: giai đoạn tài liệu/kế 
 ## [2026-12-27] ingest | N-01 — Khung dự án Wails
 
 Hạng mục N-01 hoàn tất: `app/core` (Go module `sora-agent-studio/core`, wails.json, main.go, app.go) và `app/ui` (Vue 3 + Vite + TS strict từ template vue-ts). Build Linux qua với `-tags webkit2_41`; `wails dev` dưới Xvfb thoát sạch với `WAILS_DEV_ALLOWED_HOSTS=wails.localhost`. Quyết định: Vite xuất vào `app/core/frontend/dist` vì `go:embed` không vượt thư mục cha. Cập nhật: `kien-truc-ky-thuat`, `moi-truong-thi-cong`, `lo-trinh-va-lan`; raw đồng bộ `lo-trinh.md`, `cong-nghe.md`.
+
+## [2026-12-27] ingest | N-02, N-03, N-04 — Migration runner + hợp đồng khung (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục một worktree/nhánh riêng:
+- **N-02** (PR #11, `feature/N-02`): SQLite + migration runner tự viết (`app/core/internal/database/migrate.go`), embed `.sql` qua `app/core/database/migrations/embed.go`, migration đầu `0001_init.sql` tạo bảng `schema_migrations`. Driver `modernc.org/sqlite` (pure Go). DB tại `os.UserConfigDir()/sora-agent-studio/app.db`, chạy migrate khi `startup()`.
+- **N-03** (PR #12, `feature/N-03-v2`): `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts`, hằng số ví dụ + quy ước đặt tên (`"domain:action"`, PascalCase/UPPER_SNAKE_CASE). PR #9 (lần chạy đầu, lỗi do worktree dựa trên nhánh thiếu N-01) đã đóng, không merge.
+- **N-04** (PR #10, `feature/N-04`): `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts`, struct/interface ví dụ `ExampleContract`.
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục migration runner + quy ước event/type khung), `lo-trinh-va-lan` (trạng thái N-01..N-04 ✅). `docs/lo-trinh.md`: đánh `✅ N-02`, `✅ N-03`, `✅ N-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+Lưu ý vận hành: lần chạy đầu của batch này thất bại một phần vì nhánh `master` cục bộ của session điều phối bị cũ (thiếu merge N-01 do PR merge qua GitHub API không tự fetch về local) — 2/3 agent (N-02, N-04) dừng nhầm vì tưởng N-01 chưa xong, 1 agent (N-03) tự tạo file scaffold giả đè lên. Đã sửa bằng cách `git fetch` + cập nhật `master` cục bộ trước khi tạo worktree, rồi chạy lại cả 3.
