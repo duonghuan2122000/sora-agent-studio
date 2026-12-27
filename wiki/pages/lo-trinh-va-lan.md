@@ -51,4 +51,4 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 
 ## Trạng thái tiến độ
 
-Tính đến lần ingest gần nhất (2026-12-27): **chưa có hạng mục nào bắt đầu** (toàn bộ `N`/`C`/`M`/`S`/`F`/`D`/`A`/`X` còn ở trạng thái chưa đánh dấu) — dự án đang ở giai đoạn tài liệu/kế hoạch. Khi hạng mục đầu tiên hoàn thành, cập nhật mục này (ví dụ: "N-01, N-02 đã ✅; N-03 đang 🚧") thay vì tick lại toàn bộ danh sách chi tiết — danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
+Tính đến lần ingest gần nhất (2026-12-27): **N-01 đã ✅** (khung Wails: `app/core` + `app/ui`, build Linux và `wails dev` dưới Xvfb qua). Các hạng mục khác còn chưa đánh dấu. Khi hạng mục đầu tiên hoàn thành, cập nhật mục này (ví dụ: "N-01, N-02 đã ✅; N-03 đang 🚧") thay vì tick lại toàn bộ danh sách chi tiết — danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).

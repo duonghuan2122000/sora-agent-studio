@@ -46,6 +46,8 @@ app/
     │   └── shared/       # events.ts, types.ts — hợp đồng dùng chung với core
 ```
 
+Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template còn giữ `HelloWorld.vue` làm giao diện mẫu, thay ở N-07.
+
 (Trước đó dùng tên `app/be`/`app/fe` — đã đổi sang `app/core`/`app/ui` vì app chạy hoàn toàn local trong một tiến trình, không có client-server thật; "core"/"ui" phản ánh đúng vai trò hơn.)
 
 ## UI component & styling

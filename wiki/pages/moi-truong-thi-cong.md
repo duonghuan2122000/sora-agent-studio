@@ -17,6 +17,7 @@ Phân biệt rõ hai nền tảng:
 Mọi hạng mục trong [[lo-trinh-va-lan]] phải thi công **và** test được bằng công cụ dòng lệnh trên Linux:
 
 - Biên dịch/chạy thử: `wails build` / `wails dev`, dùng `Xvfb`/`xvfb-run` để có display ảo khi cần webview thật khởi động — không yêu cầu nhìn thấy cửa sổ bằng mắt.
+- **Lệnh Linux đã kiểm chứng (N-01):** Ubuntu 24.04 chỉ có `webkit2gtk-4.1`, nên build/dev cần `-tags webkit2_41`; `wails dev` cần biến `WAILS_DEV_ALLOWED_HOSTS=wails.localhost` nếu không webview bị từ chối host và log có lỗi. Cài thêm gói apt: `libgtk-3-dev libwebkit2gtk-4.1-dev xvfb xauth`. Chụp màn hình ảo: `import -window root` (ImageMagick) khi `Xvfb` đang chạy.
 - Tiêu chí "xong" luôn dựa trên: build không lỗi, `go test ./...`, `vitest run`, lint pass, test tự động — **không** dựa trên thao tác tay trên GUI thật.
 - So khớp UI với [[prototype-ui]] (`prototype/*.dc.html`) bằng cách đọc code/snapshot, không mở app bằng mắt thường.
 
