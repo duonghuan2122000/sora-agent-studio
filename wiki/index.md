@@ -1,0 +1,24 @@
+# Index — Wiki Sora Agent Studio
+
+Wiki tổng hợp kiến thức dự án từ `docs/` của repo, theo pattern LLM-wiki (xem schema ở [[../CLAUDE.md|CLAUDE.md]]). Đọc file này trước, chọn page liên quan rồi đọc sâu — không cần quét lại `raw/`.
+
+## Nghiệp vụ
+
+- [[nghiep-vu-cot-loi]] — 4 nhóm năng lực cốt lõi (hỏi đáp, đọc file, convert `.md`, phân tích), luồng nghiệp vụ tổng thể, ràng buộc & ngoài phạm vi, rủi ro (OCR PDF scan).
+
+## Kỹ thuật
+
+- [[kien-truc-ky-thuat]] — Wails (Go+Vue), tách Core/UI qua IPC, quy ước event/type dùng chung, cấu trúc thư mục `app/core`+`app/ui`, UI component/SCSS, SQLite, chất lượng code (lint/test).
+- [[moi-truong-thi-cong]] — nền tảng sản phẩm (Windows/macOS/Linux) vs. môi trường thi công cloud (chỉ Linux, không GUI thật) — ảnh hưởng tới tiêu chí "xong" của mọi hạng mục.
+
+## UI/UX
+
+- [[prototype-ui]] — 3 artboard Claude Artifacts (Components, Main "Hỏi đáp", Settings "Cài đặt"), state đã thiết kế.
+
+## Lộ trình & vận hành
+
+- [[lo-trinh-va-lan]] — 8 làn (N/C/M/S/F/D/A/X), mốc M1–M4, đường găng, nguyên tắc chia việc, quy trình `/sora-new-feature`, trạng thái tiến độ hiện tại.
+
+## Nguồn (raw)
+
+- `raw/nghiep-vu.md`, `raw/cong-nghe.md`, `raw/lo-trinh.md` — bản sao gốc từ `docs/` tại thời điểm ingest gần nhất (xem `log.md`).

@@ -1,0 +1,49 @@
+---
+title: Nghiệp vụ cốt lõi
+date: 2026-12-27
+tags: [nghiep-vu, mvp]
+sources: [nghiep-vu.md]
+---
+
+# Nghiệp vụ cốt lõi
+
+Sora Agent Studio là app desktop "agent hỗ trợ công việc văn phòng", chạy trên máy cá nhân (Windows/macOS/Linux), giúp xử lý tài liệu và tra cứu thông tin trong một giao diện duy nhất — không cần rời sang trình duyệt hay công cụ khác.
+
+Giai đoạn MVP phục vụ **một người dùng cá nhân trên máy của họ** — chưa có multi-user, phân quyền hay chia sẻ dữ liệu.
+
+## 4 nhóm năng lực cốt lõi
+
+1. **Hỏi đáp thông tin cơ bản** — chat tự do với LLM (API hoặc model local/Ollama), lưu lịch sử trong SQLite, giao diện chat chuẩn (markdown, code block, bảng). Không bao gồm tìm kiếm web real-time ở giai đoạn đầu.
+2. **Đọc thông tin từ file PDF/Word/Excel** — parser riêng từng định dạng (PDF: text layer, có thể cần OCR cho bản scan; Word: heading/đoạn/bảng/list; Excel: theo sheet, giữ cấu trúc hàng/cột), nạp file qua kéo-thả hoặc chọn file, xử lý file lớn theo trang/chunk để không treo UI.
+3. **Chuyển đổi sang `.md`** — mục đích kép: (a) xuất cho người dùng (dễ đọc/lưu/đưa vào hệ thống khác), (b) làm **lớp chuẩn hoá duy nhất** để AI xử lý đồng nhất mọi loại file gốc. Có cache kết quả convert, cho export ra ngoài.
+4. **Phân tích thông tin** — biến tài liệu tĩnh thành insight: tóm tắt, trích xuất số liệu, trả lời câu hỏi theo nội dung file, phát hiện xu hướng dữ liệu Excel. File nhỏ: đẩy thẳng `.md` vào context; file lớn: RAG (chunk + embedding + retrieval). **Phụ thuộc chức năng 2 và 3 đã hoàn chỉnh** — phân tích là lớp nghiệp vụ trên cùng.
+
+Chi tiết kiến trúc/kỹ thuật cho từng nhóm xem [[kien-truc-ky-thuat]]; cách các nhóm này được chia thành hạng mục thi công xem [[lo-trinh-va-lan]].
+
+## Luồng nghiệp vụ tổng thể
+
+```
+Người dùng mở app
+   ├─ (A) Hỏi đáp tự do ──► Chat trực tiếp với LLM
+   └─ (B) Nạp file (PDF/Word/Excel)
+         → Parser đọc raw content theo định dạng
+         → Converter chuẩn hoá → Markdown (cache)
+             ├─► Xem/tải file .md đã convert
+             └─► Đặt câu hỏi về tài liệu
+                   → File nhỏ: đẩy thẳng .md vào prompt
+                   → File lớn: chunk + embedding + retrieval (RAG)
+                   → LLM trả lời: tóm tắt / trích xuất / phân tích xu hướng
+```
+
+UI hợp nhất cả 4 nhóm năng lực vào **một màn hình chat duy nhất** (không tách tab riêng cho đọc file/phân tích) — xem [[prototype-ui]] mục "Hỏi đáp".
+
+## Ràng buộc & ngoài phạm vi
+
+- **Privacy-first**: dữ liệu tài liệu có thể nhạy cảm → ưu tiên xử lý/lưu local, hạn chế gửi toàn bộ nội dung file ra LLM API bên thứ ba trừ khi người dùng chấp nhận.
+- Xử lý file lớn phải bất đồng bộ, hiển thị tiến trình — không làm gián đoạn trải nghiệm.
+- Markdown sinh ra phải giữ đúng cấu trúc bảng/số liệu gốc (đặc biệt Excel) — sai ở bước convert kéo theo sai ở bước phân tích.
+- **Ngoài phạm vi giai đoạn đầu**: chỉnh sửa trực tiếp nội dung PDF/Word/Excel gốc (chỉ đọc + chuyển đổi, không phải trình soạn thảo); tự động hoá workflow văn phòng phức tạp (ký số, phê duyệt...); nhiều người dùng cùng truy cập một phiên (collaborative editing).
+
+## Rủi ro cần lưu ý
+
+- PDF dạng ảnh/scan không có text layer → cần OCR riêng, độ chính xác không tuyệt đối. Đánh giá khả thi kỹ thuật ở hạng mục `F-04` (spike OCR, xem [[lo-trinh-va-lan]]) — khi có kết luận, cập nhật lại mục này.
