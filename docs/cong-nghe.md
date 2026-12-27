@@ -1,0 +1,98 @@
+# Công nghệ sử dụng
+
+## 1. Framework ứng dụng: Wails (Go + Vue)
+
+- **Wails** làm nền tảng đóng gói app desktop: backend Go biên dịch thành binary native, frontend Vue chạy trong webview hệ điều hành (không bundle Chromium như Electron → nhẹ hơn nhiều).
+- Go đảm nhiệm toàn bộ **core logic**: đọc/convert file, xử lý LLM, quản lý DB, business rule.
+- Vue đảm nhiệm toàn bộ **UI**: hiển thị, tương tác người dùng, trình bày dữ liệu.
+
+## 2. Kiến trúc: tách biệt Core (Go) và UI (Vue) qua IPC chuẩn
+
+Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không biết gì về cách dữ liệu được hiển thị.
+
+- **Core (Go)** expose một tập hợp method cố định (bounded methods) qua cơ chế binding của Wails — đây chính là **hợp đồng IPC** giữa hai phía.
+- **UI (Vue)** gọi các method này như gọi hàm async bình thường (Wails tự chuyển tiếp qua kênh IPC nội bộ), không gọi trực tiếp DB, filesystem hay LLM API.
+- Mọi kiểu dữ liệu trao đổi qua IPC (request/response) phải được định nghĩa struct rõ ràng ở phía Go và có type tương ứng ở phía TypeScript (sinh tự động bằng Wails binding generator, hoặc định nghĩa thủ công nếu cần kiểm soát chặt).
+- Core không phụ thuộc Vue; về lý thuyết có thể thay UI khác (CLI, web) mà không sửa Core.
+- Sự kiện bất đồng bộ từ Core → UI (ví dụ: tiến trình convert file, streaming câu trả lời LLM) dùng cơ chế **event emit/listen** của Wails (`runtime.EventsEmit` ở Go, `EventsOn` ở Vue), không polling.
+
+### Cấu trúc thư mục dự kiến (khung, sẽ chi tiết hoá khi code-map)
+
+```
+app/
+├── be/           # Core: Go (Wails backend)
+│   ├── internal/ # business logic, không export
+│   └── pkg/      # các method bind cho frontend (IPC contract)
+└── fe/           # UI: Vue (Wails frontend)
+    ├── src/
+    │   ├── components/   # UI controls thuần, tự build
+    │   ├── views/
+    │   ├── styles/       # SCSS theo BEM
+    │   └── types/        # type generated/synced từ Go struct
+```
+
+## 3. UI Components: build thuần từ đầu
+
+- **Không dùng UI library/framework có sẵn** (không Element Plus, Vuetify, Ant Design Vue...).
+- Mọi control (button, input, modal, dropdown, table...) tự thiết kế và code từ đầu, đảm bảo:
+  - Kiểm soát hoàn toàn hành vi, style, accessibility.
+  - Không phụ thuộc bundle size hay breaking change của thư viện ngoài.
+- Mỗi component là một đơn vị độc lập: `.vue` (logic + template) + file `.scss` riêng.
+
+## 4. Styling: SCSS + BEM, tiền tố `sora-*`
+
+- Toàn bộ style viết bằng **SCSS**, không dùng CSS-in-JS hay utility-class framework (Tailwind...).
+- Quy ước đặt tên theo **BEM** (Block\_\_Element--Modifier), mọi class bắt đầu bằng `sora-`:
+  ```scss
+  .sora-button { }
+  .sora-button__icon { }
+  .sora-button--primary { }
+  .sora-button--disabled { }
+
+  .sora-modal { }
+  .sora-modal__header { }
+  .sora-modal__body { }
+  .sora-modal--fullscreen { }
+  ```
+- Biến dùng chung (màu, spacing, font, z-index...) định nghĩa tập trung trong SCSS variables/partials (ví dụ `_variables.scss`, `_mixins.scss`), import vào từng component.
+- Không viết style trùng lặp giữa các component — phần dùng chung đưa vào partial import.
+
+## 5. Dữ liệu: SQLite
+
+- Toàn bộ dữ liệu local (lịch sử chat, metadata file đã nạp, cache nội dung `.md` đã convert, embedding cho RAG...) lưu trong **SQLite**, một file DB duy nhất trên máy người dùng.
+- Go dùng driver/ORM SQLite (ví dụ `mattn/go-sqlite3` hoặc `modernc.org/sqlite` cho bản thuần Go không cần CGO) truy cập DB trực tiếp từ Core — UI không bao giờ chạm vào DB.
+- Migration schema quản lý bằng file `.sql` versioned trong `app/be/database/migrations/` (tương tự pattern đã dùng ở dự án tham khảo sora-restaurant).
+
+## 6. Chất lượng code: type safety, lint, unit test đầy đủ
+
+### Go (Core)
+
+- **Type safety:** tận dụng type hệ thống tĩnh của Go, không dùng `interface{}`/`any` tràn lan; struct rõ ràng cho mọi dữ liệu qua IPC.
+- **Lint:** `golangci-lint` (gộp `govet`, `staticcheck`, `errcheck`, `gosimple`...) chạy trong CI và trước khi commit.
+- **Unit test:** package chuẩn `testing` của Go, coverage cho business logic ở `internal/` (parser, converter, LLM client, DB repository).
+
+### Vue/TypeScript (UI)
+
+- **Type safety:** toàn bộ code viết bằng **TypeScript** (không `.js` thuần), bật `strict: true` trong `tsconfig.json`.
+- **Lint:** ESLint (với plugin Vue + TypeScript) + Prettier để format thống nhất.
+- **Unit test:** Vitest (đi kèm hệ sinh thái Vite mà Wails dùng) cho component logic và composables; Vue Test Utils cho test render component.
+
+### Kiểm tra bắt buộc trước khi merge
+
+- `golangci-lint run` (Go) — pass không lỗi.
+- `go test ./...` (Go) — pass.
+- `eslint .` + `vue-tsc --noEmit` (type check) (Vue/TS) — pass không lỗi.
+- `vitest run` (Vue/TS) — pass.
+
+## 7. Tóm tắt quyết định
+
+| Hạng mục | Lựa chọn |
+|---|---|
+| App framework | Wails (Go + Vue) |
+| UI components | Tự build thuần, không dùng UI library |
+| Styling | SCSS, BEM, tiền tố `sora-*` |
+| Database | SQLite (file local) |
+| Giao tiếp Core ↔ UI | IPC qua binding method + event của Wails |
+| Type safety | Go struct tĩnh + TypeScript strict mode |
+| Lint | golangci-lint (Go), ESLint + Prettier (Vue/TS) |
+| Unit test | `go test` (Go), Vitest + Vue Test Utils (Vue/TS) |
