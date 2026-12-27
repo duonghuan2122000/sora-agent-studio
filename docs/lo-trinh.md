@@ -6,6 +6,7 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 
 ## 1. Nguyên tắc chia việc
 
+- **Chỉ thi công/test được bằng dòng lệnh trên Linux** (xem `cong-nghe.md` mục 0): mọi "Tiêu chí xong" trong file này chỉ yêu cầu build/test tự động qua được, không yêu cầu mở app bằng mắt trên GUI thật hay build thử Windows/macOS — những việc đó cần máy thật, ngoài phạm vi các phiên Claude Code chạy trong cloud.
 - **Dưới 4 giờ**: ước lượng ở cột "Giờ" đã gồm viết test và tự kiểm tra; phần dư dành cho review/sửa. Thấy sẽ vượt 4 giờ khi đang làm → dừng lại, tách thành `X-nna`, `X-nnb`… và cập nhật file này.
 - **Một hạng mục = một PR nhỏ, hoàn thiện cả thi công lẫn test** cho đúng phần việc ghi ở cột "Phạm vi"/"Tiêu chí xong" — không để lại phần dang dở cho hạng mục sau gánh.
 - **Hợp đồng đi trước**: hạng mục nào định nghĩa kiểu dữ liệu/IPC method mới đều cập nhật `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (và `events.go`/`events.ts` nếu có event mới) ngay trong PR đó, theo quy ước ở `cong-nghe.md` mục 2 và 6.
@@ -74,7 +75,7 @@ flowchart LR
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts), chạy được `wails dev` ra cửa sổ rỗng | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails dev` mở app, không lỗi console |
+| N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts) | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails build` (Linux) qua không lỗi; `xvfb-run wails dev` khởi động được và thoát sạch (không crash), log không có lỗi — xem giới hạn môi trường ở `cong-nghe.md` mục 0 |
 | N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
 | N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
 | N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
@@ -162,7 +163,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | --- | --- | --- | --- | --- | --- |
 | X-01 | Context-usage thật: BE trả `used`/`total` token theo model đang chọn sau mỗi lượt chat, FE nối vào `ContextUsageBadge` (M-02) thay số mock | BE+FE | 2 | M-08, M-02 | Sau khi chat vài lượt, số token hiển thị tăng đúng thực tế (tối thiểu: cộng dồn token request/response model trả về) |
 | X-02 | Nối state lỗi thật: khi gọi LLM/convert thất bại do mạng hoặc lỗi khác, hiện đúng `ChatErrorCard` (M-05) tương ứng kèm nút "Thử lại" hoạt động thật | BE+FE | 3 | M-05, M-08, D-04 | Giả lập mất mạng (tắt kết nối/đổi Base URL sai) → hiện đúng card lỗi mạng; lỗi khác (ví dụ API trả 500) → hiện card lỗi không xác định; "Thử lại" gửi lại đúng yêu cầu trước đó |
-| X-03 | Spike đóng gói: build Wails ra bản chạy được cho hệ điều hành đang phát triển (Windows hoặc macOS hoặc Linux), kiểm tra mở app, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc (nếu còn) vào `cong-nghe.md` |
+| X-03 | Spike đóng gói Linux (nền tảng duy nhất verify được trong môi trường cloud, xem `cong-nghe.md` mục 0): `wails build` ra binary Linux, chạy bằng `xvfb-run` kiểm tra khởi động/thoát sạch, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc vào `cong-nghe.md`; ghi rõ build Windows/macOS **chưa** được verify ở đây, cần làm riêng trên máy thật tương ứng |
 
 ## 11. Checklist tiến độ thi công
 
