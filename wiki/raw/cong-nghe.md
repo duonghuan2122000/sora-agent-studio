@@ -7,6 +7,7 @@
   - Biên dịch/chạy thử bằng `wails build`/`wails dev` mục tiêu Linux, dùng `Xvfb`/`xvfb-run` để có display ảo khi cần webview thật khởi động (không yêu cầu nhìn thấy cửa sổ bằng mắt).
   - Toàn bộ tiêu chí "xong" dựa trên: build không lỗi, `go test ./...`, `vitest run`, lint pass, và test tự động (unit/integration) — **không** dựa trên thao tác tay trên GUI thật.
   - So khớp UI với `prototype/*.dc.html` thực hiện bằng cách đọc code/snapshot (hoặc test snapshot/screenshot tự động nếu có công cụ), không phải mở app bằng mắt thường.
+- **Lệnh Linux đã kiểm chứng (N-01):** Ubuntu 24.04 chỉ có `webkit2gtk-4.1`, nên `wails build` và `wails dev` phải thêm `-tags webkit2_41`. `wails dev` cần `WAILS_DEV_ALLOWED_HOSTS=wails.localhost`, nếu không webview bị từ chối host và log có lỗi. Build frontend xuất vào `app/core/frontend/dist` vì `go:embed` không đọc được thư mục cha.
 - **Build/test riêng cho Windows và macOS không thực hiện được trong môi trường cloud này** (thiếu toolchain + máy thật). Các hạng mục liên quan (đóng gói đa nền tảng, kiểm thử UI trên từng OS) chỉ làm được khi có máy thật tương ứng — xem ghi chú ở `lo-trinh.md` mục "Làn X".
 - Khi một hạng mục không thể verify đầy đủ trong môi trường cloud (ví dụ cần webview thật hiển thị, cần OS khác Linux), hạng mục đó phải ghi rõ giới hạn này trong tiêu chí xong và chỉ đánh `✅` phần verify được bằng công cụ dòng lệnh; phần còn lại để ở trạng thái cần người dùng tự kiểm tra trên máy thật.
 

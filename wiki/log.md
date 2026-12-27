@@ -7,3 +7,7 @@ Bootstrap wiki tại `wiki/` (repo `duonghuan2122000/sora-agent-studio`). Ingest
 Ghi chú phát hiện khi ingest: sơ đồ cây thư mục trong `docs/cong-nghe.md` mục 2 vẫn còn sót tên thư mục cũ `be/`/`fe/` (đáng lẽ đã đổi thành `core/`/`ui/` ở lần đổi tên trước) — đã sửa trực tiếp trong `docs/cong-nghe.md` trước khi ingest, để wiki không kế thừa thông tin sai.
 
 Trạng thái dự án tại thời điểm này: giai đoạn tài liệu/kế hoạch, chưa có hạng mục nào trong `lo-trinh.md` được đánh dấu `🚧`/`✅`, chưa có code trong `app/core`/`app/ui`.
+
+## [2026-12-27] ingest | N-01 — Khung dự án Wails
+
+Hạng mục N-01 hoàn tất: `app/core` (Go module `sora-agent-studio/core`, wails.json, main.go, app.go) và `app/ui` (Vue 3 + Vite + TS strict từ template vue-ts). Build Linux qua với `-tags webkit2_41`; `wails dev` dưới Xvfb thoát sạch với `WAILS_DEV_ALLOWED_HOSTS=wails.localhost`. Quyết định: Vite xuất vào `app/core/frontend/dist` vì `go:embed` không vượt thư mục cha. Cập nhật: `kien-truc-ky-thuat`, `moi-truong-thi-cong`, `lo-trinh-va-lan`; raw đồng bộ `lo-trinh.md`, `cong-nghe.md`.

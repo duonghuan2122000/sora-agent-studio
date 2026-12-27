@@ -55,3 +55,6 @@ logs/
 .cache/
 .turbo/
 coverage/
+
+# ---- Wails ----
+package.json.md5

@@ -75,7 +75,7 @@ flowchart LR
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts) | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails build` (Linux) qua không lỗi; `xvfb-run wails dev` khởi động được và thoát sạch (không crash), log không có lỗi — xem giới hạn môi trường ở `cong-nghe.md` mục 0 |
+| ✅ N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts) | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails build` (Linux) qua không lỗi; `xvfb-run wails dev` khởi động được và thoát sạch (không crash), log không có lỗi — xem giới hạn môi trường ở `cong-nghe.md` mục 0 |
 | N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
 | N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
 | N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
@@ -168,7 +168,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 ## 11. Checklist tiến độ thi công
 
 ### Đợt 0 — Nền tảng
-- [ ] N-01 — Khởi tạo dự án Wails
+- [x] N-01 — Khởi tạo dự án Wails
 - [ ] N-02 — SQLite + migration runner
 - [ ] N-03 — Hợp đồng event khung
 - [ ] N-04 — Hợp đồng type khung
