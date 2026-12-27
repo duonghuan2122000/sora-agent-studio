@@ -32,3 +32,12 @@ Hai hạng mục chạy song song qua `/sora-new-features` trên worktree dựa 
 N-07 (khung layout app) bị loại khỏi batch vì phụ thuộc N-05 chưa thỏa tại thời điểm chạy song song — sẽ chạy riêng sau khi N-05 merge.
 
 Cập nhật `kien-truc-ky-thuat` (thêm mục SCSS nền + lint/test tooling cụ thể), `lo-trinh-va-lan` (N-01..N-06 ✅, chỉ còn N-07 trong Đợt 0). `docs/lo-trinh.md`: đánh `✅ N-05`, `✅ N-06`, tick checklist. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | N-07, C-01, C-05 — Khung layout app + component sora-button/sora-tabs (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **N-07** (PR #19, `feature/N-07`): `AppShell.vue` (sidebar + router-view), `router/index.ts` (`vue-router@4`, hash history), 2 route `/hoi-dap`/`/cai-dat` rỗng. Xoá `HelloWorld.vue` scaffold.
+- **C-01** (PR #17, `feature/C-01`): `sora-button` — props `variant`/`disabled`/`iconOnly`.
+- **C-05** (PR #18, `feature/C-05`): `sora-tabs` + `sora-nav-item` — props `items`/`activeKey`, emit `update:activeKey`.
+
+Đợt 0 (N-01..N-07) hoàn tất toàn bộ. Tạo page mới `component-library` (làn C) tổng hợp component đã xong + còn lại; cập nhật `kien-truc-ky-thuat` (mục khung layout N-07, link sang component-library), `lo-trinh-va-lan` (trạng thái Đợt 0 xong, làn C bắt đầu), `index.md`. `docs/lo-trinh.md`: đánh `✅ N-07`, `✅ C-01`, `✅ C-05`, tick checklist. Raw đồng bộ `lo-trinh.md`.
