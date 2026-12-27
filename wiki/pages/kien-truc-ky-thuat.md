@@ -46,7 +46,7 @@ app/
     │   └── shared/       # events.ts, types.ts — hợp đồng dùng chung với core
 ```
 
-Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template còn giữ `HelloWorld.vue` làm giao diện mẫu, thay ở N-07.
+Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template `HelloWorld.vue` đã bị xoá ở N-07, thay bằng `AppShell.vue`.
 
 Sau N-02/N-03/N-04 (hợp đồng khung + lưu trữ):
 
@@ -55,6 +55,9 @@ Sau N-02/N-03/N-04 (hợp đồng khung + lưu trữ):
 - **Hợp đồng type khung (N-04)**: `app/core/pkg/types/types.go` (struct ví dụ `ExampleContract`, tag json camelCase) và `app/ui/src/shared/types.ts` (interface tương ứng). Quy ước giống N-03: mỗi type dùng chung phải có bản sao đồng bộ ở cả hai phía, không định nghĩa lặp nơi khác.
 - **SCSS nền (N-05)**: `app/ui/src/styles/_variables.scss` (biến màu/spacing/font/border-radius, export qua `:root` thành custom property `--bg`/`--surface`/`--accent`...), `_mixins.scss` (`flex-center`, `surface-card`, `truncate`), `_reset.scss`, `main.scss` làm điểm import chung, nối vào `main.ts`. Giá trị màu/spacing lấy từ quét trực tiếp `prototype/*.dc.html` (prototype hard-code giá trị, không có biến sẵn). Dùng `sass` làm Vite dev dependency.
 - **Lint/test tooling (N-06)**: Go dùng `.golangci.yml` schema v2 (bản cài sẵn là golangci-lint v2.14.0, bật `errcheck`/`staticcheck`/`unused`); FE dùng ESLint 9 flat config (`eslint.config.js`, bỏ qua `vite-env.d.ts` do Vite tự sinh) + Prettier + Vitest (`vitest.config.ts`, env `jsdom`). `Makefile` ở gốc repo, target `make check` build frontend trước (bắt buộc vì `main.go` dùng `//go:embed all:frontend/dist`) rồi chạy đủ 4 lệnh kiểm tra bắt buộc.
+- **Khung layout app (N-07)**: `app/ui/src/components/AppShell.vue` (sidebar tĩnh logo + nav Hỏi đáp/Cài đặt, `<main><router-view></main>`), `app/ui/src/router/index.ts` dùng `vue-router@4` với `createWebHashHistory` (phù hợp app desktop Wails, không cần server-side routing), 2 route `/hoi-dap`, `/cai-dat` trỏ 2 view còn rỗng (nội dung thật làm ở M-01+). `App.vue`/`main.ts` gắn router và render `AppShell`.
+
+Thư viện component `sora-*` (làn C): xem [[component-library]].
 
 (Trước đó dùng tên `app/be`/`app/fe` — đã đổi sang `app/core`/`app/ui` vì app chạy hoàn toàn local trong một tiến trình, không có client-server thật; "core"/"ui" phản ánh đúng vai trò hơn.)
 

@@ -81,7 +81,7 @@ flowchart LR
 | ✅ N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
 | ✅ N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
 | ✅ N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
-| N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
+| ✅ N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
 
 ## 4. Làn C — Component Library (`sora-*`)
 
@@ -89,11 +89,11 @@ Mỗi hạng mục: dựng đúng 1 nhóm component trong `prototype/Components.
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| C-01 | `sora-button` (primary/secondary/ghost/danger/disabled/icon-only) | FE | 2 | N-05, N-06 | Props `variant`, `disabled`, slot icon; test Vitest cho từng variant render đúng class; khớp hình `Components.dc.html` phần `sora-button` |
+| ✅ C-01 | `sora-button` (primary/secondary/ghost/danger/disabled/icon-only) | FE | 2 | N-05, N-06 | Props `variant`, `disabled`, slot icon; test Vitest cho từng variant render đúng class; khớp hình `Components.dc.html` phần `sora-button` |
 | C-02 | `sora-input` + `sora-textarea` + `sora-select` (kèm state lỗi) | FE | 3 | N-05, N-06 | Props `label`, `error`, `modelValue` (v-model); test render + emit `update:modelValue`; khớp phần `sora-input / sora-textarea / sora-select` |
 | C-03 | `sora-tag` (default/thành công/cảnh báo/lỗi/trung tính) | FE | 1 | N-05, N-06 | Props `tone`; test render đúng class theo tone |
 | C-04 | `sora-file-chip` + `sora-dropzone` (chỉ UI: hiển thị file, sự kiện `@drop`/`@files-selected`, chưa xử lý nghiệp vụ) | FE | 3 | N-05, N-06 | Test giả lập event `drop`/`change` phát đúng payload; khớp phần `sora-file-chip / sora-dropzone` |
-| C-05 | `sora-tabs` + `sora-nav-item` | FE | 2 | N-05, N-06 | Props `items`, `activeKey`, emit `update:activeKey`; test chuyển tab đổi `activeKey`; khớp phần `sora-tabs / sora-nav-item` |
+| ✅ C-05 | `sora-tabs` + `sora-nav-item` | FE | 2 | N-05, N-06 | Props `items`, `activeKey`, emit `update:activeKey`; test chuyển tab đổi `activeKey`; khớp phần `sora-tabs / sora-nav-item` |
 | C-06 | `sora-chat-bubble` (role user/assistant) | FE | 1 | N-05, N-06 | Props `role`, slot nội dung; test render đúng class theo role |
 | C-07 | `sora-progress` + `sora-spinner` + `sora-avatar` | FE | 2 | N-05, N-06 | Props tương ứng (`percent`, `label`, `initials`/`src`); test render; `sora-spinner` dùng được cho khối "đang xử lý" ở làn M |
 | C-08 | `sora-modal` (header/body/footer slot, nút đóng, backdrop) | FE | 2 | N-05, N-06 | Props `open`, emit `close`; test mở/đóng qua prop; khớp phần `sora-modal` (ví dụ "Xoá hội thoại này?") |
@@ -174,14 +174,14 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] N-04 — Hợp đồng type khung
 - [x] N-05 — SCSS nền
 - [x] N-06 — Lint/test tooling
-- [ ] N-07 — Khung layout app
+- [x] N-07 — Khung layout app
 
 ### Làn C — Component Library
-- [ ] C-01 — sora-button
+- [x] C-01 — sora-button
 - [ ] C-02 — sora-input/textarea/select
 - [ ] C-03 — sora-tag
 - [ ] C-04 — sora-file-chip/dropzone
-- [ ] C-05 — sora-tabs/nav-item
+- [x] C-05 — sora-tabs/nav-item
 - [ ] C-06 — sora-chat-bubble
 - [ ] C-07 — sora-progress/spinner/avatar
 - [ ] C-08 — sora-modal

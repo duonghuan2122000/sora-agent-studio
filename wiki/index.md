@@ -9,6 +9,7 @@ Wiki tổng hợp kiến thức dự án từ `docs/` của repo, theo pattern L
 ## Kỹ thuật
 
 - [[kien-truc-ky-thuat]] — Wails (Go+Vue), tách Core/UI qua IPC, quy ước event/type dùng chung, cấu trúc thư mục `app/core`+`app/ui`, UI component/SCSS, SQLite, chất lượng code (lint/test).
+- [[component-library]] — thư viện component `sora-*` (làn C): component đã xong, quyết định props/API, danh sách còn lại.
 - [[moi-truong-thi-cong]] — nền tảng sản phẩm (Windows/macOS/Linux) vs. môi trường thi công cloud (chỉ Linux, không GUI thật) — ảnh hưởng tới tiêu chí "xong" của mọi hạng mục.
 
 ## UI/UX
