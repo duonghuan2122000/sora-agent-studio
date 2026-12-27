@@ -50,3 +50,12 @@ Ba hạng mục chạy song song qua `/sora-new-features`:
 - **C-06** (PR #21, `feature/C-06`): `sora-chat-bubble` — prop `role: 'user'|'assistant'`, slot nội dung, căn trái/phải theo role.
 
 Cập nhật `component-library` (thêm 3 component vào "Đã hoàn thành", còn lại C-04/C-07/C-08), `lo-trinh-va-lan` (trạng thái làn C: C-01,C-02,C-03,C-05,C-06 ✅). `docs/lo-trinh.md`: đánh `✅ C-02`, `✅ C-03`, `✅ C-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | C-04, C-07, C-08 — sora-file-chip/dropzone, sora-progress/spinner/avatar, sora-modal (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, hoàn tất toàn bộ làn `C`:
+- **C-04** (PR #27, `feature/C-04`): `sora-file-chip` (hiển thị file, nút xoá) + `sora-dropzone` (emit `drop`/`files-selected`, chỉ UI). Sửa chung `app/ui/eslint.config.js` thêm `globals.browser` (thiếu sót từ N-06, cần cho lint pass khi dùng type DOM).
+- **C-07** (PR #26, `feature/C-07`): `sora-progress` (props `percent`/`label`), `sora-spinner` (dùng cho khối "đang xử lý" làn M), `sora-avatar` (props `initials`/`src`).
+- **C-08** (PR #25, `feature/C-08`): `sora-modal` — props `open`, emit `close`, slot `header`/`body`/`footer`, đóng qua backdrop/nút X.
+
+Cập nhật `component-library` (đủ 8/8 component, mục "Còn lại" trống), `lo-trinh-va-lan` (làn C hoàn tất, nêu M-01/S-01 là bước kế tiếp đủ điều kiện). `docs/lo-trinh.md`: đánh `✅ C-04`, `✅ C-07`, `✅ C-08`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
