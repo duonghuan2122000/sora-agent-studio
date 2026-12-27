@@ -1,0 +1,70 @@
+---
+title: Kiến trúc & quy ước kỹ thuật
+date: 2026-12-27
+tags: [kien-truc, wails, quy-uoc]
+sources: [cong-nghe.md]
+---
+
+# Kiến trúc & quy ước kỹ thuật
+
+Nền tảng app: **Wails (Go + Vue)** — Go biên dịch thành binary native, Vue chạy trong webview hệ điều hành (không bundle Chromium như Electron). Go đảm nhiệm toàn bộ **core logic** (đọc/convert file, xử lý LLM, DB, business rule); Vue đảm nhiệm toàn bộ **UI**.
+
+Mục tiêu sản phẩm là Windows/macOS/Linux, nhưng môi trường thi công/test (cloud) chỉ có Linux — xem [[moi-truong-thi-cong]].
+
+## Tách biệt Core (Go) ↔ UI (Vue) qua IPC chuẩn
+
+Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không biết cách dữ liệu được hiển thị.
+
+- Core expose **bounded methods** qua binding của Wails = hợp đồng IPC. UI gọi như hàm async bình thường, không chạm trực tiếp DB/filesystem/LLM API.
+- Kiểu dữ liệu qua IPC phải có struct Go rõ ràng + type TypeScript tương ứng.
+- Event bất đồng bộ Core → UI (tiến trình convert, streaming câu trả lời...) dùng **event emit/listen** của Wails (`runtime.EventsEmit`/`EventsOn`), không polling.
+- **Không hard-code tên event dạng chuỗi.** Định nghĩa tập trung:
+  - Go: `app/core/pkg/events/events.go`
+  - TypeScript: `app/ui/src/shared/events.ts`
+  - Mọi nơi emit/listen phải import hằng số từ 2 file này, không viết literal string.
+
+## Const/enum/type/struct dùng chung
+
+Tập trung vào một file mỗi phía, không định nghĩa lặp một khái niệm dùng ≥2 nơi:
+
+- Go: `app/core/pkg/types/types.go` (struct request/response IPC, enum trạng thái, const nghiệp vụ dùng chung).
+- TypeScript: `app/ui/src/shared/types.ts` (type/interface tương ứng 1-1 với struct Go).
+- File `events` (trên) và file `types` (đây) **tách biệt**, không gộp.
+
+## Cấu trúc thư mục dự kiến
+
+```
+app/
+├── core/         # Core: Go (Wails backend)
+│   ├── internal/ # business logic, không export
+│   └── pkg/      # method bind cho frontend (IPC contract): events/, types/
+└── ui/           # UI: Vue (Wails frontend)
+    ├── src/
+    │   ├── components/   # UI controls thuần, tự build
+    │   ├── views/
+    │   ├── styles/       # SCSS theo BEM
+    │   └── shared/       # events.ts, types.ts — hợp đồng dùng chung với core
+```
+
+(Trước đó dùng tên `app/be`/`app/fe` — đã đổi sang `app/core`/`app/ui` vì app chạy hoàn toàn local trong một tiến trình, không có client-server thật; "core"/"ui" phản ánh đúng vai trò hơn.)
+
+## UI component & styling
+
+- **Không dùng UI library/framework có sẵn** (không Element Plus, Vuetify, Ant Design Vue...) — mọi control tự thiết kế/code từ đầu, mỗi component là `.vue` + `.scss` riêng. Danh mục component dự kiến: xem [[prototype-ui]].
+- **SCSS + BEM**, mọi class tiền tố `sora-*` (`.sora-button`, `.sora-button__icon`, `.sora-button--primary`...). Biến dùng chung (màu/spacing/font/z-index) tập trung ở partial (`_variables.scss`, `_mixins.scss`), không viết style trùng lặp.
+
+## Dữ liệu: SQLite
+
+- Một file SQLite duy nhất trên máy người dùng: lịch sử chat, metadata file đã nạp, cache `.md` đã convert, embedding cho RAG...
+- Go truy cập DB trực tiếp từ Core; UI không bao giờ chạm DB.
+- Migration bằng file `.sql` versioned trong `app/core/database/migrations/` (pattern tham khảo từ dự án `sora-restaurant`), áp dụng tuần tự qua migration runner tự viết.
+
+## Chất lượng code
+
+| | Go (Core) | Vue/TS (UI) |
+|---|---|---|
+| Type safety | Struct tĩnh, hạn chế `interface{}`/`any` | TypeScript strict mode |
+| Lint | `golangci-lint` | ESLint (plugin Vue+TS) + Prettier |
+| Unit test | `go test` (package `testing`), coverage cho `internal/` | Vitest + Vue Test Utils |
+
+Kiểm tra bắt buộc trước khi merge: `golangci-lint run`, `go test ./...`, `eslint .` + `vue-tsc --noEmit`, `vitest run` — tất cả phải pass không lỗi. Đây cũng là tiêu chí "xong" dùng trong [[lo-trinh-va-lan]].

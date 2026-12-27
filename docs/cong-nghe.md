@@ -34,15 +34,15 @@ Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không bi�
 
 ```
 app/
-├── be/           # Core: Go (Wails backend)
+├── core/         # Core: Go (Wails backend)
 │   ├── internal/ # business logic, không export
 │   └── pkg/      # các method bind cho frontend (IPC contract)
-└── fe/           # UI: Vue (Wails frontend)
+└── ui/           # UI: Vue (Wails frontend)
     ├── src/
     │   ├── components/   # UI controls thuần, tự build
     │   ├── views/
     │   ├── styles/       # SCSS theo BEM
-    │   └── types/        # type generated/synced từ Go struct
+    │   └── shared/       # events.ts, types.ts — hợp đồng dùng chung với core
 ```
 
 ## 3. UI Components: build thuần từ đầu
