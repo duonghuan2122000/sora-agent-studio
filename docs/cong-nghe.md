@@ -1,5 +1,15 @@
 # Công nghệ sử dụng
 
+## 0. Nền tảng chạy & môi trường thi công/test
+
+- **Nền tảng người dùng cuối (mục tiêu sản phẩm):** Windows, macOS, Linux — Wails hỗ trợ build native cho cả ba, chạy hoàn toàn offline trên máy người dùng.
+- **Môi trường thi công/test (các phiên Claude Code, container cloud):** chỉ có **Linux (Ubuntu)**, không có màn hình thật. Vì vậy mọi hạng mục trong `lo-trinh.md` phải **thi công và test được bằng công cụ dòng lệnh trên Linux**, cụ thể:
+  - Biên dịch/chạy thử bằng `wails build`/`wails dev` mục tiêu Linux, dùng `Xvfb`/`xvfb-run` để có display ảo khi cần webview thật khởi động (không yêu cầu nhìn thấy cửa sổ bằng mắt).
+  - Toàn bộ tiêu chí "xong" dựa trên: build không lỗi, `go test ./...`, `vitest run`, lint pass, và test tự động (unit/integration) — **không** dựa trên thao tác tay trên GUI thật.
+  - So khớp UI với `prototype/*.dc.html` thực hiện bằng cách đọc code/snapshot (hoặc test snapshot/screenshot tự động nếu có công cụ), không phải mở app bằng mắt thường.
+- **Build/test riêng cho Windows và macOS không thực hiện được trong môi trường cloud này** (thiếu toolchain + máy thật). Các hạng mục liên quan (đóng gói đa nền tảng, kiểm thử UI trên từng OS) chỉ làm được khi có máy thật tương ứng — xem ghi chú ở `lo-trinh.md` mục "Làn X".
+- Khi một hạng mục không thể verify đầy đủ trong môi trường cloud (ví dụ cần webview thật hiển thị, cần OS khác Linux), hạng mục đó phải ghi rõ giới hạn này trong tiêu chí xong và chỉ đánh `✅` phần verify được bằng công cụ dòng lệnh; phần còn lại để ở trạng thái cần người dùng tự kiểm tra trên máy thật.
+
 ## 1. Framework ứng dụng: Wails (Go + Vue)
 
 - **Wails** làm nền tảng đóng gói app desktop: backend Go biên dịch thành binary native, frontend Vue chạy trong webview hệ điều hành (không bundle Chromium như Electron → nhẹ hơn nhiều).
