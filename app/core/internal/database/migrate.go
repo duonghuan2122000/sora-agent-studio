@@ -99,12 +99,14 @@ func migrateFS(db *sql.DB, fsys fs.FS) error {
 	for rows.Next() {
 		var v int
 		if err := rows.Scan(&v); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return fmt.Errorf("scan version: %w", err)
 		}
 		applied[v] = true
 	}
-	rows.Close()
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("đóng rows schema_migrations: %w", err)
+	}
 
 	for _, f := range files {
 		if applied[f.version] {
@@ -117,7 +119,7 @@ func migrateFS(db *sql.DB, fsys fs.FS) error {
 		}
 
 		if _, err := tx.Exec(f.sqlText); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("chạy migration %d_%s: %w", f.version, f.name, err)
 		}
 
@@ -125,7 +127,7 @@ func migrateFS(db *sql.DB, fsys fs.FS) error {
 			`INSERT INTO schema_migrations (version, name) VALUES (?, ?)`,
 			f.version, f.name,
 		); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback()
 			return fmt.Errorf("ghi schema_migrations cho migration %d: %w", f.version, err)
 		}
 
