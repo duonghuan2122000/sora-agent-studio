@@ -1,0 +1,19 @@
+@use '../../styles/variables' as *;
+
+.sora-nav-item {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  padding: 9px $space-4;
+  border-radius: $radius-md;
+  color: $color-text-muted;
+  font-size: $font-size-base;
+  font-weight: 500;
+  cursor: pointer;
+
+  &--active {
+    background: $color-accent-soft;
+    color: $color-accent;
+    font-weight: 600;
+  }
+}
