@@ -16,7 +16,10 @@ Toàn bộ UI control dùng chung của làn `C`, dựng theo đúng `prototype/
 - **`sora-input` + `sora-textarea` + `sora-select`** (C-02, mỗi loại một thư mục riêng trong `app/ui/src/components/`): props `label`, `error`, `modelValue` (v-model qua `update:modelValue`); `sora-select` thêm `options: {value,label}[]`. Trạng thái lỗi dùng class `sora-field--error`. Quyết định: không bọc chung một component `sora-field.vue` trừu tượng (control HTML gốc khác nhau khó gộp gọn) — mỗi component tự quản DOM gốc, chỉ dùng chung style `sora-field` (copy riêng từng thư mục, không import chéo).
 - **`sora-tag`** (C-03, `app/ui/src/components/sora-tag/`): prop `tone` (`default|success|warning|danger|neutral`, mặc định `default`), class `sora-tag--<tone>` dùng màu từ `_variables.scss`.
 - **`sora-chat-bubble`** (C-06, `app/ui/src/components/sora-chat-bubble/`): prop `role: 'user'|'assistant'` (bắt buộc), slot mặc định cho nội dung. Class `sora-chat-bubble--user` (căn phải, nền accent) / `--assistant` (căn trái, nền surface + border).
+- **`sora-file-chip` + `sora-dropzone`** (C-04, `app/ui/src/components/sora-file-chip/`, `sora-dropzone/`): `sora-file-chip` hiển thị 1 file (icon theo đuôi file, tên, dung lượng, nút xoá tuỳ chọn emit `remove`). `sora-dropzone` emit `drop` (payload `File[]` từ `DragEvent.dataTransfer`) và `files-selected` (từ `<input type="file">`), có state `--active` khi kéo qua — chỉ UI, chưa xử lý nghiệp vụ. Quyết định: sửa chung `app/ui/eslint.config.js` thêm `globals.browser` (thiếu từ N-06, cần để các component dùng type DOM như `File`/`DragEvent` pass lint).
+- **`sora-progress` + `sora-spinner` + `sora-avatar`** (C-07, mỗi loại một thư mục riêng): `sora-progress` props `percent`/`label?`; `sora-spinner` không props, dùng được cho khối "đang xử lý" ở làn M; `sora-avatar` props `initials?`/`src?` (fallback initials khi không có ảnh).
+- **`sora-modal`** (C-08, `app/ui/src/components/sora-modal/`): prop `open`, emit `close`; slot `header`/`body`/`footer`; đóng qua backdrop hoặc nút X, không tự đổi `open` (cha điều khiển).
 
-## Còn lại (chưa bắt đầu)
+## Còn lại
 
-C-04 (`sora-file-chip`/`sora-dropzone`), C-07 (`sora-progress`/`spinner`/`avatar`), C-08 (`sora-modal`) — chi tiết props/tiêu chí xong tra `docs/lo-trinh.md` mục 4.
+Không còn — toàn bộ 8 component làn C (C-01…C-08) đã ✅.
