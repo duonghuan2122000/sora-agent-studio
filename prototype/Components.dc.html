@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Component Library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#F7F6F2;--surface:#FFFFFF;--border:#E3E0D9;--text:#211F1C;--text2:#716C62;--accent:#3B6E8F;--accent-soft:#E8F0F4;--danger:#C0392B;--success:#2F7D5B;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif}
+.sec-title{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text2);margin:0 0 14px}
+.sec-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px}
+</style>
+</helmet>
+<div style="width:100%;max-width:1280px;padding:40px 48px 80px;display:flex;flex-direction:column;gap:28px">
+
+  <div>
+    <h1 style="margin:0 0 6px;font-size:28px">Component Library — sora-*</h1>
+    <p style="margin:0;color:var(--text2);font-size:14px">Bộ UI control tự xây dựng, không dùng thư viện ngoài. Class đặt tên theo BEM, tiền tố <code>sora-</code>.</p>
+  </div>
+
+  <!-- Buttons -->
+  <div class="sec-card">
+    <p class="sec-title">sora-button</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+      <button style="padding:10px 18px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Primary</button>
+      <button style="padding:10px 18px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--text);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Secondary</button>
+      <button style="padding:10px 18px;border:none;border-radius:10px;background:transparent;color:var(--accent);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Ghost</button>
+      <button style="padding:10px 18px;border:none;border-radius:10px;background:var(--danger);color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">Danger</button>
+      <button disabled style="padding:10px 18px;border:1px solid var(--border);border-radius:10px;background:#EFEDE7;color:#B3AFA6;font-family:inherit;font-size:14px;font-weight:600;cursor:not-allowed">Disabled</button>
+      <button style="width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer" aria-label="Icon button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Inputs -->
+  <div class="sec-card">
+    <p class="sec-title">sora-input / sora-textarea / sora-select</p>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px">
+      <div>
+        <label for="c1" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Nhãn trường nhập</label>
+        <input id="c1" type="text" placeholder="Nhập nội dung..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px;outline:none">
+      </div>
+      <div>
+        <label for="c2" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--danger)">Trường có lỗi</label>
+        <input id="c2" type="text" value="sai-dinh-dang" style="width:100%;padding:10px 12px;border:1px solid var(--danger);border-radius:9px;font-family:inherit;font-size:14px;outline:none">
+        <div style="font-size:12px;color:var(--danger);margin-top:5px">Định dạng không hợp lệ</div>
+      </div>
+      <div>
+        <label for="c3" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Textarea</label>
+        <textarea id="c3" rows="3" placeholder="Nhập đoạn văn bản dài..." style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px;outline:none;resize:none"></textarea>
+      </div>
+      <div>
+        <label for="c4" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Select</label>
+        <select id="c4" style="width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;font-family:inherit;font-size:14px;background:#fff">
+          <option>Model: Claude Sonnet</option>
+          <option>Model: Claude Haiku</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tags -->
+  <div class="sec-card">
+    <p class="sec-title">sora-tag</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <span style="font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);padding:4px 11px;border-radius:999px">Default</span>
+      <span style="font-size:12px;font-weight:600;background:#D8E9DE;color:var(--success);padding:4px 11px;border-radius:999px">Thành công</span>
+      <span style="font-size:12px;font-weight:600;background:#F7E6D8;color:#B4651A;padding:4px 11px;border-radius:999px">Cảnh báo</span>
+      <span style="font-size:12px;font-weight:600;background:#F4D9D5;color:var(--danger);padding:4px 11px;border-radius:999px">Lỗi</span>
+      <span style="font-size:12px;font-weight:600;background:#EFEDE7;color:var(--text2);padding:4px 11px;border-radius:999px">Trung tính</span>
+    </div>
+  </div>
+
+  <!-- File chip + dropzone -->
+  <div class="sec-card">
+    <p class="sec-title">sora-file-chip / sora-dropzone</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+      <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px 8px 8px">
+        <div style="width:30px;height:30px;border-radius:6px;background:#F4D9D5;color:var(--danger);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">PDF</div>
+        <div><div style="font-size:13px;font-weight:600">hop-dong-thue.pdf</div><div style="font-size:11.5px;color:var(--text2)">1.2 MB</div></div>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2" style="margin-left:6px"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px 8px 8px">
+        <div style="width:30px;height:30px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">DOCX</div>
+        <div><div style="font-size:13px;font-weight:600">bien-ban-hop.docx</div><div style="font-size:11.5px;color:var(--text2)">340 KB</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:10px;padding:8px 10px 8px 8px">
+        <div style="width:30px;height:30px;border-radius:6px;background:#D8E9DE;color:var(--success);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center">XLS</div>
+        <div><div style="font-size:13px;font-weight:600">bao-cao-q4.xlsx</div><div style="font-size:11.5px;color:var(--text2)">88 KB</div></div>
+      </div>
+    </div>
+    <div style="border:2px dashed var(--border);border-radius:12px;padding:28px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><path d="M4 14.9A5 5 0 0 1 6 5.3a6 6 0 0 1 11.3 1A4.5 4.5 0 0 1 19 15"/><path d="M12 12v9M9 15l3-3 3 3"/></svg>
+      <div style="font-size:14px;font-weight:600">Kéo thả file PDF, Word, Excel vào đây</div>
+      <div style="font-size:12.5px;color:var(--text2)">hoặc <span style="color:var(--accent);font-weight:600">chọn file từ máy</span></div>
+    </div>
+  </div>
+
+  <!-- Tabs + nav item -->
+  <div class="sec-card">
+    <p class="sec-title">sora-tabs / sora-nav-item</p>
+    <div style="display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:16px">
+      <div style="padding:9px 4px;margin-right:22px;font-size:14px;font-weight:600;color:var(--accent);border-bottom:2px solid var(--accent)">Nội dung .md</div>
+      <div style="padding:9px 4px;margin-right:22px;font-size:14px;font-weight:500;color:var(--text2)">File gốc</div>
+      <div style="padding:9px 4px;font-size:14px;font-weight:500;color:var(--text2)">Lịch sử</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;max-width:260px">
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:600">Mục đang chọn</div>
+      <div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--text2);font-size:14px;font-weight:500">Mục thông thường</div>
+    </div>
+  </div>
+
+  <!-- Chat bubble -->
+  <div class="sec-card">
+    <p class="sec-title">sora-chat-bubble</p>
+    <div style="display:flex;flex-direction:column;gap:12px;max-width:520px">
+      <div style="align-self:flex-end;background:var(--accent);color:#fff;padding:10px 14px;border-radius:14px 14px 2px 14px;font-size:14px">Câu hỏi của người dùng</div>
+      <div style="align-self:flex-start;background:#fff;border:1px solid var(--border);padding:10px 14px;border-radius:14px 14px 14px 2px;font-size:14px">Câu trả lời của AI agent</div>
+    </div>
+  </div>
+
+  <!-- Progress / spinner -->
+  <div class="sec-card">
+    <p class="sec-title">sora-progress / sora-spinner / sora-avatar</p>
+    <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+      <div style="width:220px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px"><span>Đang convert file...</span><span>64%</span></div>
+        <div style="height:8px;border-radius:999px;background:#EFEDE7;overflow:hidden"><div style="width:64%;height:100%;background:var(--accent)"></div></div>
+      </div>
+      <div style="width:22px;height:22px;border-radius:50%;border:3px solid #EFEDE7;border-top-color:var(--accent)"></div>
+      <div style="display:flex;gap:8px">
+        <div style="width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">AI</div>
+        <div style="width:32px;height:32px;border-radius:50%;background:#D8D3C8;color:var(--text);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center">DH</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal preview -->
+  <div class="sec-card" style="display:flex;justify-content:center">
+    <div style="width:420px">
+      <p class="sec-title" style="text-align:left">sora-modal</p>
+      <div style="border:1px solid var(--border);border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.08)">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--border)">
+          <div style="font-size:15px;font-weight:700">Xoá hội thoại này?</div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </div>
+        <div style="padding:18px;font-size:13.5px;color:var(--text2);line-height:1.5">Hành động này không thể hoàn tác. Toàn bộ nội dung chat và file đính kèm sẽ bị xoá.</div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;padding:14px 18px;border-top:1px solid var(--border)">
+          <button style="padding:9px 16px;border:1px solid var(--border);border-radius:9px;background:#fff;font-family:inherit;font-size:13.5px;font-weight:600">Huỷ</button>
+          <button style="padding:9px 16px;border:none;border-radius:9px;background:var(--danger);color:#fff;font-family:inherit;font-size:13.5px;font-weight:600">Xoá</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1950}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
