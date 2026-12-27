@@ -8,7 +8,7 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 
 - **Dưới 4 giờ**: ước lượng ở cột "Giờ" đã gồm viết test và tự kiểm tra; phần dư dành cho review/sửa. Thấy sẽ vượt 4 giờ khi đang làm → dừng lại, tách thành `X-nna`, `X-nnb`… và cập nhật file này.
 - **Một hạng mục = một PR nhỏ, hoàn thiện cả thi công lẫn test** cho đúng phần việc ghi ở cột "Phạm vi"/"Tiêu chí xong" — không để lại phần dang dở cho hạng mục sau gánh.
-- **Hợp đồng đi trước**: hạng mục nào định nghĩa kiểu dữ liệu/IPC method mới đều cập nhật `app/be/pkg/types/types.go` + `app/fe/src/shared/types.ts` (và `events.go`/`events.ts` nếu có event mới) ngay trong PR đó, theo quy ước ở `cong-nghe.md` mục 2 và 6.
+- **Hợp đồng đi trước**: hạng mục nào định nghĩa kiểu dữ liệu/IPC method mới đều cập nhật `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (và `events.go`/`events.ts` nếu có event mới) ngay trong PR đó, theo quy ước ở `cong-nghe.md` mục 2 và 6.
 - **UI trước, nối dữ liệu thật sau**: các hạng mục làn `C` và phần khung của làn `M`/`S` làm theo đúng prototype (`prototype/*.dc.html`) với dữ liệu mock trước; các hạng mục BE (`F`, `D`, `A`, và các mục "nối BE thật" trong `M`/`S`) thay mock bằng dữ liệu thật sau, không sửa lại UI đã chốt trừ khi hợp đồng đổi.
 - **Mỗi làn sở hữu file/thư mục riêng** để giảm xung đột (xem bảng ở mục 2).
 - **Chỉ bắt đầu khi phụ thuộc đã merge** (`✅`), trừ phụ thuộc ghi `(hđ)` — chỉ cần hợp đồng kiểu dữ liệu đã chốt (`🚧` cũng đủ).
@@ -18,12 +18,12 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 
 | Chỗ | Cách tránh |
 | --- | --- |
-| `app/be/pkg/events/events.go`, `app/fe/src/shared/events.ts` | Mỗi hạng mục chỉ thêm hằng số event mới của mình, không sửa dòng người khác đã thêm |
-| `app/be/pkg/types/types.go`, `app/fe/src/shared/types.ts` | Mỗi hạng mục thêm struct/type riêng ở cuối file, không gộp sửa struct đã có trừ khi hợp đồng đổi thật |
-| `app/be/database/migrations/` | Tên file có tiền tố thời gian; chỉ thêm file mới, không sửa migration đã merge |
-| `app/fe/src/components/` | Mỗi hạng mục làn `C` một thư mục component riêng (`sora-button/`, `sora-input/`…) |
-| `app/fe/src/views/` | Làn `M` sở hữu view Hỏi đáp, làn `S` sở hữu view Cài đặt — không sửa view của làn khác |
-| `app/be/internal/` | Mỗi làn BE (`F` đọc file, `D` convert, `A` phân tích) một package con riêng (`internal/parser/`, `internal/converter/`, `internal/analysis/`) |
+| `app/core/pkg/events/events.go`, `app/ui/src/shared/events.ts` | Mỗi hạng mục chỉ thêm hằng số event mới của mình, không sửa dòng người khác đã thêm |
+| `app/core/pkg/types/types.go`, `app/ui/src/shared/types.ts` | Mỗi hạng mục thêm struct/type riêng ở cuối file, không gộp sửa struct đã có trừ khi hợp đồng đổi thật |
+| `app/core/database/migrations/` | Tên file có tiền tố thời gian; chỉ thêm file mới, không sửa migration đã merge |
+| `app/ui/src/components/` | Mỗi hạng mục làn `C` một thư mục component riêng (`sora-button/`, `sora-input/`…) |
+| `app/ui/src/views/` | Làn `M` sở hữu view Hỏi đáp, làn `S` sở hữu view Cài đặt — không sửa view của làn khác |
+| `app/core/internal/` | Mỗi làn BE (`F` đọc file, `D` convert, `A` phân tích) một package con riêng (`internal/parser/`, `internal/converter/`, `internal/analysis/`) |
 
 ### Định nghĩa "xong" (áp dụng mọi hạng mục)
 
@@ -74,10 +74,10 @@ flowchart LR
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts), chạy được `wails dev` ra cửa sổ rỗng | BE+FE | 2 | — | `app/be` (Go module) + `app/fe` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails dev` mở app, không lỗi console |
-| N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/be/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
-| N-03 | File hợp đồng event khung: `app/be/pkg/events/events.go` + `app/fe/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
-| N-04 | File hợp đồng type khung: `app/be/pkg/types/types.go` + `app/fe/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
+| N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts), chạy được `wails dev` ra cửa sổ rỗng | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails dev` mở app, không lỗi console |
+| N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
+| N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
+| N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
 | N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
 | N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
 | N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |

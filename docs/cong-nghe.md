@@ -16,8 +16,8 @@ Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không bi�
 - Core không phụ thuộc Vue; về lý thuyết có thể thay UI khác (CLI, web) mà không sửa Core.
 - Sự kiện bất đồng bộ từ Core → UI (ví dụ: tiến trình convert file, streaming câu trả lời LLM) dùng cơ chế **event emit/listen** của Wails (`runtime.EventsEmit` ở Go, `EventsOn` ở Vue), không polling.
 - **Không hard-code tên event dạng chuỗi** (`"file:converted"`, `"chat:message"`...) rải rác trong code. Tên event phải được định nghĩa tập trung trong một file hằng số event riêng, cả hai phía Go và TypeScript cùng tham chiếu tới file này thay vì gõ tay chuỗi:
-  - Go: `app/be/pkg/events/events.go` — khai báo hằng số, ví dụ `const EventFileConverted = "file:converted"`.
-  - TypeScript: `app/fe/src/shared/events.ts` — khai báo đối tượng/enum tương ứng, giữ đúng giá trị chuỗi với phía Go.
+  - Go: `app/core/pkg/events/events.go` — khai báo hằng số, ví dụ `const EventFileConverted = "file:converted"`.
+  - TypeScript: `app/ui/src/shared/events.ts` — khai báo đối tượng/enum tương ứng, giữ đúng giá trị chuỗi với phía Go.
   - Khi Core emit hoặc UI listen một event, luôn import hằng số từ file này, không viết literal string trực tiếp tại nơi gọi.
 
 ### Cấu trúc thư mục dự kiến (khung, sẽ chi tiết hoá khi code-map)
@@ -65,13 +65,13 @@ app/
 
 - Toàn bộ dữ liệu local (lịch sử chat, metadata file đã nạp, cache nội dung `.md` đã convert, embedding cho RAG...) lưu trong **SQLite**, một file DB duy nhất trên máy người dùng.
 - Go dùng driver/ORM SQLite (ví dụ `mattn/go-sqlite3` hoặc `modernc.org/sqlite` cho bản thuần Go không cần CGO) truy cập DB trực tiếp từ Core — UI không bao giờ chạm vào DB.
-- Migration schema quản lý bằng file `.sql` versioned trong `app/be/database/migrations/` (tương tự pattern đã dùng ở dự án tham khảo sora-restaurant).
+- Migration schema quản lý bằng file `.sql` versioned trong `app/core/database/migrations/` (tương tự pattern đã dùng ở dự án tham khảo sora-restaurant).
 
 ## 6. Định nghĩa dùng chung: const, enum, type, struct
 
 - Mỗi phía (Core và UI) tập trung toàn bộ **const, enum, type/struct dùng chung nhiều nơi** vào một file định nghĩa duy nhất, không rải rác khai báo lặp lại ở từng file nghiệp vụ:
-  - Go: `app/be/pkg/types/types.go` (hoặc tách theo domain nếu file quá lớn, nhưng vẫn trong cùng package `types`) — chứa struct request/response IPC, enum trạng thái (ví dụ loại file, trạng thái convert, role chat...), const nghiệp vụ dùng chung.
-  - TypeScript: `app/fe/src/shared/types.ts` — chứa type/interface tương ứng 1-1 với struct Go phía trên, enum/const dùng chung cho UI.
+  - Go: `app/core/pkg/types/types.go` (hoặc tách theo domain nếu file quá lớn, nhưng vẫn trong cùng package `types`) — chứa struct request/response IPC, enum trạng thái (ví dụ loại file, trạng thái convert, role chat...), const nghiệp vụ dùng chung.
+  - TypeScript: `app/ui/src/shared/types.ts` — chứa type/interface tương ứng 1-1 với struct Go phía trên, enum/const dùng chung cho UI.
 - Quy tắc: **không định nghĩa lại cùng một khái niệm ở nhiều nơi**. Nếu một struct/type được dùng ở từ 2 chỗ trở lên (kể cả chỉ trong nội bộ Core hoặc nội bộ UI), nó phải chuyển vào file định nghĩa chung này.
 - File định nghĩa event (mục 2) và file định nghĩa type/const/enum/struct (mục này) là hai file tách biệt, không gộp chung, để dễ tra cứu và tránh xung đột khi nhiều người cùng sửa.
 
