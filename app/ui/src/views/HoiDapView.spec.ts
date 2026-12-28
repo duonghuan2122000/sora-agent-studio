@@ -293,6 +293,24 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.processing-steps').exists()).toBe(false)
   })
 
+  it('chưa nạp file nào → ẩn dropdown chọn file ngữ cảnh, không còn mục "chat tự do" tường minh (R-13)', () => {
+    const wrapper = mount(HoiDapView)
+
+    expect(wrapper.find('.sora-hoi-dap__file-context-select').exists()).toBe(false)
+  })
+
+  it('đã nạp 1 file xong → dropdown chỉ liệt kê file đó, không có option chat tự do (R-13)', async () => {
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.docx', name: 'bao-cao.docx', fileType: 'docx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.docx', name: 'bao-cao.docx', fileType: 'docx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+
+    const options = wrapper.findAll('.sora-hoi-dap__file-context-select option')
+    expect(options).toHaveLength(1)
+    expect(options[0].text()).toBe('bao-cao.docx')
+  })
+
   it('dropdown header hiện đúng danh sách kết nối thật, chọn sẵn kết nối mặc định (R-02)', async () => {
     listConnectionsMock.mockResolvedValue([
       { id: 1, name: 'Claude Sonnet thật', baseUrl: '', apiKey: '', defaultModelId: '', authHeader: '', isDefault: false },
