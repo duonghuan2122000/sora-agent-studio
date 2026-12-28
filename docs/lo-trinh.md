@@ -49,6 +49,7 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 | `D` — Chuyển đổi `.md` | Converter từng định dạng sang Markdown, cache, export | `nghiep-vu.md` 3.3 |
 | `A` — Phân tích | Đẩy thẳng context / RAG (chunk, embedding, retrieval), chỉ số nổi bật tự động | `nghiep-vu.md` 3.4 |
 | `X` — Hoàn thiện | Nối các state thật (lỗi, context usage), đóng gói/build | Toàn bộ |
+| `R` — Phản hồi vòng 2 | Nối nốt phần sidebar/header Hỏi đáp còn mock (lịch sử hội thoại, chọn kết nối/model), loading cho chat tự do, streaming câu trả lời, rà soát UI so prototype | Phản hồi người dùng sau khi `N`...`X` đã ✅ 100% |
 
 ```mermaid
 flowchart LR
@@ -173,6 +174,19 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ X-03 | Spike đóng gói Linux (nền tảng duy nhất verify được trong môi trường cloud, xem `cong-nghe.md` mục 0): `wails build` ra binary Linux, chạy bằng `xvfb-run` kiểm tra khởi động/thoát sạch, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc vào `cong-nghe.md`; ghi rõ build Windows/macOS **chưa** được verify ở đây, cần làm riêng trên máy thật tương ứng |
 | ✅ X-04 | Spike mã hoá file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở `S-08`): đánh giá phương án cho toàn bộ DB (lịch sử chat, nội dung file đã nạp/convert) — SQLCipher (cần CGO, xung đột với driver pure-Go `modernc.org/sqlite` đang dùng, xem `cong-nghe.md`), mã hoá tầng file hệ điều hành (ví dụ mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file | BE | 3 | X-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, đánh đổi hiệu năng/độ phức tạp, ảnh hưởng tới driver SQLite đang chọn) vào `cong-nghe.md` mục bảo mật dữ liệu — nếu kết luận khả thi, tách hạng mục thi công thật `X-04a`/`X-04b`… |
 
+## 12. Làn R — Phản hồi vòng 2 (sau khi `N`...`X` đã ✅ 100%)
+
+> Ghi nhận 2026-12-28 từ phản hồi người dùng khi chạy thử app thật (kết nối LM Studio local): sidebar/header màn Hỏi đáp còn vài chỗ dữ liệu mock (scaffold từ `N-01`/`M-01`) chưa từng được thay bằng IPC thật dù BE đã có sẵn (`ListConversations`/`GetConversation` từ `M-07`, `ListConnections`/`SetDefaultConnection` từ `S-02`...`S-05`) — không phải lỗi logic, chỉ là phần nối dữ liệu bị bỏ sót qua các vòng trước. Riêng streaming là tính năng mới, chưa từng có trong `nghiep-vu.md`/`cong-nghe.md` gốc. Vòng phản hồi thứ 2 (cùng ngày) bổ sung thêm: nút "Phiên hỏi đáp mới" chưa gắn hành vi gì (gộp vào `R-01`), dropdown model ở header không tải được gì vì đang mock cứng (gộp vào `R-02`), và màn Cài đặt không lưu lại bảng model đã tải sau khi rời trang (`R-06` mới, do `model_connections` chỉ lưu `default_model_id`, không lưu cả danh sách model).
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| R-01 | Nối "Lịch sử hội thoại" thật trong sidebar Hỏi đáp: thay mảng `historyItems` mock bằng `ListConversations` (gọi khi mở view), bấm 1 mục gọi `GetConversation(id)` tải đúng lịch sử tin nhắn vào khung chat; nút "Phiên hỏi đáp mới" **hiện chưa gắn `@click` nào, không hoạt động** — gắn hành vi reset về hội thoại trống (không xoá hội thoại cũ) | FE | 3 | M-07, M-08 | Mở app → sidebar hiện đúng danh sách hội thoại thật đã lưu trong SQLite (mới nhất trước); bấm 1 mục → khung chat hiện đúng tin nhắn của hội thoại đó; bấm "Phiên hỏi đáp mới" → khung chat về trạng thái trống, sẵn sàng hỏi câu mới; gửi câu hỏi đầu tiên của 1 phiên mới → mục mới xuất hiện trong danh sách sau khi có conversationId thật |
+| R-02 | Nối chọn model/kết nối thật ở header Hỏi đáp: thay mảng `modelOptions` mock (Claude Sonnet/GPT-4o mini/Llama 3) bằng `ListConnections` thật — **hiện dropdown này không tải được danh sách model/kết nối nào** vì đang mock cứng; chọn 1 kết nối gọi `SetDefaultConnection(id)` (đã có từ S-04) | FE | 2 | S-03, S-05, M-08 | Dropdown header hiện đúng danh sách kết nối đã lưu trong Cài đặt (không rỗng, không còn 3 model mock cũ); chọn 1 kết nối khác → `SendMessage` câu hỏi tiếp theo dùng đúng kết nối/model vừa chọn (do `SendMessage` BE đang dùng `connections.GetDefault()`); mở lại app → dropdown hiện đúng kết nối đang là mặc định |
+| R-03 | Hiện khối "đang xử lý" cho mọi câu hỏi, kể cả chat tự do (không chọn file ngữ cảnh) — hiện tại `ProcessingSteps` chỉ emit khi có `fileID` (A-05) | BE+FE | 2 | M-03, A-05 | Hỏi câu hỏi không chọn file → vẫn hiện khối "đang xử lý" tối thiểu 1 bước (ví dụ "Soạn câu trả lời" doing→done) trong lúc chờ LLM, không chỉ khi có file ngữ cảnh |
+| R-04 | Chuyển câu trả lời sang streaming: AI hiện dần từng đoạn nhận được từ model thay vì đợi toàn bộ response rồi hiện một lần | BE+FE | 4 | M-08, X-01 | Hỏi 1 câu → câu trả lời xuất hiện dần theo từng đoạn trong lúc model đang sinh, không phải xuất hiện trọn vẹn sau khi xong; sau khi stream kết thúc, lịch sử lưu DB và context-usage vẫn đúng như luồng không-stream hiện tại; nếu vượt 4 giờ, tách `R-04a` (hợp đồng event stream BE→FE) / `R-04b` (FE render dần) |
+| R-05 | Rà soát UI màn Hỏi đáp so khớp bằng mắt với `prototype/Main.dc.html` gốc, sửa các sai khác cụ thể phát hiện được (màu/khoảng cách/bố cục) | FE | 2 | C-01…C-08, M-01 | Liệt kê cụ thể từng điểm sai khác đã tìm thấy và đã sửa trong PR — hạng mục này chỉ xử lý được phần hình ảnh so khớp bằng mắt; nếu người dùng có chỉ ra điểm cụ thể khác prototype mà không nằm trong R-01/R-02/R-03 ở trên, bổ sung vào đây trước khi thi công |
+| R-06 | Lưu & hiển thị lại danh sách model đã tải trong màn Cài đặt: `model_connections` hiện chỉ lưu `default_model_id`, không lưu cả bảng model đã tải qua "Tải danh sách model" (S-05) — rời trang/mở lại app thì bảng model trống, không giống prototype (`Settings.dc.html`: bảng model editable luôn hiện lại) | BE+FE | 3 | S-03, S-05 | Tải danh sách model → lưu kết nối → rời trang Cài đặt rồi quay lại (hoặc đóng/mở lại app) → bảng model khả dụng của kết nối đó vẫn hiện đúng danh sách đã tải lần trước (không rỗng); vẫn chọn lại được model mặc định từ bảng đó |
+
 ## 11. Checklist tiến độ thi công
 
 ### Đợt 0 — Nền tảng
@@ -245,3 +259,11 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] X-02 — State lỗi thật
 - [x] X-03 — Spike đóng gói build
 - [x] X-04 — Spike mã hoá SQLite tại rest
+
+### Làn R — Phản hồi vòng 2
+- [ ] R-01 — Nối lịch sử hội thoại thật
+- [ ] R-02 — Nối chọn model/kết nối thật ở header
+- [ ] R-03 — Loading cho chat tự do
+- [ ] R-04 — Streaming câu trả lời
+- [ ] R-05 — Rà soát UI so prototype
+- [ ] R-06 — Lưu & hiển thị lại danh sách model đã tải trong Cài đặt
