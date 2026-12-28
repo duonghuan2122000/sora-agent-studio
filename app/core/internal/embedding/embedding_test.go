@@ -37,6 +37,31 @@ func insertTestFile(t *testing.T, db *sql.DB) int64 {
 	return id
 }
 
+func TestHasChunks(t *testing.T) {
+	repo := newTestRepo(t)
+	fileID := insertTestFile(t, repo.db)
+
+	has, err := repo.HasChunks(fileID)
+	if err != nil {
+		t.Fatalf("HasChunks (chưa có chunk): %v", err)
+	}
+	if has {
+		t.Fatalf("HasChunks = true, muốn false khi chưa có chunk nào")
+	}
+
+	if _, err := repo.SaveChunks(fileID, []string{"H1"}, []string{"nội dung 1"}); err != nil {
+		t.Fatalf("SaveChunks: %v", err)
+	}
+
+	has, err = repo.HasChunks(fileID)
+	if err != nil {
+		t.Fatalf("HasChunks (đã có chunk): %v", err)
+	}
+	if !has {
+		t.Fatalf("HasChunks = false, muốn true sau khi đã SaveChunks")
+	}
+}
+
 func TestSaveChunksLinksToFile(t *testing.T) {
 	repo := newTestRepo(t)
 	fileID := insertTestFile(t, repo.db)

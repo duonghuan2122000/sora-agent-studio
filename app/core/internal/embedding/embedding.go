@@ -55,6 +55,17 @@ func (r *Repository) SaveChunks(fileID int64, headings, contents []string) ([]in
 	return ids, nil
 }
 
+// HasChunks trả về true nếu fileID đã có ít nhất 1 chunk được lưu (dùng để tránh
+// chunk+embed lại một file lớn đã phân tích trước đó, A-05).
+func (r *Repository) HasChunks(fileID int64) (bool, error) {
+	var count int
+	err := r.db.QueryRow(`SELECT COUNT(*) FROM chunks WHERE file_id = ?`, fileID).Scan(&count)
+	if err != nil {
+		return false, fmt.Errorf("đếm chunk của file %d: %w", fileID, err)
+	}
+	return count > 0, nil
+}
+
 // embeddingRequest là body gửi tới POST {baseUrl}/embeddings (chuẩn OpenAI-compatible).
 type embeddingRequest struct {
 	Model string   `json:"model"`

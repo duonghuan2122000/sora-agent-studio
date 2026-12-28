@@ -103,3 +103,18 @@ type HighlightCard struct {
 type HighlightResult struct {
 	Cards []HighlightCard `json:"cards"`
 }
+
+// ProcessingStepStatus là trạng thái của một bước trong ProcessingStepEvent (A-05).
+type ProcessingStepStatus string
+
+const (
+	ProcessingStepDoing ProcessingStepStatus = "doing"
+	ProcessingStepDone  ProcessingStepStatus = "done"
+)
+
+// ProcessingStepEvent là payload của event ChatProcessingStep — một bước xử lý thật
+// trong App.SendMessage khi câu hỏi có chọn file làm ngữ cảnh (A-05).
+type ProcessingStepEvent struct {
+	Step   string               `json:"step"`
+	Status ProcessingStepStatus `json:"status"`
+}

@@ -1,6 +1,8 @@
-import { ref, type Ref } from 'vue'
+import { onUnmounted, ref, type Ref } from 'vue'
+import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { SendMessage, GetOrConvert } from '../../wailsjs/go/main/App'
-import type { Message, ContextUsage } from '../shared/types'
+import { CHAT_PROCESSING_STEP } from '../shared/events'
+import type { ContextUsage, Message, ProcessingStep, ProcessingStepEvent } from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
 
 /** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05). */
@@ -22,12 +24,26 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   const error = ref<string | null>(null)
   // X-01: used/total token thật nhận từ BE sau mỗi lượt chat (0 trước lượt chat đầu tiên).
   const contextUsage = ref<ContextUsage>({ used: 0, total: 0 })
+  // A-05: các bước xử lý thật khi câu hỏi có chọn file làm ngữ cảnh — rỗng = không hiện khối bước.
+  const processingSteps = ref<ProcessingStep[]>([])
 
-  async function send(content: string) {
+  const offProcessingStep = EventsOn(CHAT_PROCESSING_STEP, (payload: ProcessingStepEvent) => {
+    const existing = processingSteps.value.find((s) => s.label === payload.step)
+    if (existing) {
+      existing.status = payload.status
+    } else {
+      processingSteps.value.push({ label: payload.step, status: payload.status })
+    }
+  })
+  onUnmounted(offProcessingStep)
+
+  /** fileID (A-05): file đã nạp trong phiên dùng làm ngữ cảnh câu hỏi; 0 = chat tự do như cũ. */
+  async function send(content: string, fileID = 0) {
     const text = content.trim()
     if (!text || sending.value) return
 
     error.value = null
+    processingSteps.value = []
     messages.value.push({
       id: 0,
       conversationId: conversationId.value,
@@ -43,7 +59,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
 
     sending.value = true
     try {
-      const reply = await SendMessage(conversationId.value, text)
+      const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
       messages.value.push(reply.message)
       contextUsage.value = reply.contextUsage
@@ -98,5 +114,5 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     }
   }
 
-  return { conversationId, messages, sending, error, contextUsage, send }
+  return { conversationId, messages, sending, error, contextUsage, processingSteps, send }
 }

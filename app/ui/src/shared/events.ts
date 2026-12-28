@@ -17,3 +17,6 @@ export const FILE_PARSING_STARTED = "file:parsing-started";
 
 /** Phát khi UploadFile đọc nội dung file xong, thành công hoặc lỗi (F-05). */
 export const FILE_PARSING_DONE = "file:parsing-done";
+
+/** Phát từng mốc xử lý thật trong SendMessage khi câu hỏi có chọn file làm ngữ cảnh (A-05). */
+export const CHAT_PROCESSING_STEP = "chat:processing-step";

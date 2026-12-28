@@ -17,3 +17,8 @@ const FileParsingStarted = "file:parsing-started"
 
 // FileParsingDone phát khi App.UploadFile đọc nội dung file xong (thành công hoặc lỗi, F-05).
 const FileParsingDone = "file:parsing-done"
+
+// ChatProcessingStep phát từng mốc xử lý thật trong App.SendMessage khi câu hỏi có chọn
+// file làm ngữ cảnh (fileID != 0, A-05) — payload types.ProcessingStepEvent. Không phát
+// gì khi không chọn file (chat tự do, giữ nguyên hành vi cũ).
+const ChatProcessingStep = "chat:processing-step"

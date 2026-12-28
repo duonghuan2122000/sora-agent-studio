@@ -102,3 +102,19 @@ export interface HighlightCard {
 export interface HighlightResult {
   cards: HighlightCard[];
 }
+
+/** Trạng thái của một bước trong ProcessingStepEvent (A-05). */
+export type ProcessingStepStatus = "doing" | "done" | "pending";
+
+/** Một bước hiển thị trong component ProcessingSteps (M-03). */
+export interface ProcessingStep {
+  label: string;
+  status: ProcessingStepStatus;
+}
+
+/** Payload của event CHAT_PROCESSING_STEP — một bước xử lý thật trong SendMessage khi
+ * câu hỏi có chọn file làm ngữ cảnh (A-05). */
+export interface ProcessingStepEvent {
+  step: string;
+  status: "doing" | "done";
+}
