@@ -4,11 +4,15 @@ import type { ConnectionTestResult, ModelConnection } from '../../../src/shared/
 
 export function DeleteConnection(arg1:number):Promise<void>;
 
+export function GetSetting(arg1:string):Promise<string>;
+
 export function Greet(arg1:string):Promise<string>;
 
 export function ListConnections():Promise<Array<ModelConnection>>;
 
 export function SaveConnection(arg1:ModelConnection):Promise<ModelConnection>;
+
+export function SaveSetting(arg1:string,arg2:string):Promise<void>;
 
 export function SetDefaultConnection(arg1:number):Promise<void>;
 

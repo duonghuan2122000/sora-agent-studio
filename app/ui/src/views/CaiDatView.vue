@@ -6,6 +6,7 @@ import SoraInput from '../components/sora-input/sora-input.vue'
 import SoraSelect, { type SoraSelectOption } from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import { useConnections } from '../composables/useConnections'
+import { usePromptSettings } from '../composables/usePromptSettings'
 import type { ConnectionTestResult, ModelConnection } from '../shared/types'
 
 const tabs: SoraTabItem[] = [
@@ -17,6 +18,17 @@ const activeTab = ref('model')
 const { connections, error: connectionsError, refresh, save, remove, setDefault, testConnection } =
   useConnections()
 onMounted(refresh)
+
+const {
+  systemPrompt,
+  userPromptDefault,
+  saving: savingPrompt,
+  error: promptError,
+  refresh: refreshPrompt,
+  save: savePrompt,
+  restoreDefault: restoreDefaultPrompt,
+} = usePromptSettings()
+onMounted(refreshPrompt)
 
 const authHeaderOptions: SoraSelectOption[] = [
   { value: 'bearer', label: 'Authorization: Bearer' },
@@ -88,10 +100,13 @@ async function handleSetDefault(id: number) {
   await setDefault(id)
 }
 
-const systemPrompt = ref(
-  'Bạn là Sora Agent — trợ lý văn phòng nội bộ. Luôn trả lời bằng tiếng Việt, ngắn gọn, có trích dẫn nguồn file khi dùng dữ liệu đính kèm. Không tự suy diễn số liệu khi không có trong tài liệu nguồn. Nếu không chắc chắn, hãy nói rõ là không chắc chắn thay vì đoán.',
-)
-const userPromptDefault = ref('')
+const promptSaved = ref(false)
+
+async function handleSavePrompt() {
+  promptSaved.value = false
+  await savePrompt()
+  if (!promptError.value) promptSaved.value = true
+}
 </script>
 
 <template>
@@ -186,7 +201,7 @@ const userPromptDefault = ref('')
       <section class="sora-cai-dat__form">
         <div class="sora-cai-dat__form-title-row">
           <div class="sora-cai-dat__form-title">System prompt</div>
-          <SoraButton variant="ghost">Khôi phục mặc định</SoraButton>
+          <SoraButton variant="ghost" @click="restoreDefaultPrompt">Khôi phục mặc định</SoraButton>
         </div>
         <SoraTextarea v-model="systemPrompt" :rows="7" />
       </section>
@@ -200,8 +215,13 @@ const userPromptDefault = ref('')
         />
       </section>
 
+      <p v-if="promptError" class="sora-cai-dat__error">{{ promptError }}</p>
+      <p v-else-if="promptSaved" class="sora-cai-dat__test-result">Đã lưu.</p>
+
       <div class="sora-cai-dat__form-actions sora-cai-dat__form-actions--end">
-        <SoraButton variant="primary">Lưu thay đổi</SoraButton>
+        <SoraButton variant="primary" :disabled="savingPrompt" @click="handleSavePrompt">
+          {{ savingPrompt ? 'Đang lưu...' : 'Lưu thay đổi' }}
+        </SoraButton>
       </div>
     </div>
   </div>
