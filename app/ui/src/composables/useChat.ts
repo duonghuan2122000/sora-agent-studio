@@ -1,8 +1,14 @@
 import { onUnmounted, ref, type Ref } from 'vue'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
 import { SendMessage, GetOrConvert, GetConversation } from '../../wailsjs/go/main/App'
-import { CHAT_PROCESSING_STEP } from '../shared/events'
-import type { ContextUsage, Message, ProcessingStep, ProcessingStepEvent } from '../shared/types'
+import { CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
+import type {
+  ChatStreamChunkEvent,
+  ContextUsage,
+  Message,
+  ProcessingStep,
+  ProcessingStepEvent,
+} from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
 
 /** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05). */
@@ -48,6 +54,17 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   })
   onUnmounted(offProcessingStep)
 
+  // R-04: message assistant tạm đang hiện dần trong lúc chờ SendMessage resolve (null =
+  // không có lượt nào đang stream). Chỉ 1 lượt chạy tại một thời điểm (chặn bởi `sending`),
+  // nên không cần so khớp conversationId khi conversationId.value vẫn là 0 (hội thoại mới).
+  let streamingMessage: ChatMessage | null = null
+  const offStreamChunk = EventsOn(CHAT_STREAM_CHUNK, (payload: ChatStreamChunkEvent) => {
+    if (!streamingMessage) return
+    if (conversationId.value !== 0 && payload.conversationId !== conversationId.value) return
+    streamingMessage.content += payload.delta
+  })
+  onUnmounted(offStreamChunk)
+
   /** fileID (A-05): file đã nạp trong phiên dùng làm ngữ cảnh câu hỏi; 0 = chat tự do như cũ. */
   async function send(content: string, fileID = 0) {
     const text = content.trim()
@@ -83,10 +100,24 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
 
   async function doSend(text: string, fileID: number) {
     sending.value = true
+    // R-04: bong bóng assistant tạm, nối dần nội dung qua CHAT_STREAM_CHUNK trong lúc chờ.
+    streamingMessage = {
+      id: 0,
+      conversationId: conversationId.value,
+      role: 'assistant',
+      content: '',
+      createdAt: '',
+    }
+    messages.value.push(streamingMessage)
     try {
       const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
-      messages.value.push(reply.message)
+      const tempIndex = messages.value.indexOf(streamingMessage)
+      if (tempIndex !== -1) {
+        messages.value.splice(tempIndex, 1, reply.message)
+      } else {
+        messages.value.push(reply.message)
+      }
       contextUsage.value = reply.contextUsage
       lastFailed.value = null
     } catch (e) {
@@ -94,7 +125,10 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
       error.value = message
       errorKind.value = classifyChatError(message)
       lastFailed.value = { text, fileID }
+      const tempIndex = messages.value.indexOf(streamingMessage)
+      if (tempIndex !== -1) messages.value.splice(tempIndex, 1)
     } finally {
+      streamingMessage = null
       sending.value = false
     }
   }

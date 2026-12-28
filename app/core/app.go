@@ -195,6 +195,11 @@ const topKChunksForQuestion = 3
 // theo từng mốc thật ("Đọc nội dung file" → ["Tìm đoạn liên quan" nếu file lớn] →
 // "Soạn câu trả lời") để FE hiển thị khối "các bước xử lý" đúng thực tế; không phát gì
 // khi fileID == 0 (chat tự do, giữ nguyên hành vi cũ).
+//
+// Gọi model qua llm.ChatStream (R-04): mỗi đoạn nội dung nhận được trong lúc model đang
+// sinh phát event ChatStreamChunk (FE hiển thị dần); ngay trước khi trả về thành công,
+// phát đúng 1 event ChatStreamDone kèm ChatReply cuối cùng. Signature IPC không đổi —
+// vẫn trả về ChatReply đầy đủ khi SendMessage hoàn tất, các event trên chỉ là kênh phụ.
 func (a *App) SendMessage(conversationID int64, content string, fileID int64) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
@@ -242,7 +247,9 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	if fileID != 0 {
 		a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDoing)
 	}
-	result, err := llm.Chat(conn, chatHistory)
+	result, err := llm.ChatStream(conn, chatHistory, func(delta string) {
+		a.emitChatStreamChunk(userMsg.ConversationID, delta)
+	})
 	if err != nil {
 		return types.ChatReply{}, fmt.Errorf("gọi model thất bại: %w", err)
 	}
@@ -263,10 +270,29 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		used += llm.EstimateTokens(result.Content)
 	}
 
-	return types.ChatReply{
+	reply := types.ChatReply{
 		Message:      assistantMsg,
 		ContextUsage: types.ContextUsage{Used: used, Total: defaultContextWindow},
-	}, nil
+	}
+	a.emitChatStreamDone(userMsg.ConversationID, reply)
+	return reply, nil
+}
+
+// emitChatStreamChunk phát event ChatStreamChunk (R-04) — không làm gì nếu chưa có ctx.
+func (a *App) emitChatStreamChunk(conversationID int64, delta string) {
+	if a.ctx == nil {
+		return
+	}
+	runtime.EventsEmit(a.ctx, events.ChatStreamChunk, types.ChatStreamChunkEvent{ConversationID: conversationID, Delta: delta})
+}
+
+// emitChatStreamDone phát event ChatStreamDone (R-04) ngay trước khi SendMessage trả về
+// thành công — không làm gì nếu chưa có ctx.
+func (a *App) emitChatStreamDone(conversationID int64, reply types.ChatReply) {
+	if a.ctx == nil {
+		return
+	}
+	runtime.EventsEmit(a.ctx, events.ChatStreamDone, types.ChatStreamDoneEvent{ConversationID: conversationID, Reply: reply})
 }
 
 // emitProcessingStep phát event ChatProcessingStep (A-05) — không làm gì nếu chưa có ctx

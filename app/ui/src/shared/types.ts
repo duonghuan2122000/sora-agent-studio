@@ -82,6 +82,18 @@ export interface ChatReply {
   contextUsage: ContextUsage;
 }
 
+/** Payload event CHAT_STREAM_CHUNK (R-04): một đoạn nội dung mới nhận được từ model. */
+export interface ChatStreamChunkEvent {
+  conversationId: number;
+  delta: string;
+}
+
+/** Payload event CHAT_STREAM_DONE (R-04): phát đúng 1 lần khi SendMessage trả về thành công. */
+export interface ChatStreamDoneEvent {
+  conversationId: number;
+  reply: ChatReply;
+}
+
 /** FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05). */
 export interface FileRecord {
   id: number;

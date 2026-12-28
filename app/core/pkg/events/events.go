@@ -22,3 +22,11 @@ const FileParsingDone = "file:parsing-done"
 // file làm ngữ cảnh (fileID != 0, A-05) — payload types.ProcessingStepEvent. Không phát
 // gì khi không chọn file (chat tự do, giữ nguyên hành vi cũ).
 const ChatProcessingStep = "chat:processing-step"
+
+// ChatStreamChunk phát mỗi khi App.SendMessage nhận được 1 đoạn nội dung mới từ model
+// trong lúc model đang sinh câu trả lời (R-04) — payload types.ChatStreamChunkEvent.
+const ChatStreamChunk = "chat:stream-chunk"
+
+// ChatStreamDone phát đúng 1 lần ngay trước khi App.SendMessage trả về thành công (R-04)
+// — payload types.ChatStreamDoneEvent, Reply giống hệt giá trị SendMessage trả về.
+const ChatStreamDone = "chat:stream-done"
