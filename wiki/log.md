@@ -101,6 +101,15 @@ Ba hạng mục chạy song song qua `/sora-new-features`, tất cả `internal/
 
 Cập nhật `nghiep-vu-cot-loi` (mục 2 — đã có parser Excel/Word/PDF text layer, cập nhật ghi chú rủi ro OCR), `kien-truc-ky-thuat` (thêm mục "Parser file (làn F)" tổng hợp 3 hạng mục), `lo-trinh-va-lan` (làn F bắt đầu, F-01..F-03 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ F-01`, `✅ F-02`, `✅ F-03`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
 
+## [2026-12-28] ingest | Batch D-01, D-02, D-03 — Converter Excel/Word/PDF → Markdown (chạy song song, mở đầu làn D)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, package mới `internal/converter/` song song với `internal/parser/`, mỗi converter nhận trực tiếp struct parser tương ứng (F-01/F-02/F-03) làm input:
+- **D-01** (PR #52, `feature/D-01`): `SheetsToMarkdown([]parser.Sheet) string` — mỗi sheet → heading + bảng Markdown, escape `|`/xuống dòng trong ô, sheet rỗng chỉ giữ heading.
+- **D-02** (PR #50, `feature/D-02`): `ConvertDocxToMarkdown([]parser.Block) string` — headingN → `#`×N, list luôn render `- ` (shortcut: chưa phân biệt numbered/bullet), table → bảng Markdown chuẩn.
+- **D-03** (PR #51, `feature/D-03`): `PDFToMarkdown([]parser.Page) string` — nối text theo trang thành đoạn văn, tách đoạn qua 2+ dòng trống, không đoán heading.
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục "Converter sang Markdown (làn D)"), `lo-trinh-va-lan` (làn D bắt đầu, D-01..D-03 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ D-01`, `✅ D-02`, `✅ D-03`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
 ## [2026-12-28] ingest | Batch M-03, S-05, S-07
 
 Ingest wiki-note của 3 hạng mục: M-03 (ProcessingSteps.vue — khối "các bước AI đang xử lý", mở/thu gọn, icon theo trạng thái), S-05 (IPC ListRemoteModels, parse cả 2 dạng response OpenAI/Ollama, dùng chung `buildModelsRequest` với S-04), S-07 (nối tab Prompt & Instruction qua GetSetting/SaveSetting đã có từ S-06, không cần IPC riêng). Làn `S` (Cài đặt) hoàn tất toàn bộ S-01…S-07.

@@ -141,9 +141,9 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| D-01 | Converter Excel → Markdown: mỗi sheet thành 1 bảng Markdown (`\| cột \|`), giữ thứ tự hàng/cột | BE | 2 | F-01 | `internal/converter/excel.go`; unit test so khớp output với file mẫu kỳ vọng |
-| D-02 | Converter Word → Markdown: heading → `#`/`##`, bảng → bảng Markdown, list → `-`/`1.` | BE | 2 | F-02 | `internal/converter/docx.go`; unit test tương tự D-01 |
-| D-03 | Converter PDF → Markdown: text theo trang → đoạn văn Markdown (không đoán heading phức tạp ở bước này) | BE | 2 | F-03 | `internal/converter/pdf.go`; unit test cơ bản (giữ ngắt đoạn, không mất nội dung) |
+| ✅ D-01 | Converter Excel → Markdown: mỗi sheet thành 1 bảng Markdown (`\| cột \|`), giữ thứ tự hàng/cột | BE | 2 | F-01 | `internal/converter/excel.go`; unit test so khớp output với file mẫu kỳ vọng |
+| ✅ D-02 | Converter Word → Markdown: heading → `#`/`##`, bảng → bảng Markdown, list → `-`/`1.` | BE | 2 | F-02 | `internal/converter/docx.go`; unit test tương tự D-01 |
+| ✅ D-03 | Converter PDF → Markdown: text theo trang → đoạn văn Markdown (không đoán heading phức tạp ở bước này) | BE | 2 | F-03 | `internal/converter/pdf.go`; unit test cơ bản (giữ ngắt đoạn, không mất nội dung) |
 | D-04 | Cache kết quả convert: migration bảng `file_conversions` (file_id, md_content, converted_at); IPC `GetOrConvert(fileId)` — trả cache nếu có, convert mới nếu chưa | BE | 3 | D-01, D-02, D-03, F-05 | Unit test: convert lần đầu ghi cache, lần hai đọc cache không convert lại (đếm số lần gọi converter) |
 | D-05 | FE: hiển thị khối trả lời AI dạng "Đây là nội dung đã chuyển đổi sang Markdown" (như lượt 2 trong `Main.dc.html`) nối dữ liệu thật từ `GetOrConvert`, kèm nút "Tải file .md" (export ra đĩa) | FE | 3 | D-04, F-06 | Hỏi "xem nội dung file dạng markdown" → hiện đúng nội dung thật; bấm "Tải file .md" lưu được file `.md` ra máy |
 
@@ -214,9 +214,9 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] F-06 — FE nối nạp file thật
 
 ### Làn D — Chuyển đổi `.md`
-- [ ] D-01 — Converter Excel → Markdown
-- [ ] D-02 — Converter Word → Markdown
-- [ ] D-03 — Converter PDF → Markdown
+- [x] D-01 — Converter Excel → Markdown
+- [x] D-02 — Converter Word → Markdown
+- [x] D-03 — Converter PDF → Markdown
 - [ ] D-04 — Cache kết quả convert
 - [ ] D-05 — FE hiển thị + export `.md` thật
 
