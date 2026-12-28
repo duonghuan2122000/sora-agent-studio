@@ -5,6 +5,7 @@ import SoraSelect from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import SoraChatBubble from '../components/sora-chat-bubble/sora-chat-bubble.vue'
 import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
+import SoraChatErrorCard from '../components/sora-chat-error-card/sora-chat-error-card.vue'
 import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
@@ -47,7 +48,16 @@ function toggleInsightPanel() {
 
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
 // D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
-const { messages, sending, error: chatError, contextUsage, processingSteps, send } = useChat(sessionFiles)
+const {
+  messages,
+  sending,
+  error: chatError,
+  errorKind: chatErrorKind,
+  contextUsage,
+  processingSteps,
+  send,
+  retry: retryChat,
+} = useChat(sessionFiles)
 const draft = ref('')
 
 // A-05: file đã nạp xong trong phiên, chọn làm ngữ cảnh cho câu hỏi tiếp theo ("" = chat tự do).
@@ -206,7 +216,12 @@ const modelOptions = [
               Xem chỉ số nổi bật →
             </button>
           </sora-chat-bubble>
-          <div v-if="chatError" class="sora-hoi-dap__chat-error">{{ chatError }}</div>
+          <sora-chat-error-card
+            v-if="chatErrorKind"
+            :kind="chatErrorKind"
+            :message="chatError ?? undefined"
+            @retry="retryChat"
+          />
         </div>
 
         <aside v-if="insightVisible" class="sora-hoi-dap__insight">

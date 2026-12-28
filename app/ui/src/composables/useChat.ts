@@ -11,17 +11,28 @@ export interface ChatMessage extends Message {
 }
 
 const MARKDOWN_INTENT_RE = /markdown|dạng md|định dạng md/i
+const NETWORK_ERROR_RE = /hết thời gian chờ|không kết nối được/
+
+/** Phân loại message lỗi của SendMessage thành loại thẻ lỗi hiển thị (X-02). */
+export function classifyChatError(message: string): 'network' | 'unknown' {
+  return NETWORK_ERROR_RE.test(message) ? 'network' : 'unknown'
+}
 
 /**
  * Composable gửi/nhận câu hỏi tự do qua IPC thật `SendMessage` (M-08), lưu lịch sử
  * qua M-07. Câu hỏi nhận diện ý định "xem nội dung markdown" (D-05) được xử lý cục bộ
  * bằng `GetOrConvert`, không gọi LLM/không lưu vào lịch sử hội thoại.
+ * Lỗi khi gửi câu hỏi (X-02) được phân loại mạng/không xác định qua `errorKind`, và
+ * `retry()` gửi lại đúng câu hỏi (+ fileID) vừa thất bại, không tạo thêm bong bóng câu hỏi.
  */
 export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   const conversationId = ref(0)
   const messages = ref<ChatMessage[]>([])
   const sending = ref(false)
   const error = ref<string | null>(null)
+  // X-02: loại thẻ lỗi hiện tại (null = không có lỗi) + câu hỏi/fileID vừa thất bại để "Thử lại".
+  const errorKind = ref<'network' | 'unknown' | null>(null)
+  const lastFailed = ref<{ text: string; fileID: number } | null>(null)
   // X-01: used/total token thật nhận từ BE sau mỗi lượt chat (0 trước lượt chat đầu tiên).
   const contextUsage = ref<ContextUsage>({ used: 0, total: 0 })
   // A-05: các bước xử lý thật khi câu hỏi có chọn file làm ngữ cảnh — rỗng = không hiện khối bước.
@@ -43,6 +54,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     if (!text || sending.value) return
 
     error.value = null
+    errorKind.value = null
     processingSteps.value = []
     messages.value.push({
       id: 0,
@@ -57,14 +69,31 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
       return
     }
 
+    await doSend(text, fileID)
+  }
+
+  /** Gửi lại đúng câu hỏi/fileID vừa thất bại (X-02) — không tạo thêm bong bóng câu hỏi mới. */
+  async function retry() {
+    if (!lastFailed.value || sending.value) return
+    error.value = null
+    errorKind.value = null
+    const { text, fileID } = lastFailed.value
+    await doSend(text, fileID)
+  }
+
+  async function doSend(text: string, fileID: number) {
     sending.value = true
     try {
       const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
       messages.value.push(reply.message)
       contextUsage.value = reply.contextUsage
+      lastFailed.value = null
     } catch (e) {
-      error.value = e instanceof Error ? e.message : String(e)
+      const message = e instanceof Error ? e.message : String(e)
+      error.value = message
+      errorKind.value = classifyChatError(message)
+      lastFailed.value = { text, fileID }
     } finally {
       sending.value = false
     }
@@ -114,5 +143,5 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     }
   }
 
-  return { conversationId, messages, sending, error, contextUsage, processingSteps, send }
+  return { conversationId, messages, sending, error, errorKind, contextUsage, processingSteps, send, retry }
 }
