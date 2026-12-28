@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
-import { FILE_PARSING_DONE, FILE_PARSING_STARTED, CHAT_PROCESSING_STEP } from '../shared/events'
+import { FILE_PARSING_DONE, FILE_PARSING_STARTED, CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
 
 const { uploadFileMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
@@ -341,5 +341,56 @@ describe('HoiDapView', () => {
     expect(assistantMarkdown.find('li').exists()).toBe(true)
     expect(assistantMarkdown.html()).not.toContain('**')
     expect(assistantMarkdown.html()).not.toContain('onerror')
+  })
+
+  function mockScrollMetrics(el: HTMLElement, { scrollTop = 0, clientHeight = 300, scrollHeight = 300 } = {}) {
+    Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true })
+    Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true, writable: true })
+    el.scrollTop = scrollTop
+  }
+
+  it('đang gần đáy khung chat → tự cuộn xuống theo từng đoạn stream mới (R-12)', async () => {
+    sendMessageMock.mockImplementationOnce(async () => {
+      emit(CHAT_STREAM_CHUNK, { conversationId: 0, delta: 'chào' })
+      await flushPromises()
+      emit(CHAT_STREAM_CHUNK, { conversationId: 0, delta: ' bạn, đây là câu trả lời dài hơn' })
+      await flushPromises()
+      return {
+        message: { id: 2, conversationId: 1, role: 'assistant', content: 'chào bạn, đây là câu trả lời dài hơn', createdAt: 'x' },
+        contextUsage: { used: 5, total: 8192 },
+      }
+    })
+    const wrapper = mount(HoiDapView)
+    const chatEl = wrapper.find('.sora-hoi-dap__chat').element as HTMLElement
+    mockScrollMetrics(chatEl, { scrollTop: 300, clientHeight: 300, scrollHeight: 300 })
+
+    await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue('hỏi dài')
+    await wrapper.find('.sora-hoi-dap__input-bar [aria-label="Gửi"]').trigger('click')
+    // ngay sau khi chunk đầu chèn vào, giả lập nội dung khung chat cao lên (jsdom không tự tính)
+    Object.defineProperty(chatEl, 'scrollHeight', { value: 500, configurable: true })
+    await flushPromises()
+
+    expect(chatEl.scrollTop).toBe(500)
+  })
+
+  it('người dùng đã cuộn lên xem tin cũ → không bị tự động kéo ngược xuống khi stream (R-12)', async () => {
+    sendMessageMock.mockImplementationOnce(async () => {
+      emit(CHAT_STREAM_CHUNK, { conversationId: 0, delta: 'đang trả lời...' })
+      await flushPromises()
+      return {
+        message: { id: 2, conversationId: 1, role: 'assistant', content: 'đang trả lời...', createdAt: 'x' },
+        contextUsage: { used: 5, total: 8192 },
+      }
+    })
+    const wrapper = mount(HoiDapView)
+    const chatEl = wrapper.find('.sora-hoi-dap__chat').element as HTMLElement
+    // cách đáy > 80px (đang cuộn lên xem tin cũ)
+    mockScrollMetrics(chatEl, { scrollTop: 0, clientHeight: 300, scrollHeight: 1000 })
+
+    await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue('hỏi gì đó')
+    await wrapper.find('.sora-hoi-dap__input-bar [aria-label="Gửi"]').trigger('click')
+    await flushPromises()
+
+    expect(chatEl.scrollTop).toBe(0)
   })
 })

@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import SoraButton from '../components/sora-button/sora-button.vue'
@@ -117,6 +117,22 @@ function renderMarkdown(content: string): string {
   return DOMPurify.sanitize(marked.parse(content, { async: false }))
 }
 
+// R-12: tự cuộn khung chat xuống đáy khi đang stream, trừ khi người dùng đã chủ động cuộn lên xem lại
+const chatRef = ref<HTMLElement>()
+const NEAR_BOTTOM_PX = 80
+function isNearBottom(el: HTMLElement): boolean {
+  return el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX
+}
+watch(
+  () => [messages.value.length, messages.value[messages.value.length - 1]?.content],
+  async () => {
+    const el = chatRef.value
+    if (!el || !isNearBottom(el)) return
+    await nextTick()
+    el.scrollTop = el.scrollHeight
+  },
+)
+
 const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
 
 const fileInputRef = ref<HTMLInputElement>()
@@ -220,7 +236,7 @@ function onModelSelect(id: string) {
         @drop="onDrop"
       >
         <sora-drag-overlay v-if="isDragging" />
-        <div class="sora-hoi-dap__chat">
+        <div ref="chatRef" class="sora-hoi-dap__chat">
           <sora-chat-bubble
             v-for="(m, i) in messages"
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
