@@ -196,3 +196,13 @@ Cập nhật `kien-truc-ky-thuat` (hợp đồng `SendMessage` mới nhất + ev
 `nghiep-vu-cot-loi` (năng lực phân tích hoàn chỉnh toàn bộ A-01…A-07), `lo-trinh-va-lan` (làn A
 ✅ toàn bộ, chỉ còn X-02 cho cả repo), `index.md`. `docs/lo-trinh.md`: đánh `✅ A-05`, tick
 checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | X-02 — State lỗi thật cho câu hỏi trong màn Hỏi đáp
+
+Nguồn: `.specify/specs/X-02/spec.md`, `plan.md`, `tasks.md`, `evidence/testcases.md`.
+
+Tóm tắt: khi gửi câu hỏi (`SendMessage`) thất bại, `HoiDapView.vue` nay hiện đúng `SoraChatErrorCard` (component có sẵn từ `M-05`, hai loại `network`/`unknown`, chưa từng được nối vào view nào cho tới hạng mục này) thay vì dòng chữ lỗi trần. Phân loại lỗi làm thuần ở FE — `classifyChatError` trong `useChat.ts`, dựa trên chuỗi con có sẵn trong message lỗi BE trả về (`"hết thời gian chờ"`/`"không kết nối được"` → `network`, còn lại → `unknown`) — không đổi hợp đồng `SendMessage`, không sửa BE. `useChat.ts` thêm `errorKind`, `lastFailed` và `retry()`: tách thân gửi của `send()` thành `doSend(text, fileID)` dùng chung, để `retry()` gửi lại đúng câu hỏi/fileID vừa thất bại mà không tạo thêm bong bóng câu hỏi trùng.
+
+Page đã cập nhật: `kien-truc-ky-thuat.md` (ghi chú kỹ thuật X-02), `nghiep-vu-cot-loi.md` (năng lực hỏi đáp: state lỗi nay thật), `lo-trinh-va-lan.md` (làn X đã ✅ toàn bộ — khép lại toàn bộ `docs/lo-trinh.md`), `index.md`.
+
+**X-02 là hạng mục cuối cùng chưa làm trong toàn bộ `docs/lo-trinh.md`. Sau hạng mục này, toàn bộ lộ trình đã hoàn thành 100%** — cần cập nhật `docs/lo-trinh.md`: đánh `✅ X-02`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`.

@@ -169,7 +169,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ X-01 | Context-usage thật: BE trả `used`/`total` token theo model đang chọn sau mỗi lượt chat, FE nối vào `ContextUsageBadge` (M-02) thay số mock | BE+FE | 2 | M-08, M-02 | Sau khi chat vài lượt, số token hiển thị tăng đúng thực tế (tối thiểu: cộng dồn token request/response model trả về) |
-| X-02 | Nối state lỗi thật: khi gọi LLM/convert thất bại do mạng hoặc lỗi khác, hiện đúng `ChatErrorCard` (M-05) tương ứng kèm nút "Thử lại" hoạt động thật | BE+FE | 3 | M-05, M-08, D-04 | Giả lập mất mạng (tắt kết nối/đổi Base URL sai) → hiện đúng card lỗi mạng; lỗi khác (ví dụ API trả 500) → hiện card lỗi không xác định; "Thử lại" gửi lại đúng yêu cầu trước đó |
+| ✅ X-02 | Nối state lỗi thật: khi gọi LLM/convert thất bại do mạng hoặc lỗi khác, hiện đúng `ChatErrorCard` (M-05) tương ứng kèm nút "Thử lại" hoạt động thật | BE+FE | 3 | M-05, M-08, D-04 | Giả lập mất mạng (tắt kết nối/đổi Base URL sai) → hiện đúng card lỗi mạng; lỗi khác (ví dụ API trả 500) → hiện card lỗi không xác định; "Thử lại" gửi lại đúng yêu cầu trước đó |
 | ✅ X-03 | Spike đóng gói Linux (nền tảng duy nhất verify được trong môi trường cloud, xem `cong-nghe.md` mục 0): `wails build` ra binary Linux, chạy bằng `xvfb-run` kiểm tra khởi động/thoát sạch, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc vào `cong-nghe.md`; ghi rõ build Windows/macOS **chưa** được verify ở đây, cần làm riêng trên máy thật tương ứng |
 | ✅ X-04 | Spike mã hoá file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở `S-08`): đánh giá phương án cho toàn bộ DB (lịch sử chat, nội dung file đã nạp/convert) — SQLCipher (cần CGO, xung đột với driver pure-Go `modernc.org/sqlite` đang dùng, xem `cong-nghe.md`), mã hoá tầng file hệ điều hành (ví dụ mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file | BE | 3 | X-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, đánh đổi hiệu năng/độ phức tạp, ảnh hưởng tới driver SQLite đang chọn) vào `cong-nghe.md` mục bảo mật dữ liệu — nếu kết luận khả thi, tách hạng mục thi công thật `X-04a`/`X-04b`… |
 
@@ -242,6 +242,6 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 ### Làn X — Hoàn thiện
 - [x] X-01 — Context-usage thật
-- [ ] X-02 — State lỗi thật
+- [x] X-02 — State lỗi thật
 - [x] X-03 — Spike đóng gói build
 - [x] X-04 — Spike mã hoá SQLite tại rest

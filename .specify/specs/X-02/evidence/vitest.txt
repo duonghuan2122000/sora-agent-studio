@@ -1,0 +1,32 @@
+
+ RUN  v5.1.2 /home/user/sora-agent-studio/app/ui
+
+ ❯ src/views/HoiDapView.spec.ts (13 tests | 1 failed) 223ms
+   ❯ HoiDapView (13)
+     × hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/views/HoiDapView.spec.ts > HoiDapView > hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời
+Error: Cannot call trigger on an empty DOMWrapper.
+ ❯ Object.get node_modules/@vue/test-utils/dist/vue-test-utils.cjs.js:1353:19
+ ❯ src/views/HoiDapView.spec.ts:131:53
+    129|
+    130|     expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
+    131|     await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
+       |                                                     ^
+    132|     expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
+    133|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 102 passed (103)
+   Start at  09:09:57
+   Duration  5.69s (environment 72%, import 17%, tests 8%, transform 2%, worker 1%)
+
+Environment  jsdom was created 25 times · 10.03s total, 72% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

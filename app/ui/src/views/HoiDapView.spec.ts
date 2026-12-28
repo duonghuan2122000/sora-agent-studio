@@ -70,14 +70,42 @@ describe('HoiDapView', () => {
     expect(bubbles[1].text()).toContain('Chào bạn!')
   })
 
-  it('hiện lỗi và giữ nguyên câu hỏi khi SendMessage thất bại', async () => {
+  it('hiện thẻ lỗi không xác định và giữ nguyên câu hỏi khi SendMessage thất bại (X-02)', async () => {
     sendMessageMock.mockRejectedValue(new Error('gọi model thất bại'))
     const wrapper = mount(HoiDapView)
 
     await askQuestion(wrapper, 'Câu hỏi lỗi')
 
-    expect(wrapper.find('.sora-hoi-dap__chat-error').text()).toBe('gọi model thất bại')
+    expect(wrapper.find('.sora-chat-error-card--unknown').exists()).toBe(true)
+    expect(wrapper.find('.sora-chat-error-card').text()).toContain('gọi model thất bại')
     expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(1)
+  })
+
+  it('hiện thẻ lỗi mạng khi SendMessage thất bại vì mất kết nối (X-02)', async () => {
+    sendMessageMock.mockRejectedValue(new Error('không kết nối được: dial tcp lỗi'))
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'Câu hỏi lỗi mạng')
+
+    expect(wrapper.find('.sora-chat-error-card--network').exists()).toBe(true)
+  })
+
+  it('bấm "Thử lại" trên thẻ lỗi → gửi lại đúng câu hỏi, không thêm bong bóng trùng (X-02)', async () => {
+    sendMessageMock.mockRejectedValueOnce(new Error('không kết nối được: dial tcp lỗi'))
+    const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValueOnce({ message, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'Câu hỏi lỗi mạng')
+    expect(wrapper.find('.sora-chat-error-card--network').exists()).toBe(true)
+    expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(1)
+
+    await wrapper.find('.sora-chat-error-card__retry').trigger('click')
+    await flushPromises()
+
+    expect(sendMessageMock).toHaveBeenLastCalledWith(0, 'Câu hỏi lỗi mạng', 0)
+    expect(wrapper.find('.sora-chat-error-card').exists()).toBe(false)
+    expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(2)
   })
 
   it('ẩn panel "Chỉ số nổi bật" mặc định và toggle được qua nút header', async () => {

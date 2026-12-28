@@ -150,4 +150,54 @@ describe('useChat', () => {
     await chat.send('câu hỏi khác không kèm file', 0)
     expect(chat.processingSteps.value).toEqual([])
   })
+
+  it('phân loại lỗi mạng theo nội dung message (X-02)', async () => {
+    const { useChat } = await import('./useChat')
+    sendMessageMock.mockRejectedValue(new Error('không kết nối được: dial tcp lỗi'))
+
+    const chat = useChat()
+    await chat.send('xin chào')
+
+    expect(chat.errorKind.value).toBe('network')
+  })
+
+  it('phân loại lỗi không xác định khi message không khớp mẫu lỗi mạng (X-02)', async () => {
+    const { useChat } = await import('./useChat')
+    sendMessageMock.mockRejectedValue(new Error('server trả về lỗi 500'))
+
+    const chat = useChat()
+    await chat.send('xin chào')
+
+    expect(chat.errorKind.value).toBe('unknown')
+  })
+
+  it('retry() gửi lại đúng câu hỏi/fileID vừa thất bại, không thêm message user mới (X-02)', async () => {
+    const { useChat } = await import('./useChat')
+    sendMessageMock.mockRejectedValueOnce(new Error('hết thời gian chờ kết nối tới http://x'))
+    const message: Message = { id: 3, conversationId: 1, role: 'assistant', content: 'ok sau retry', createdAt: 'x' }
+    sendMessageMock.mockResolvedValueOnce({ message, contextUsage: { used: 5, total: 8192 } })
+
+    const chat = useChat()
+    await chat.send('câu hỏi về file', 9)
+    expect(chat.errorKind.value).toBe('network')
+    expect(chat.messages.value).toHaveLength(1)
+
+    await chat.retry()
+
+    expect(sendMessageMock).toHaveBeenLastCalledWith(0, 'câu hỏi về file', 9)
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[0].role).toBe('user')
+    expect(chat.messages.value[1]).toEqual(message)
+    expect(chat.errorKind.value).toBeNull()
+    expect(chat.error.value).toBeNull()
+  })
+
+  it('retry() không làm gì khi chưa từng có lỗi', async () => {
+    const { useChat } = await import('./useChat')
+    const chat = useChat()
+
+    await chat.retry()
+
+    expect(sendMessageMock).not.toHaveBeenCalled()
+  })
 })
