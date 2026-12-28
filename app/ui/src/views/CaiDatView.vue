@@ -57,7 +57,7 @@ function handleEditConnection(conn: ModelConnection) {
   newConnApiKey.value = conn.apiKey
   newConnAuthHeader.value = conn.authHeader || 'bearer'
   newConnDefaultModelId.value = conn.defaultModelId
-  availableModels.value = []
+  availableModels.value = conn.availableModels ?? []
 }
 
 async function handleSaveNewConnection() {
@@ -71,6 +71,7 @@ async function handleSaveNewConnection() {
     defaultModelId: newConnDefaultModelId.value || existing?.defaultModelId || '',
     authHeader: newConnAuthHeader.value,
     isDefault: existing?.isDefault ?? connections.value.length === 0,
+    availableModels: availableModels.value.length > 0 ? availableModels.value : existing?.availableModels ?? [],
   }
   await save(conn)
   editingId.value = 0

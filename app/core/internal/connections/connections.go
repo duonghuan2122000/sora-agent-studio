@@ -84,7 +84,7 @@ func (r *Repository) encryptLegacyPlaintextKeys() error {
 // List trả về toàn bộ kết nối, sắp xếp theo id tăng dần.
 func (r *Repository) List() ([]types.ModelConnection, error) {
 	rows, err := r.db.Query(`
-		SELECT id, name, base_url, api_key, default_model_id, auth_header, is_default
+		SELECT id, name, base_url, api_key, default_model_id, auth_header, is_default, available_models
 		FROM model_connections
 		ORDER BY id ASC
 	`)
@@ -97,7 +97,8 @@ func (r *Repository) List() ([]types.ModelConnection, error) {
 	for rows.Next() {
 		var c types.ModelConnection
 		var isDefault int
-		if err := rows.Scan(&c.ID, &c.Name, &c.BaseURL, &c.APIKey, &c.DefaultModelID, &c.AuthHeader, &isDefault); err != nil {
+		var availableModelsJSON string
+		if err := rows.Scan(&c.ID, &c.Name, &c.BaseURL, &c.APIKey, &c.DefaultModelID, &c.AuthHeader, &isDefault, &availableModelsJSON); err != nil {
 			return nil, fmt.Errorf("scan model_connections: %w", err)
 		}
 		c.IsDefault = isDefault != 0
@@ -106,6 +107,12 @@ func (r *Repository) List() ([]types.ModelConnection, error) {
 			return nil, fmt.Errorf("giải mã api_key id %d: %w", c.ID, err)
 		}
 		c.APIKey = decrypted
+		c.AvailableModels = make([]types.RemoteModel, 0)
+		if availableModelsJSON != "" {
+			if err := json.Unmarshal([]byte(availableModelsJSON), &c.AvailableModels); err != nil {
+				return nil, fmt.Errorf("giải mã available_models id %d: %w", c.ID, err)
+			}
+		}
 		result = append(result, c)
 	}
 	if err := rows.Err(); err != nil {
@@ -155,11 +162,19 @@ func (r *Repository) Save(conn types.ModelConnection) (types.ModelConnection, er
 		return types.ModelConnection{}, fmt.Errorf("mã hoá api_key: %w", err)
 	}
 
+	if conn.AvailableModels == nil {
+		conn.AvailableModels = []types.RemoteModel{}
+	}
+	availableModelsJSON, err := json.Marshal(conn.AvailableModels)
+	if err != nil {
+		return types.ModelConnection{}, fmt.Errorf("mã hoá available_models: %w", err)
+	}
+
 	if conn.ID == 0 {
 		res, err := tx.Exec(`
-			INSERT INTO model_connections (name, base_url, api_key, default_model_id, auth_header, is_default, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
-		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault)
+			INSERT INTO model_connections (name, base_url, api_key, default_model_id, auth_header, is_default, available_models, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))
+		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault, string(availableModelsJSON))
 		if err != nil {
 			return types.ModelConnection{}, fmt.Errorf("thêm kết nối: %w", err)
 		}
@@ -171,9 +186,9 @@ func (r *Repository) Save(conn types.ModelConnection) (types.ModelConnection, er
 	} else {
 		res, err := tx.Exec(`
 			UPDATE model_connections
-			SET name = ?, base_url = ?, api_key = ?, default_model_id = ?, auth_header = ?, is_default = ?, updated_at = datetime('now')
+			SET name = ?, base_url = ?, api_key = ?, default_model_id = ?, auth_header = ?, is_default = ?, available_models = ?, updated_at = datetime('now')
 			WHERE id = ?
-		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault, conn.ID)
+		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault, string(availableModelsJSON), conn.ID)
 		if err != nil {
 			return types.ModelConnection{}, fmt.Errorf("cập nhật kết nối %d: %w", conn.ID, err)
 		}
