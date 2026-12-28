@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { computed, onMounted, ref } from 'vue'
+import { marked } from 'marked'
+import DOMPurify from 'dompurify'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraSelect from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
@@ -108,6 +110,11 @@ async function submit() {
 
 function bubbleRole(role: string): 'user' | 'assistant' {
   return role === 'assistant' ? 'assistant' : 'user'
+}
+
+// R-08: chỉ render markdown cho câu trả lời AI; nội dung từ model không đáng tin, luôn sanitize trước khi v-html
+function renderMarkdown(content: string): string {
+  return DOMPurify.sanitize(marked.parse(content, { async: false }))
 }
 
 const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
@@ -219,7 +226,8 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            {{ m.content }}
+            <div v-if="m.role === 'assistant'" class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
+            <template v-else>{{ m.content }}</template>
             <template v-if="m.markdownFile">
               <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
               <template v-else>
@@ -469,6 +477,36 @@ function onModelSelect(id: string) {
 .sora-hoi-dap__chat-error {
   color: v.$color-danger;
   font-size: 13px;
+}
+
+.sora-hoi-dap__markdown {
+  :deep(p) {
+    margin: 0 0 v.$space-2;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  :deep(ul),
+  :deep(ol) {
+    margin: 0 0 v.$space-2;
+    padding-left: v.$space-5;
+  }
+
+  :deep(h1),
+  :deep(h2),
+  :deep(h3) {
+    margin: v.$space-2 0;
+    font-size: 1em;
+    font-weight: 700;
+  }
+
+  :deep(code) {
+    background: v.$color-bg;
+    border-radius: v.$radius-sm;
+    padding: 0 4px;
+  }
 }
 
 .sora-hoi-dap__markdown-block {
