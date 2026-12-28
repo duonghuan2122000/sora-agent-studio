@@ -126,3 +126,9 @@ Ingest wiki-note của 3 hạng mục: M-03 (ProcessingSteps.vue — khối "cá
 Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành, mục "Còn lại" không còn hạng mục làn S), `kien-truc-ky-thuat` (quy ước component nghiệp vụ không prefix `sora-*` vs UI control dùng chung), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-03`, `✅ S-05`, `✅ S-07`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
 
 Lưu ý phát hiện khi làm S-05 (không thuộc phạm vi batch này, cần theo dõi riêng): `npm run build`/`wails build` đang lỗi từ trước — thiếu SCSS mixin trong `sora-button.scss` — đã xác nhận lỗi tồn tại sẵn trên `master`, không do S-05 gây ra.
+
+## [2026-12-28] ingest | Batch M-06, S-08, D-04
+
+Ingest wiki-note của 3 hạng mục: M-06 (overlay kéo-thả `sora-drag-overlay` + composable `useFileDragOverlay` đếm `dragDepth` tránh nhấp nháy), S-08 (mã hoá `api_key` tại rest bằng AES-256-GCM, package `internal/crypto`, master key riêng ngoài DB, migration legacy tự động một lần), D-04 (cache convert bảng `file_conversions` + IPC `GetOrConvert`, tái dùng converter D-01/D-02/D-03).
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục "Cache convert + overlay kéo-thả", mục "Mã hoá dữ liệu tại rest", sửa câu plaintext đã lỗi thời ở mục SQLite), `man-hinh-hoi-dap-cai-dat` (thêm M-06/S-08 vào "Đã hoàn thành", "Còn lại" chỉ còn M-08), `lo-trinh-va-lan` (trạng thái làn M/S/F/D). `docs/lo-trinh.md`: đánh `✅ M-06`, `✅ S-08`, `✅ D-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.

@@ -24,6 +24,8 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - **S-05 — IPC ListRemoteModels** (`app/core/internal/connections/`, tách `buildModelsRequest` dùng chung với `TestConnection`): gọi `GET {baseUrl}/models`, parse cả 2 dạng response (OpenAI `data[].id`, Ollama tối giản `models[].name`). Type `RemoteModel{id, displayName}` thêm cuối `types.go`/`types.ts`. FE: nút "Tải danh sách model" cạnh "Kiểm tra kết nối", đổ vào bảng editable, nút "Chọn" set `defaultModelId` của kết nối — chưa lưu nhiều model/kết nối vào bảng riêng (ngoài phạm vi).
 - **S-07 — nối tab Prompt & Instruction** (`app/ui/src/composables/usePromptSettings.ts` mới): load/save `system_prompt`/`user_prompt_default` qua `GetSetting`/`SaveSetting` (S-06, generic theo key, không cần IPC riêng). Nút "Khôi phục mặc định" chỉ reset giá trị trong form về `DEFAULT_SYSTEM_PROMPT` (khớp seed migration), chưa ghi DB — người dùng vẫn phải bấm "Lưu thay đổi".
 - **M-04 — Panel "Chỉ số nổi bật"** (`app/ui/src/composables/useInsightPanel.ts` mới, sửa `HoiDapView.vue`): toggle ẩn/hiện qua nút header và qua link "Xem chỉ số nổi bật →" trong bong bóng trả lời, mặc định ẩn. Quyết định: dùng composable `ref` cục bộ thay vì Pinia — `app/ui` chưa có dependency Pinia và nhu cầu chỉ là 1 boolean trong 1 view, thêm Pinia là dư thừa (xem thêm [[kien-truc-ky-thuat]]). Nút "Phân tích lại" trong panel chỉ render UI tĩnh, chưa gắn handler — A-06 sẽ nối logic gọi lại LLM.
+- **M-06 — Overlay kéo-thả file** (`app/ui/src/composables/useFileDragOverlay.ts` mới + component `sora-drag-overlay/`, sửa `HoiDapView.vue`): gắn listener `dragenter/dragover/dragleave/drop` vào `.sora-hoi-dap__body`, đếm `dragDepth` để tránh overlay nhấp nháy khi kéo qua phần tử con (xem thêm [[kien-truc-ky-thuat]]). Chỉ phát `File[]` khi thả, chưa xử lý nghiệp vụ — `F-06` nối thật tiếp theo.
+- **S-08 — Mã hoá `api_key` tại rest** (`app/core/internal/crypto/` mới, sửa `internal/connections/`): thay quyết định plaintext tạm thời ở S-02 bằng AES-256-GCM, master key riêng ngoài file DB; migration legacy tự động một lần khi `connections.New()` chạy, không đổi schema DDL (chi tiết ở [[kien-truc-ky-thuat]]).
 
 ## Lưu ý vận hành
 
@@ -31,5 +33,5 @@ Hai hạng mục BE chạy song song (M-07, S-06) cùng chọn số version migr
 
 ## Còn lại
 
-- Làn `M`: M-06 (overlay kéo-thả), M-08 (nối LLM thật — phụ thuộc M-07 đã xong).
-- Làn `S`: không còn hạng mục nào — làn `S` (Cài đặt) đã hoàn tất toàn bộ S-01…S-07.
+- Làn `M`: M-08 (nối LLM thật — phụ thuộc M-07 đã xong).
+- Làn `S`: không còn hạng mục nào — làn `S` (Cài đặt) đã hoàn tất toàn bộ S-01…S-05, S-07, S-08.

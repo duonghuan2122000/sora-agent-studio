@@ -111,7 +111,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ M-03 | Khối "các bước AI đang xử lý" — component mở/thu gọn, nhận danh sách bước kèm trạng thái `done/doing/pending` | FE | 2 | M-01, C-07 | Component `ProcessingSteps.vue`; test render 3 trạng thái icon đúng (check xanh / spinner xoay / vòng tròn chấm); khớp 2 biến thể trong prototype (đã xong & đang chạy dở) |
 | ✅ M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
 | ✅ M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
-| M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
+| ✅ M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
 | ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
 | M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
 
@@ -126,7 +126,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ S-05 | Nút "Tải danh sách model": IPC `ListRemoteModels(connectionDraft)` gọi `GET {base_url}/models` chuẩn OpenAI-compatible, map kết quả vào bảng model khả dụng (FE đã có ở S-01) | BE+FE | 3 | S-04 | Unit test Go parse response mẫu (OpenAI, và 1 response tối giản kiểu Ollama); FE đổ danh sách vào bảng editable, cho sửa tên hiển thị trước khi lưu |
 | ✅ S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
 | ✅ S-07 | FE: nối tab "Prompt & Instruction" (system prompt, user prompt mặc định, nút "Khôi phục mặc định", "Lưu thay đổi") với S-06 | FE | 2 | S-01, S-06 | Sửa và lưu thật, mở lại app vẫn giữ giá trị; nút khôi phục mặc định trả lại system prompt gốc |
-| S-08 | Mã hoá `api_key` tại rest trong `model_connections` (đang lưu plaintext từ S-02): mã hoá đối xứng (AES-256-GCM) trước khi ghi DB, giải mã khi đọc ra phục vụ gọi API/test kết nối; khoá mã hoá (master key) sinh ngẫu nhiên, lưu file riêng trong thư mục user data (quyền file hạn chế, không commit/log ra ngoài), tách biệt khỏi file DB | BE | 3 | S-02 | Migration/script một lần mã hoá lại các `api_key` plaintext đã có (nếu DB không rỗng); unit test round-trip mã hoá/giải mã; test đọc trực tiếp cột `api_key` trong SQLite xác nhận không còn là chuỗi plaintext gốc; `TestConnection`/`ListRemoteModels` (S-04/S-05) vẫn hoạt động đúng sau khi đổi |
+| ✅ S-08 | Mã hoá `api_key` tại rest trong `model_connections` (đang lưu plaintext từ S-02): mã hoá đối xứng (AES-256-GCM) trước khi ghi DB, giải mã khi đọc ra phục vụ gọi API/test kết nối; khoá mã hoá (master key) sinh ngẫu nhiên, lưu file riêng trong thư mục user data (quyền file hạn chế, không commit/log ra ngoài), tách biệt khỏi file DB | BE | 3 | S-02 | Migration/script một lần mã hoá lại các `api_key` plaintext đã có (nếu DB không rỗng); unit test round-trip mã hoá/giải mã; test đọc trực tiếp cột `api_key` trong SQLite xác nhận không còn là chuỗi plaintext gốc; `TestConnection`/`ListRemoteModels` (S-04/S-05) vẫn hoạt động đúng sau khi đổi |
 
 ## 7. Làn F — Đọc file (parser)
 
@@ -146,7 +146,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ D-01 | Converter Excel → Markdown: mỗi sheet thành 1 bảng Markdown (`\| cột \|`), giữ thứ tự hàng/cột | BE | 2 | F-01 | `internal/converter/excel.go`; unit test so khớp output với file mẫu kỳ vọng |
 | ✅ D-02 | Converter Word → Markdown: heading → `#`/`##`, bảng → bảng Markdown, list → `-`/`1.` | BE | 2 | F-02 | `internal/converter/docx.go`; unit test tương tự D-01 |
 | ✅ D-03 | Converter PDF → Markdown: text theo trang → đoạn văn Markdown (không đoán heading phức tạp ở bước này) | BE | 2 | F-03 | `internal/converter/pdf.go`; unit test cơ bản (giữ ngắt đoạn, không mất nội dung) |
-| D-04 | Cache kết quả convert: migration bảng `file_conversions` (file_id, md_content, converted_at); IPC `GetOrConvert(fileId)` — trả cache nếu có, convert mới nếu chưa | BE | 3 | D-01, D-02, D-03, F-05 | Unit test: convert lần đầu ghi cache, lần hai đọc cache không convert lại (đếm số lần gọi converter) |
+| ✅ D-04 | Cache kết quả convert: migration bảng `file_conversions` (file_id, md_content, converted_at); IPC `GetOrConvert(fileId)` — trả cache nếu có, convert mới nếu chưa | BE | 3 | D-01, D-02, D-03, F-05 | Unit test: convert lần đầu ghi cache, lần hai đọc cache không convert lại (đếm số lần gọi converter) |
 | D-05 | FE: hiển thị khối trả lời AI dạng "Đây là nội dung đã chuyển đổi sang Markdown" (như lượt 2 trong `Main.dc.html`) nối dữ liệu thật từ `GetOrConvert`, kèm nút "Tải file .md" (export ra đĩa) | FE | 3 | D-04, F-06 | Hỏi "xem nội dung file dạng markdown" → hiện đúng nội dung thật; bấm "Tải file .md" lưu được file `.md` ra máy |
 
 ## 9. Làn A — Phân tích thông tin
@@ -195,7 +195,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] M-03 — Khối các bước AI đang xử lý
 - [x] M-04 — Panel chỉ số nổi bật ẩn/hiện
 - [x] M-05 — State lỗi (mạng/không xác định)
-- [ ] M-06 — Overlay kéo-thả file
+- [x] M-06 — Overlay kéo-thả file
 - [x] M-07 — Lưu & tải lịch sử hội thoại
 - [ ] M-08 — Hỏi đáp tự do nối LLM thật
 
@@ -207,7 +207,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] S-05 — Tải danh sách model
 - [x] S-06 — BE app_settings (prompt)
 - [x] S-07 — FE nối tab Prompt & Instruction
-- [ ] S-08 — Mã hoá api_key tại rest
+- [x] S-08 — Mã hoá api_key tại rest
 
 ### Làn F — Đọc file
 - [x] F-01 — Parser Excel
@@ -221,7 +221,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] D-01 — Converter Excel → Markdown
 - [x] D-02 — Converter Word → Markdown
 - [x] D-03 — Converter PDF → Markdown
-- [ ] D-04 — Cache kết quả convert
+- [x] D-04 — Cache kết quả convert
 - [ ] D-05 — FE hiển thị + export `.md` thật
 
 ### Làn A — Phân tích
