@@ -54,11 +54,18 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   })
   onUnmounted(offProcessingStep)
 
-  // R-04: message assistant tạm đang hiện dần trong lúc chờ SendMessage resolve (null =
+  // R-09: vị trí của bong bóng assistant tạm đang hiện dần trong `messages.value` (-1 =
   // không có lượt nào đang stream). Chỉ 1 lượt chạy tại một thời điểm (chặn bởi `sending`),
   // nên không cần so khớp conversationId khi conversationId.value vẫn là 0 (hội thoại mới).
-  let streamingMessage: ChatMessage | null = null
+  // R-09: PHẢI mutate qua `messages.value[streamingIndex]` (proxy reactive của mảng), không
+  // giữ tham chiếu object thường rồi mutate trực tiếp (`let streamingMessage = {...}`) — object
+  // thường đó không phải proxy nên set không kích hoạt re-render; UI chỉ nhảy lên 1 lần ở lần
+  // render kế tiếp (đây chính là nguyên nhân thật của bug: Vue reactivity không bám theo từng
+  // chunk, không phải do BE gộp SSE).
+  let streamingIndex = -1
   const offStreamChunk = EventsOn(CHAT_STREAM_CHUNK, (payload: ChatStreamChunkEvent) => {
+    if (streamingIndex === -1) return
+    const streamingMessage = messages.value[streamingIndex]
     if (!streamingMessage) return
     if (conversationId.value !== 0 && payload.conversationId !== conversationId.value) return
     streamingMessage.content += payload.delta
@@ -100,21 +107,21 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
 
   async function doSend(text: string, fileID: number) {
     sending.value = true
-    // R-04: bong bóng assistant tạm, nối dần nội dung qua CHAT_STREAM_CHUNK trong lúc chờ.
-    streamingMessage = {
+    // R-04/R-09: bong bóng assistant tạm, nối dần nội dung qua CHAT_STREAM_CHUNK trong lúc
+    // chờ — lưu lại index thay vì tham chiếu object (xem ghi chú ở offStreamChunk).
+    messages.value.push({
       id: 0,
       conversationId: conversationId.value,
       role: 'assistant',
       content: '',
       createdAt: '',
-    }
-    messages.value.push(streamingMessage)
+    })
+    streamingIndex = messages.value.length - 1
     try {
       const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
-      const tempIndex = messages.value.indexOf(streamingMessage)
-      if (tempIndex !== -1) {
-        messages.value.splice(tempIndex, 1, reply.message)
+      if (streamingIndex !== -1) {
+        messages.value.splice(streamingIndex, 1, reply.message)
       } else {
         messages.value.push(reply.message)
       }
@@ -125,10 +132,9 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
       error.value = message
       errorKind.value = classifyChatError(message)
       lastFailed.value = { text, fileID }
-      const tempIndex = messages.value.indexOf(streamingMessage)
-      if (tempIndex !== -1) messages.value.splice(tempIndex, 1)
+      if (streamingIndex !== -1) messages.value.splice(streamingIndex, 1)
     } finally {
-      streamingMessage = null
+      streamingIndex = -1
       sending.value = false
     }
   }

@@ -1,4 +1,5 @@
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
+import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Message } from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
@@ -218,6 +219,48 @@ describe('useChat', () => {
 
     expect(chat.messages.value).toHaveLength(2)
     expect(chat.messages.value[1]).toEqual(message)
+  })
+
+  it('DOM re-render theo từng chat:stream-chunk, không dồn 1 lần khi SendMessage resolve (R-09)', async () => {
+    // Bug thật (R-09): FE từng giữ "streamingMessage" là 1 biến closure trỏ tới object thường
+    // rồi mutate trực tiếp lên biến đó thay vì mutate qua messages.value[index] — object thường
+    // đó không đi qua proxy reactive của mảng nên Vue không coi là đã đổi: GIÁ TRỊ dữ liệu vẫn
+    // đúng (unit test đọc .value thấy đúng), nhưng KHÔNG CÓ re-render nào kích hoạt cho tới khi
+    // object bị thay hẳn lúc SendMessage resolve — đúng như người dùng quan sát "hiện trọn vẹn
+    // một lần". Test này mount component thật và kiểm tra DOM đã cập nhật ngay sau từng chunk
+    // (trước khi SendMessage resolve), không chỉ kiểm tra giá trị trong bộ nhớ.
+    const { useChat } = await import('./useChat')
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'chào bạn', createdAt: 'x' }
+    const seenInDom: string[] = []
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          const chat = useChat()
+          return { chat }
+        },
+        render() {
+          return h(
+            'div',
+            this.chat.messages.value.map((m: { content: string }) => h('p', m.content)),
+          )
+        },
+      }),
+    )
+    sendMessageMock.mockImplementationOnce(async () => {
+      emit('chat:stream-chunk', { conversationId: 7, delta: 'chào' })
+      await wrapper.vm.$nextTick()
+      seenInDom.push(wrapper.findAll('p')[1]?.text() ?? '')
+      emit('chat:stream-chunk', { conversationId: 7, delta: ' bạn' })
+      await wrapper.vm.$nextTick()
+      seenInDom.push(wrapper.findAll('p')[1]?.text() ?? '')
+      return { message, contextUsage: { used: 42, total: 8192 } }
+    })
+
+    await wrapper.vm.chat.send('xin chào')
+
+    // DOM phải phản ánh đúng nội dung cộng dồn NGAY SAU từng chunk — không rỗng (chưa re-render)
+    // và không nhảy thẳng lên nội dung cuối chỉ sau khi SendMessage resolve.
+    expect(seenInDom).toEqual(['chào', 'chào bạn'])
   })
 
   it('bỏ qua chunk không đang chờ sau khi SendMessage đã resolve (R-04)', async () => {
