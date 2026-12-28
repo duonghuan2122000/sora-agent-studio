@@ -121,6 +121,18 @@ Package mới `app/core/internal/crypto/` (AES-256-GCM): `LoadOrCreateMasterKey(
 
 Package mới `app/core/internal/analysis/` — `ChunkMarkdown(content string, maxChunkSize int) []Chunk` tách theo heading (`#`..`######`), mỗi chunk giữ heading cha gần nhất; nội dung dưới một heading vượt `maxChunkSize` (tính theo số ký tự, không phải token) thì tách tiếp theo ranh giới đoạn (dòng trống), cắt cứng nếu một đoạn đơn lẻ vẫn vượt giới hạn. Không phụ thuộc `internal/files`/`internal/converter` — chỉ nhận `string` markdown thuần, để `A-03` (sinh embedding) dùng lại độc lập, dễ test bằng chuỗi giả lập.
 
+## Hiển thị markdown + export file (D-05)
+
+`useChat.ts` nhận diện ý định "xem file dạng markdown" bằng regex đơn giản (`markdown|dạng md|định dạng md`) thay vì gọi LLM phân loại; khi khớp và có file `status === 'done'` gần nhất trong `sessionFiles` (F-06) → gọi `GetOrConvert` (D-04) lấy nội dung thật, push một `ChatMessage` **cục bộ** (`id: 0`, trường `markdownFile: { id, name, content, error? }`) — không gọi `SendMessage`, không lưu bảng `messages`, tránh đụng hợp đồng lịch sử hội thoại của M-07/M-08. `HoiDapView.vue` render khối này kèm nút "Tải file .md" gọi IPC mới `App.ExportMarkdownFile(fileID, defaultName)` (dùng `runtime.SaveFileDialog`, logic ghi file tách riêng ở hàm `writeMarkdownToPath` để test không cần dialog GUI thật).
+
+## Sinh embedding cho chunk (A-03)
+
+Package mới `app/core/internal/embedding/` — `Repository.SaveChunks` lưu các `Chunk` (A-02) gắn `file_id` vào bảng `chunks` (migration `0007_chunks_embeddings.sql`); `GenerateAndSave`/`FetchEmbeddings` gọi `POST {baseUrl}/embeddings` kiểu OpenAI-compatible qua `types.ModelConnection` đã cấu hình (làn S), dùng chung cách set header xác thực với `connections.buildModelsRequest`, map embedding theo field `index` trong response (không giả định thứ tự response trùng thứ tự input). Bảng `embeddings` lưu `chunk_id` (FK UNIQUE), `model_id`, `vector` dạng TEXT JSON mảng float64 — chọn JSON text thay vì extension vector SQLite để tránh thêm phụ thuộc ngoài; `A-04` (truy xuất top-k) sẽ đọc lại và tính cosine similarity trong Go. Chưa có IPC — đây là package nội bộ, hạng mục tích hợp sau gọi trực tiếp.
+
+## Binding `wailsjs` tay vs generate thật (ghi chú từ X-03)
+
+Trước `X-03`, môi trường cloud không có CLI `wails` nên các IPC method mới (`SendMessage`, `UploadFile`, `GetOrConvert`, `ExportMarkdownFile`...) đều phải tự bổ sung tay vào `app/ui/wailsjs/go/main/App.{d.ts,js}` theo đúng format lệnh generate sẽ tạo. `X-03` đã cài được `wails` CLI (`go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.4`, khớp version `go.mod`) và chạy `wails build` thật — lần build đó tự động regenerate lại các file này khớp đúng method hiện có trên `App`, thay thế các bản sửa tay trước đó. Từ nay, khi môi trường có sẵn `wails` CLI (đã cài qua X-03), ưu tiên chạy `wails generate module` thật thay vì sửa tay, để tránh lệch format khi có method mới.
+
 ## Quy ước state cục bộ view: composable `ref` vs Pinia
 
 Khi lộ trình ghi "Pinia/composable cục bộ của view" (ví dụ `M-04`), ưu tiên composable `ref` đơn giản (ví dụ `useInsightPanel.ts`: `{ visible, toggle, show, hide }`) nếu Pinia **chưa** là dependency của `app/ui` và nhu cầu chỉ là 1-2 biến đơn giản trong phạm vi 1 view — tránh thêm dependency không cần thiết. Chỉ cân nhắc Pinia thật khi state cần chia sẻ giữa nhiều view/component không có quan hệ cha-con trực tiếp.

@@ -6,6 +6,14 @@ export function DeleteConnection(arg1) {
   return window['go']['main']['App']['DeleteConnection'](arg1);
 }
 
+export function GetConversation(arg1) {
+  return window['go']['main']['App']['GetConversation'](arg1);
+}
+
+export function GetOrConvert(arg1) {
+  return window['go']['main']['App']['GetOrConvert'](arg1);
+}
+
 export function GetSetting(arg1) {
   return window['go']['main']['App']['GetSetting'](arg1);
 }
@@ -18,6 +26,10 @@ export function ListConnections() {
   return window['go']['main']['App']['ListConnections']();
 }
 
+export function ListConversations() {
+  return window['go']['main']['App']['ListConversations']();
+}
+
 export function ListRemoteModels(arg1) {
   return window['go']['main']['App']['ListRemoteModels'](arg1);
 }
@@ -26,12 +38,16 @@ export function SaveConnection(arg1) {
   return window['go']['main']['App']['SaveConnection'](arg1);
 }
 
-export function SendMessage(arg1, arg2) {
-  return window['go']['main']['App']['SendMessage'](arg1, arg2);
+export function SaveMessage(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveMessage'](arg1, arg2, arg3);
 }
 
 export function SaveSetting(arg1, arg2) {
   return window['go']['main']['App']['SaveSetting'](arg1, arg2);
+}
+
+export function SendMessage(arg1, arg2) {
+  return window['go']['main']['App']['SendMessage'](arg1, arg2);
 }
 
 export function SetDefaultConnection(arg1) {
@@ -42,7 +58,11 @@ export function TestConnection(arg1) {
   return window['go']['main']['App']['TestConnection'](arg1);
 }
 
-// UploadFile — thêm tay ở F-06 (xem App.d.ts)
 export function UploadFile(arg1) {
   return window['go']['main']['App']['UploadFile'](arg1);
+}
+
+// ExportMarkdownFile — thêm tay ở D-05 (xem App.d.ts)
+export function ExportMarkdownFile(arg1, arg2) {
+  return window['go']['main']['App']['ExportMarkdownFile'](arg1, arg2);
 }

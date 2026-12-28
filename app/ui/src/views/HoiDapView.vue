@@ -12,12 +12,26 @@ import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
+import { ExportMarkdownFile } from '../../wailsjs/go/main/App'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
+// F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
+const { files: sessionFiles, uploadFiles } = useSessionFiles()
+
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
-const { messages, sending, error: chatError, send } = useChat()
+// D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
+const { messages, sending, error: chatError, send } = useChat(sessionFiles)
 const draft = ref('')
+
+function markdownFileName(name: string): string {
+  const i = name.lastIndexOf('.')
+  return `${i === -1 ? name : name.slice(0, i)}.md`
+}
+
+function downloadMarkdown(file: { id: number; name: string }) {
+  ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
+}
 
 async function submit() {
   const text = draft.value
@@ -29,8 +43,6 @@ function bubbleRole(role: string): 'user' | 'assistant' {
   return role === 'assistant' ? 'assistant' : 'user'
 }
 
-// F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
-const { files: sessionFiles, uploadFiles } = useSessionFiles()
 const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
 
 const fileInputRef = ref<HTMLInputElement>()
@@ -138,8 +150,21 @@ const modelOptions = [
             :role="bubbleRole(m.role)"
           >
             {{ m.content }}
+            <template v-if="m.markdownFile">
+              <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
+              <template v-else>
+                <pre class="sora-hoi-dap__markdown-block">{{ m.markdownFile.content }}</pre>
+                <button
+                  type="button"
+                  class="sora-hoi-dap__insight-link"
+                  @click="downloadMarkdown(m.markdownFile)"
+                >
+                  Tải file .md
+                </button>
+              </template>
+            </template>
             <button
-              v-if="m.role === 'assistant' && i === messages.length - 1"
+              v-if="m.role === 'assistant' && !m.markdownFile && i === messages.length - 1"
               type="button"
               class="sora-hoi-dap__insight-link"
               @click="showInsight"
@@ -354,6 +379,17 @@ const modelOptions = [
 .sora-hoi-dap__chat-error {
   color: v.$color-danger;
   font-size: 13px;
+}
+
+.sora-hoi-dap__markdown-block {
+  margin-top: v.$space-3;
+  padding: v.$space-4;
+  background: v.$color-bg;
+  border: 1px solid v.$color-border;
+  border-radius: v.$radius-md;
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  overflow-x: auto;
 }
 
 .sora-hoi-dap__insight-toggle {
