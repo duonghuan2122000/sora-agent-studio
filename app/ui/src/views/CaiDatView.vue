@@ -6,7 +6,7 @@ import SoraInput from '../components/sora-input/sora-input.vue'
 import SoraSelect, { type SoraSelectOption } from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import { useConnections } from '../composables/useConnections'
-import type { ModelConnection } from '../shared/types'
+import type { ConnectionTestResult, ModelConnection } from '../shared/types'
 
 const tabs: SoraTabItem[] = [
   { key: 'model', label: 'Model & Provider' },
@@ -14,7 +14,8 @@ const tabs: SoraTabItem[] = [
 ]
 const activeTab = ref('model')
 
-const { connections, error: connectionsError, refresh, save, remove, setDefault } = useConnections()
+const { connections, error: connectionsError, refresh, save, remove, setDefault, testConnection } =
+  useConnections()
 onMounted(refresh)
 
 const authHeaderOptions: SoraSelectOption[] = [
@@ -54,6 +55,29 @@ async function handleSaveNewConnection() {
   newConnBaseUrl.value = ''
   newConnApiKey.value = ''
   newConnAuthHeader.value = 'bearer'
+}
+
+const testingConnection = ref(false)
+const testResult = ref<ConnectionTestResult | null>(null)
+
+async function handleTestConnection() {
+  testingConnection.value = true
+  testResult.value = null
+  try {
+    testResult.value = await testConnection({
+      id: editingId.value,
+      name: newConnName.value,
+      baseUrl: newConnBaseUrl.value,
+      apiKey: newConnApiKey.value,
+      defaultModelId: '',
+      authHeader: newConnAuthHeader.value,
+      isDefault: false,
+    })
+  } catch (e) {
+    testResult.value = { ok: false, message: e instanceof Error ? e.message : String(e) }
+  } finally {
+    testingConnection.value = false
+  }
 }
 
 async function handleDeleteConnection(id: number) {
@@ -143,9 +167,18 @@ const userPromptDefault = ref('')
         </div>
 
         <div class="sora-cai-dat__form-actions">
-          <SoraButton variant="secondary">Kiểm tra kết nối</SoraButton>
+          <SoraButton variant="secondary" :disabled="testingConnection" @click="handleTestConnection">
+            {{ testingConnection ? 'Đang kiểm tra...' : 'Kiểm tra kết nối' }}
+          </SoraButton>
           <SoraButton variant="primary" @click="handleSaveNewConnection">Lưu kết nối</SoraButton>
         </div>
+        <p
+          v-if="testResult"
+          class="sora-cai-dat__test-result"
+          :class="{ 'sora-cai-dat__test-result--error': !testResult.ok }"
+        >
+          {{ testResult.message }}
+        </p>
       </section>
     </div>
 
@@ -228,6 +261,16 @@ const userPromptDefault = ref('')
     margin: 0;
     color: v.$color-text-muted;
     font-size: v.$font-size-sm;
+  }
+
+  &__test-result {
+    margin: 0;
+    color: v.$color-accent;
+    font-size: v.$font-size-sm;
+
+    &--error {
+      color: v.$color-warning;
+    }
   }
 
   &__form {

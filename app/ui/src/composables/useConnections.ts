@@ -4,8 +4,9 @@ import {
   ListConnections,
   SaveConnection,
   SetDefaultConnection,
+  TestConnection,
 } from '../../wailsjs/go/main/App'
-import type { ModelConnection } from '../shared/types'
+import type { ConnectionTestResult, ModelConnection } from '../shared/types'
 
 /**
  * Composable quản lý CRUD kết nối model/provider qua IPC thật (S-02).
@@ -44,5 +45,9 @@ export function useConnections() {
     await refresh()
   }
 
-  return { connections, loading, error, refresh, save, remove, setDefault }
+  async function testConnection(conn: ModelConnection): Promise<ConnectionTestResult> {
+    return TestConnection(conn)
+  }
+
+  return { connections, loading, error, refresh, save, remove, setDefault, testConnection }
 }

@@ -26,6 +26,12 @@ export interface ModelConnection {
   isDefault: boolean;
 }
 
+/** ConnectionTestResult là kết quả gọi thử một kết nối model qua IPC TestConnection (S-04). */
+export interface ConnectionTestResult {
+  ok: boolean;
+  message: string;
+}
+
 /** Conversation mô tả một phiên hội thoại (bảng conversations). */
 export interface Conversation {
   id: number;

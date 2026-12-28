@@ -21,3 +21,7 @@ export function SaveConnection(arg1) {
 export function SetDefaultConnection(arg1) {
   return window['go']['main']['App']['SetDefaultConnection'](arg1);
 }
+
+export function TestConnection(arg1) {
+  return window['go']['main']['App']['TestConnection'](arg1);
+}

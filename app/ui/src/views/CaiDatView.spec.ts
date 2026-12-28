@@ -20,6 +20,7 @@ vi.mock('../../wailsjs/go/main/App', () => ({
   SaveConnection: vi.fn(async (c: ModelConnection) => ({ ...c, id: c.id || 2 })),
   DeleteConnection: vi.fn(async () => {}),
   SetDefaultConnection: vi.fn(async () => {}),
+  TestConnection: vi.fn(async () => ({ ok: true, message: 'Kết nối thành công' })),
 }))
 
 describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
@@ -58,5 +59,18 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
     await flushPromises()
 
     expect(DeleteConnection).toHaveBeenCalledWith(1)
+  })
+
+  it('kiểm tra kết nối (S-04) gọi TestConnection và hiển thị kết quả dưới nút', async () => {
+    const { TestConnection } = await import('../../wailsjs/go/main/App')
+    const wrapper = mount(CaiDatView)
+    await flushPromises()
+
+    await wrapper.find('input[placeholder*="api.openai.com"]').setValue('https://api.openai.com/v1')
+    await wrapper.findAll('button').find((b) => b.text().includes('Kiểm tra kết nối'))?.trigger('click')
+    await flushPromises()
+
+    expect(TestConnection).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: 'https://api.openai.com/v1' }))
+    expect(wrapper.find('.sora-cai-dat__test-result').text()).toBe('Kết nối thành công')
   })
 })

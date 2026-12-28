@@ -27,6 +27,12 @@ type ModelConnection struct {
 	IsDefault      bool   `json:"isDefault"`
 }
 
+// ConnectionTestResult là kết quả gọi thử một kết nối model qua IPC TestConnection (S-04).
+type ConnectionTestResult struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message"`
+}
+
 // Conversation mô tả một phiên hội thoại (bảng conversations).
 type Conversation struct {
 	ID        int64  `json:"id"`
