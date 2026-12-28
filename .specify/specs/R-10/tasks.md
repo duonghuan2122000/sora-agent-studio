@@ -1,0 +1,4 @@
+- [X] T001 Sửa CSS `.sora-app-shell`/`&__content` trong `app/ui/src/components/AppShell.vue` (height:100vh + overflow:hidden; content flex column overflow hidden)
+- [X] T002 Sửa CSS `.sora-view--hoi-dap`/`.sora-hoi-dap__sidebar`/`.sora-hoi-dap__main` trong `app/ui/src/views/HoiDapView.vue` (height:100% + overflow:hidden; min-height:0 cho sidebar/main)
+- [X] T003 [P] Viết test `app/ui/src/views/HoiDapView.layout.spec.ts` kiểm tra render với 12 hội thoại giả lập không lỗi và cấu trúc overflow đúng (đọc `<style>` nguồn qua regex/snapshot CSS class liên quan)
+- [X] T004 Chạy `vitest run`, `eslint .`, `vue-tsc --noEmit`; ghi log tổng kết + test case vào `.specify/specs/R-10/evidence/testcases.md`

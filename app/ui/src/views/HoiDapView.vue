@@ -357,13 +357,15 @@ function onModelSelect(id: string) {
 .sora-view--hoi-dap {
   display: flex;
   width: 100%;
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .sora-hoi-dap__sidebar {
   width: 240px;
   min-width: 200px;
   flex: 0 0 240px;
+  min-height: 0;
   flex-direction: column;
   padding: v.$space-7 v.$space-5;
   border-right: 1px solid v.$color-border;
@@ -436,6 +438,7 @@ function onModelSelect(id: string) {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .sora-hoi-dap__header {
