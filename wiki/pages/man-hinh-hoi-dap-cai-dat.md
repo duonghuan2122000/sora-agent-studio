@@ -1,6 +1,6 @@
 ---
 title: Màn Hỏi đáp & Cài đặt (làn M/S)
-date: 2026-12-27
+date: 2026-12-28
 tags: [view, lan-m, lan-s]
 sources: [lo-trinh.md, prototype/Main.dc.html, prototype/Settings.dc.html]
 ---
@@ -29,6 +29,9 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - **M-08 — Nối Hỏi đáp tự do với LLM thật** (`app/core/internal/llm/llm.go` mới, `connections.GetDefault`/`ErrNoDefault` mới, `App.SendMessage` mới; FE `app/ui/src/composables/useChat.ts` mới, sửa `HoiDapView.vue`): `SendMessage(conversationId, content)` gọi `{baseUrl}/chat/completions` (chuẩn OpenAI, không streaming) kèm lịch sử hội thoại (M-07), lưu message user trước/assistant sau; lỗi gọi model không mất message user đã gõ, hiện lỗi dưới khung chat. Giới hạn đã biết: chưa streaming theo token, FE chưa tải lại lịch sử hội thoại cũ khi mở lại app (sidebar vẫn mock).
 - **F-06 — Nối IPC `UploadFile` thật vào FE** (`app/ui/src/composables/useSessionFiles.ts` mới, `sora-file-chip` thêm prop `status`, sửa `HoiDapView.vue`): áp dụng cho cả kéo-thả (overlay M-06) lẫn nút "Đính kèm file" (input file ẩn, không nhúng `sora-dropzone` nguyên khối vào thanh nhập liệu). Trạng thái mỗi file ("đang xử lý"/"đã xong"/"lỗi") luôn suy từ event `file:parsing-started`/`file:parsing-done`, khớp theo `file.id` — không suy từ promise resolve, để đúng khi nạp nhiều file song song.
 - **D-05 — Hiển thị markdown + export `.md` thật** (sửa `useChat.ts`, `HoiDapView.vue`, thêm IPC `App.ExportMarkdownFile`): nhận diện ý định "xem file dạng markdown" bằng regex ở FE, lấy nội dung thật qua `GetOrConvert` (D-04) cho file `done` gần nhất (F-06), hiện khối markdown cục bộ trong chat (không lưu DB) kèm nút tải file ra đĩa qua `runtime.SaveFileDialog` (chi tiết ở [[kien-truc-ky-thuat]]).
+- **R-01 — Nối lịch sử hội thoại thật** (sửa `useChat.ts`, `HoiDapView.vue`): giới hạn đã biết ở M-08 ("FE chưa tải lại lịch sử hội thoại cũ khi mở lại app, sidebar vẫn mock") nay đã xử lý — `useChat.ts` thêm `loadConversation(id)` (gọi `GetConversation` thật) và `reset()` (về khung chat trống, không xoá hội thoại ở BE); `HoiDapView.vue` nạp `historyItems` qua `ListConversations()` trong `onMounted`, bấm 1 mục mở đúng hội thoại, nút "Phiên hỏi đáp mới" (trước đó không có `@click`, thuần trang trí) nay gọi `reset()`. Quy ước giữ nguyên: `conversationId = 0` cho phiên mới, BE tự tạo conversation ở lượt `SendMessage` đầu (như M-07 đã quyết định) — không đổi hợp đồng IPC.
+- **R-02 — Nối chọn model/kết nối thật ở header** (sửa `HoiDapView.vue`): dropdown model ở header (trước là mock 3 model cố định) nay tái dùng composable có sẵn `useConnections` (S-03), hiện đúng danh sách kết nối thật; chọn 1 kết nối gọi `setDefault(id)` → `SetDefaultConnection` (S-04) ngay lập tức, để lượt `SendMessage` kế tiếp dùng đúng kết nối đó (do BE `SendMessage` vẫn luôn dùng `connections.GetDefault()`, không có tham số chọn kết nối riêng).
+- **R-06 — Lưu & hiển thị lại danh sách model đã tải trong Cài đặt** (migration mới `0008_model_connections_available_models.sql`, sửa `connections.go`, `CaiDatView.vue`): giới hạn đã biết ở S-05 ("chưa lưu nhiều model/kết nối vào bảng riêng") nay xử lý bằng cách thêm 1 cột JSON `available_models` vào `model_connections` (không tách bảng con — dữ liệu phẳng 1-1 với kết nối); `Repository.List()`/`Save()` đọc/ghi JSON qua `encoding/json`; `CaiDatView.vue` nạp lại `availableModels` khi sửa một kết nối đã lưu thay vì luôn hiện bảng rỗng.
 
 ## Lưu ý vận hành
 
@@ -42,3 +45,4 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - Làn `S`: không còn hạng mục nào — làn `S` (Cài đặt) đã hoàn tất toàn bộ S-01…S-05, S-07, S-08.
 - Làn `F`: không còn hạng mục nào — làn `F` (Đọc file) đã hoàn tất toàn bộ F-01…F-06.
 - Làn `D`: không còn hạng mục nào — làn `D` (Chuyển đổi `.md`) đã hoàn tất toàn bộ D-01…D-05.
+- Làn `R` (phản hồi vòng 2, phát sinh sau khi `N`...`X` đã ✅ 100%): R-01, R-02, R-06 đã xong (xem trên). Còn R-03 (loading cho chat tự do), R-04 (streaming câu trả lời), R-05 (rà soát UI so prototype) — xem chi tiết ở `docs/lo-trinh.md` mục 12.
