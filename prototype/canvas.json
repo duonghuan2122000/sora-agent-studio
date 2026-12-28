@@ -19,13 +19,22 @@
       "x": 1343,
       "y": -193
     },
+    "Plugins.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "title": "Plugin — Connectors & Skills",
+      "w": 1280,
+      "x": 2920,
+      "y": 0
+    },
     "Settings.dc.html": {
       "expand": "fill",
       "h": 1100,
       "is_interactive": true,
       "title": "Cài đặt Model & Provider",
       "w": 1280,
-      "x": 2920,
+      "x": 4280,
       "y": 0
     }
   },
@@ -50,6 +59,7 @@
   "order": [
     "Components.dc.html",
     "Main.dc.html",
+    "Plugins.dc.html",
     "Settings.dc.html"
   ],
   "pages": [],
