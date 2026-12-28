@@ -24,6 +24,9 @@ export interface ModelConnection {
   defaultModelId: string;
   authHeader: string;
   isDefault: boolean;
+  /** Danh sách model đã tải lần gần nhất qua ListRemoteModels (R-06), lưu lại để hiển thị
+   * ngay khi mở lại trang Cài đặt, không cần tải lại. */
+  availableModels: RemoteModel[];
 }
 
 /** ConnectionTestResult là kết quả gọi thử một kết nối model qua IPC TestConnection (S-04). */

@@ -26,6 +26,9 @@ type ModelConnection struct {
 	DefaultModelID string `json:"defaultModelId"`
 	AuthHeader     string `json:"authHeader"`
 	IsDefault      bool   `json:"isDefault"`
+	// AvailableModels là danh sách model đã tải lần gần nhất qua ListRemoteModels (R-06),
+	// lưu lại để hiển thị ngay khi mở lại trang Cài đặt, không cần tải lại.
+	AvailableModels []RemoteModel `json:"availableModels"`
 }
 
 // ConnectionTestResult là kết quả gọi thử một kết nối model qua IPC TestConnection (S-04).
