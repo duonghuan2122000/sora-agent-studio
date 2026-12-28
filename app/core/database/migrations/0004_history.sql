@@ -1,4 +1,4 @@
--- 0003_history.sql
+-- 0004_history.sql
 -- Bảng lưu lịch sử hội thoại: conversations (phiên hội thoại) và messages
 -- (từng tin nhắn trong một phiên).
 CREATE TABLE IF NOT EXISTS conversations (
