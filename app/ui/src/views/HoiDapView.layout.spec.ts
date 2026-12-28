@@ -44,24 +44,26 @@ describe('R-10: khoá chiều cao AppShell, cuộn riêng sidebar/chat', () => {
     await flushPromises()
 
     expect(wrapper.findAll('.sora-app-shell__nav-item')).toHaveLength(2)
-    expect(wrapper.findAll('.sora-hoi-dap__history-item')).toHaveLength(12)
+    // R-15: lịch sử hội thoại đã chuyển lên AppShell.
+    expect(wrapper.findAll('.sora-app-shell__history-item')).toHaveLength(12)
   })
 
-  it('AppShell khoá height:100vh + overflow:hidden (không cho toàn trang cuộn)', () => {
+  it('AppShell khoá height:100vh + overflow:hidden (không cho toàn trang cuộn), sidebar lịch sử có min-height:0 để cuộn riêng', () => {
     const css = appShellSource
     expect(css).toMatch(/\.sora-app-shell\s*\{[^}]*height:\s*100vh/)
     expect(css).toMatch(/\.sora-app-shell\s*\{[^}]*overflow:\s*hidden/)
     expect(css).not.toMatch(/\.sora-app-shell\s*\{[^}]*min-height:\s*100vh/)
+    expect(css).toMatch(/&__sidebar\s*\{[^}]*min-height:\s*0/)
+    expect(css).toMatch(/&__history\s*\{[^}]*overflow:\s*auto/)
   })
 
-  it('HoiDapView khoá height:100% + overflow:hidden ở gốc, sidebar/main lịch sử có min-height:0 để cuộn riêng', () => {
+  it('HoiDapView khoá height:100% + overflow:hidden ở gốc, sidebar/main có min-height:0 để cuộn riêng', () => {
     const css = hoiDapViewSource
     expect(css).toMatch(/\.sora-view--hoi-dap\s*\{[^}]*height:\s*100%/)
     expect(css).toMatch(/\.sora-view--hoi-dap\s*\{[^}]*overflow:\s*hidden/)
     expect(css).toMatch(/\.sora-hoi-dap__sidebar\s*\{[^}]*min-height:\s*0/)
     expect(css).toMatch(/\.sora-hoi-dap__main\s*\{[^}]*min-height:\s*0/)
-    // vùng cuộn riêng đã có sẵn từ trước, vẫn phải giữ nguyên
-    expect(css).toMatch(/\.sora-hoi-dap__history\s*\{[^}]*overflow:\s*auto/)
+    // vùng cuộn riêng của khung chat đã có sẵn từ trước, vẫn phải giữ nguyên
     expect(css).toMatch(/\.sora-hoi-dap__chat\s*\{[^}]*overflow:\s*auto/)
   })
 })

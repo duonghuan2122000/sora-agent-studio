@@ -1,4 +1,27 @@
-<script lang="ts" setup></script>
+<script lang="ts" setup>
+import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import SoraButton from './sora-button/sora-button.vue'
+import SoraAvatar from './sora-avatar/sora-avatar.vue'
+import { useConversationHistory } from '../composables/useConversationHistory'
+
+// R-15: "Lịch sử hội thoại" gom lên cấp menu chính (AppShell), không còn riêng của HoiDapView —
+// luôn thấy/truy cập được dù đang ở màn nào (ví dụ Cài đặt).
+const router = useRouter()
+const { historyItems, activeConversationId, loadHistory, openFromHistory, requestNewSession } =
+  useConversationHistory()
+onMounted(loadHistory)
+
+function openHistoryItem(id: number) {
+  openFromHistory(id)
+  if (router.currentRoute.value.path !== '/hoi-dap') router.push('/hoi-dap')
+}
+
+function onNewSession() {
+  requestNewSession()
+  if (router.currentRoute.value.path !== '/hoi-dap') router.push('/hoi-dap')
+}
+</script>
 
 <template>
   <div class="sora-app-shell">
@@ -28,6 +51,34 @@
           Cài đặt
         </router-link>
       </nav>
+
+      <sora-button class="sora-app-shell__new-session" @click="onNewSession">
+        <template #icon>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </template>
+        Phiên hỏi đáp mới
+      </sora-button>
+
+      <div class="sora-app-shell__section-label">Lịch sử hội thoại</div>
+      <div class="sora-app-shell__history">
+        <button
+          v-for="item in historyItems"
+          :key="item.id"
+          type="button"
+          class="sora-app-shell__history-item"
+          :class="{ 'sora-app-shell__history-item--active': item.id === activeConversationId }"
+          @click="openHistoryItem(item.id)"
+        >
+          {{ item.title }}
+        </button>
+      </div>
+
+      <div class="sora-app-shell__user">
+        <sora-avatar initials="DH" />
+        <span class="sora-app-shell__user-name">Dương Huấn</span>
+      </div>
     </aside>
 
     <main class="sora-app-shell__content">
@@ -53,6 +104,7 @@
     border-right: 1px solid v.$color-border;
     display: flex;
     flex-direction: column;
+    min-height: 0;
     padding: v.$space-8 v.$space-7;
   }
 
@@ -81,6 +133,7 @@
   &__nav {
     display: flex;
     flex-direction: column;
+    margin-bottom: v.$space-8;
   }
 
   &__nav-item {
@@ -100,6 +153,64 @@
       color: v.$color-accent;
       font-weight: 600;
     }
+  }
+
+  &__new-session {
+    width: 100%;
+    margin-bottom: v.$space-8;
+  }
+
+  &__section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: v.$color-text-muted;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0 v.$space-1;
+    margin-bottom: v.$space-3;
+  }
+
+  &__history {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
+  &__history-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 9px v.$space-4;
+    border: none;
+    background: transparent;
+    border-radius: v.$radius-md;
+    font-size: 13.5px;
+    color: v.$color-text-muted;
+    cursor: pointer;
+
+    &--active {
+      background: v.$color-accent-soft;
+      color: v.$color-text;
+      font-weight: 600;
+    }
+  }
+
+  &__user {
+    display: flex;
+    align-items: center;
+    gap: v.$space-4;
+    padding: v.$space-4 v.$space-1;
+    border-top: 1px solid v.$color-border;
+    margin-top: v.$space-4;
+    flex: 0 0 auto;
+  }
+
+  &__user-name {
+    font-size: 13px;
+    font-weight: 600;
   }
 
   &__content {
