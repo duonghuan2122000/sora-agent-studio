@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
-import { FILE_PARSING_DONE, FILE_PARSING_STARTED } from '../shared/events'
+import { FILE_PARSING_DONE, FILE_PARSING_STARTED, CHAT_PROCESSING_STEP } from '../shared/events'
 
 const { uploadFileMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
@@ -131,6 +131,29 @@ describe('HoiDapView', () => {
     expect(bubbles).toHaveLength(2)
     expect(bubbles[0].text()).toContain('Xin chào')
     expect(bubbles[1].text()).toContain('Chào bạn!')
+  })
+
+  it('khối "đang xử lý" hiện ngay dưới bong bóng câu hỏi vừa gửi, không cố định ở đầu khung chat (R-07)', async () => {
+    let resolveSend: (v: unknown) => void = () => {}
+    sendMessageMock.mockReturnValue(new Promise((r) => { resolveSend = r }))
+    const wrapper = mount(HoiDapView)
+
+    await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue('Câu hỏi đang xử lý')
+    await wrapper.find('.sora-hoi-dap__input-bar [aria-label="Gửi"]').trigger('click')
+    await flushPromises()
+    emit(CHAT_PROCESSING_STEP, { step: 'Soạn câu trả lời', status: 'doing' })
+    await flushPromises()
+
+    const chat = wrapper.find('.sora-hoi-dap__chat')
+    const children = Array.from(chat.element.children)
+    const bubbleIndex = children.findIndex((el) => el.classList.contains('sora-chat-bubble'))
+    const processingIndex = children.findIndex((el) => el.classList.contains('processing-steps'))
+    expect(bubbleIndex).toBeGreaterThanOrEqual(0)
+    expect(processingIndex).toBeGreaterThan(bubbleIndex)
+
+    const message: Message = { id: 2, conversationId: 3, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    resolveSend({ message, contextUsage: { used: 1, total: 8192 } })
+    await flushPromises()
   })
 
   it('hiện thẻ lỗi không xác định và giữ nguyên câu hỏi khi SendMessage thất bại (X-02)', async () => {

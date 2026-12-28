@@ -214,7 +214,6 @@ function onModelSelect(id: string) {
       >
         <sora-drag-overlay v-if="isDragging" />
         <div class="sora-hoi-dap__chat">
-          <ProcessingSteps v-if="sending" :steps="processingSteps" />
           <sora-chat-bubble
             v-for="(m, i) in messages"
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
@@ -243,6 +242,7 @@ function onModelSelect(id: string) {
               Xem chỉ số nổi bật →
             </button>
           </sora-chat-bubble>
+          <ProcessingSteps v-if="sending" :steps="processingSteps" />
           <sora-chat-error-card
             v-if="chatErrorKind"
             :kind="chatErrorKind"
