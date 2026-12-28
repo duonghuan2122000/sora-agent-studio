@@ -113,7 +113,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
 | ✅ M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
 | ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
-| M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
+| ✅ M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
 
 ## 6. Làn S — Cài đặt
 
@@ -137,7 +137,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ F-03 | Parser PDF (có text layer): trích text theo trang → `[]Page{Number, Text}` | BE | 3 | N-04 | `internal/parser/pdf.go`; unit test với PDF mẫu nhiều trang; ghi rõ giới hạn (chưa xử lý PDF scan) |
 | ✅ F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
 | ✅ F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
-| F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
+| ✅ F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
 
 ## 8. Làn D — Chuyển đổi sang `.md`
 
@@ -154,7 +154,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | A-01 | Đẩy thẳng `.md` vào prompt khi file nhỏ (dưới ngưỡng token cấu hình được): hàm ước lượng token + ghép prompt | BE | 2 | D-04, M-08 | Unit test ước lượng token và ngưỡng rẽ nhánh (nhỏ/lớn) |
-| A-02 | Chunk nội dung `.md` theo heading/đoạn, giới hạn kích thước mỗi chunk | BE | 2 | D-04 | `internal/analysis/chunk.go`; unit test với `.md` mẫu nhiều heading |
+| ✅ A-02 | Chunk nội dung `.md` theo heading/đoạn, giới hạn kích thước mỗi chunk | BE | 2 | D-04 | `internal/analysis/chunk.go`; unit test với `.md` mẫu nhiều heading |
 | A-03 | Sinh embedding cho từng chunk (gọi API embedding qua kết nối đã cấu hình ở làn S) + migration bảng `chunks`/`embeddings` | BE | 3 | A-02, S-02 | Unit test với embedding client giả lập (mock HTTP); lưu đúng liên kết chunk ↔ file |
 | A-04 | Truy xuất top-k chunk liên quan theo câu hỏi (cosine similarity trên embedding đã lưu) | BE | 2 | A-03 | Unit test: với bộ embedding giả cố định, trả đúng thứ tự top-k kỳ vọng |
 | A-05 | Ghép luồng hỏi đáp theo file: câu hỏi → (file nhỏ: A-01 | file lớn: A-02–A-04) → gọi LLM → trả lời; nối `ProcessingSteps` (M-03) hiển thị đúng bước thật thay vì mock | BE+FE | 3 | A-01, A-04, M-03, M-08 | Hỏi một câu về file đã nạp → trả lời đúng ngữ cảnh file; khối "các bước AI đang xử lý" phản ánh đúng bước thật (đọc file/chunk/truy xuất/soạn trả lời tuỳ nhánh) |
@@ -197,7 +197,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] M-05 — State lỗi (mạng/không xác định)
 - [x] M-06 — Overlay kéo-thả file
 - [x] M-07 — Lưu & tải lịch sử hội thoại
-- [ ] M-08 — Hỏi đáp tự do nối LLM thật
+- [x] M-08 — Hỏi đáp tự do nối LLM thật
 
 ### Làn S — Cài đặt
 - [x] S-01 — Khung view Cài đặt tĩnh
@@ -215,7 +215,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] F-03 — Parser PDF (text layer)
 - [x] F-04 — Spike OCR PDF scan
 - [x] F-05 — IPC UploadFile + event tiến trình
-- [ ] F-06 — FE nối nạp file thật
+- [x] F-06 — FE nối nạp file thật
 
 ### Làn D — Chuyển đổi `.md`
 - [x] D-01 — Converter Excel → Markdown
@@ -226,7 +226,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 ### Làn A — Phân tích
 - [ ] A-01 — Đẩy thẳng `.md` vào prompt (file nhỏ)
-- [ ] A-02 — Chunk nội dung `.md`
+- [x] A-02 — Chunk nội dung `.md`
 - [ ] A-03 — Sinh & lưu embedding
 - [ ] A-04 — Truy xuất top-k chunk (RAG)
 - [ ] A-05 — Ghép luồng hỏi đáp theo file + steps thật
