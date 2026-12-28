@@ -18,9 +18,10 @@ const FileParsingStarted = "file:parsing-started"
 // FileParsingDone phát khi App.UploadFile đọc nội dung file xong (thành công hoặc lỗi, F-05).
 const FileParsingDone = "file:parsing-done"
 
-// ChatProcessingStep phát từng mốc xử lý thật trong App.SendMessage khi câu hỏi có chọn
-// file làm ngữ cảnh (fileID != 0, A-05) — payload types.ProcessingStepEvent. Không phát
-// gì khi không chọn file (chat tự do, giữ nguyên hành vi cũ).
+// ChatProcessingStep phát từng mốc xử lý thật trong App.SendMessage — payload
+// types.ProcessingStepEvent. Khi câu hỏi có chọn file ngữ cảnh (fileID != 0, A-05):
+// "Đọc nội dung file" → ["Tìm đoạn liên quan" nếu file lớn] → "Soạn câu trả lời". Khi chat
+// tự do (fileID == 0, R-03): tối thiểu bước "Soạn câu trả lời" (doing → done).
 const ChatProcessingStep = "chat:processing-step"
 
 // ChatStreamChunk phát mỗi khi App.SendMessage nhận được 1 đoạn nội dung mới từ model

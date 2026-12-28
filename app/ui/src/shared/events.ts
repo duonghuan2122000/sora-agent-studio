@@ -18,7 +18,7 @@ export const FILE_PARSING_STARTED = "file:parsing-started";
 /** Phát khi UploadFile đọc nội dung file xong, thành công hoặc lỗi (F-05). */
 export const FILE_PARSING_DONE = "file:parsing-done";
 
-/** Phát từng mốc xử lý thật trong SendMessage khi câu hỏi có chọn file làm ngữ cảnh (A-05). */
+/** Phát từng mốc xử lý thật trong SendMessage (A-05); chat tự do có tối thiểu 1 bước (R-03). */
 export const CHAT_PROCESSING_STEP = "chat:processing-step";
 
 /** Phát mỗi khi SendMessage nhận được 1 đoạn nội dung mới từ model đang sinh (R-04). */
