@@ -175,3 +175,24 @@ Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục m�
 Phát hiện khi làm A-06 (ghi chú, không sửa trong PR này): `HoiDapView.spec.ts` có 1 test thất bại pre-existing (mock `SendMessage` sai hình dạng so với `ChatReply` thật từ X-01) — không liên quan A-06, chưa sửa.
 
 Cập nhật `kien-truc-ky-thuat` (2 mục mới: "Bọc context file chống prompt injection (A-07)", "Chỉ số nổi bật tự động cho file Excel (A-06)"; bổ sung đoạn giới hạn lịch sử M-10 vào mục hợp đồng `SendMessage`), `nghiep-vu-cot-loi` (mục Phân tích — A-06/A-07; mục Hỏi đáp — giới hạn token M-10), `lo-trinh-va-lan` (làn M hoàn tất toàn bộ, làn A thêm A-06/A-07, chỉ còn A-05; ghi chú không xung đột lần này), `index.md`. `docs/lo-trinh.md`: đánh `✅ A-06`, `✅ A-07`, `✅ M-10`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | A-05 — Hỏi đáp theo file đã nạp (ngữ cảnh thật + các bước xử lý thật)
+
+`App.SendMessage` thêm tham số `fileID int64` (0 = chat tự do, giữ nguyên hành vi cũ). Khi có
+file: nhỏ (`analysis.IsSmallFile`) đưa thẳng nội dung qua `BuildReferenceBlock` (A-01 + A-07);
+lớn chunk+embed **một lần duy nhất** (`embedding.Repository.HasChunks` mới, tránh re-embed toàn
+file mỗi câu hỏi) rồi lấy top-3 chunk liên quan nhất qua `TopKChunks` (A-02–A-04). Event mới
+`events.ChatProcessingStep` phát từng bước xử lý thật ("Đọc nội dung file" → ["Tìm đoạn liên
+quan" nếu file lớn] → "Soạn câu trả lời"). FE: component `ProcessingSteps.vue` (có sẵn từ M-03,
+chưa dùng ở đâu) nay được `HoiDapView.vue` render thật qua `useChat.ts` (thêm `processingSteps`,
+lắng nghe event, reset mỗi lần gửi câu hỏi mới); `ProcessingStep`/`ProcessingStepStatus` chuyển
+sang `shared/types.ts` dùng chung. `HoiDapView.vue` thêm dropdown chọn 1 file làm ngữ cảnh câu
+hỏi tiếp theo (mặc định không dùng file).
+
+A-05 là hạng mục áp chót của làn `A` (Phân tích) — làn `A` nay ✅ toàn bộ (A-01…A-07). Toàn bộ
+`docs/lo-trinh.md` chỉ còn đúng 1 hạng mục chưa làm: `X-02` (state lỗi thật).
+
+Cập nhật `kien-truc-ky-thuat` (hợp đồng `SendMessage` mới nhất + event `ChatProcessingStep`),
+`nghiep-vu-cot-loi` (năng lực phân tích hoàn chỉnh toàn bộ A-01…A-07), `lo-trinh-va-lan` (làn A
+✅ toàn bộ, chỉ còn X-02 cho cả repo), `index.md`. `docs/lo-trinh.md`: đánh `✅ A-05`, tick
+checklist mục 11. Raw đồng bộ `lo-trinh.md`.

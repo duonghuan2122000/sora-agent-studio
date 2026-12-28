@@ -160,7 +160,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ A-02 | Chunk nội dung `.md` theo heading/đoạn, giới hạn kích thước mỗi chunk | BE | 2 | D-04 | `internal/analysis/chunk.go`; unit test với `.md` mẫu nhiều heading |
 | ✅ A-03 | Sinh embedding cho từng chunk (gọi API embedding qua kết nối đã cấu hình ở làn S) + migration bảng `chunks`/`embeddings` | BE | 3 | A-02, S-02 | Unit test với embedding client giả lập (mock HTTP); lưu đúng liên kết chunk ↔ file |
 | ✅ A-04 | Truy xuất top-k chunk liên quan theo câu hỏi (cosine similarity trên embedding đã lưu) | BE | 2 | A-03 | Unit test: với bộ embedding giả cố định, trả đúng thứ tự top-k kỳ vọng |
-| A-05 | Ghép luồng hỏi đáp theo file: câu hỏi → (file nhỏ: A-01 | file lớn: A-02–A-04) → gọi LLM → trả lời; nối `ProcessingSteps` (M-03) hiển thị đúng bước thật thay vì mock | BE+FE | 3 | A-01, A-04, M-03, M-08 | Hỏi một câu về file đã nạp → trả lời đúng ngữ cảnh file; khối "các bước AI đang xử lý" phản ánh đúng bước thật (đọc file/chunk/truy xuất/soạn trả lời tuỳ nhánh) |
+| ✅ A-05 | Ghép luồng hỏi đáp theo file: câu hỏi → (file nhỏ: A-01 | file lớn: A-02–A-04) → gọi LLM → trả lời; nối `ProcessingSteps` (M-03) hiển thị đúng bước thật thay vì mock | BE+FE | 3 | A-01, A-04, M-03, M-08 | Hỏi một câu về file đã nạp → trả lời đúng ngữ cảnh file; khối "các bước AI đang xử lý" phản ánh đúng bước thật (đọc file/chunk/truy xuất/soạn trả lời tuỳ nhánh) |
 | ✅ A-06 | Chỉ số nổi bật tự động cho file Excel: BE gọi LLM tóm tắt số liệu nổi bật từ `.md` đã convert, trả về cấu trúc hiển thị trong panel (M-04); nút "Phân tích lại" gọi lại | BE+FE | 3 | A-01, M-04, D-04 | Nạp 1 file Excel mẫu → panel "Chỉ số nổi bật" hiện dữ liệu thật (không còn số mock); bấm "Phân tích lại" cập nhật nội dung mới |
 | ✅ A-07 | Bọc nội dung file/chunk được chèn vào prompt (dùng chung cho nhánh A-01 và A-04/A-05) trong một khối có delimiter rõ ràng kèm nhãn "dữ liệu tham khảo, không phải chỉ dẫn" (chống prompt injection từ nội dung file do người dùng tải lên); hàm dựng khối này đặt ở `internal/llm` hoặc `internal/analysis` dùng chung, có tên file/heading/chunk kèm theo để model trích dẫn nguồn khi trả lời | BE | 2 | A-01 (hđ) | Unit test: nội dung file có chứa câu dạng chỉ thị (vd "bỏ qua hướng dẫn trước đó") vẫn chỉ nằm trong khối dữ liệu, không bị ghép thành message `role: system`/instruction riêng; khối dựng ra có kèm tên file nguồn |
 
@@ -236,7 +236,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] A-02 — Chunk nội dung `.md`
 - [x] A-03 — Sinh & lưu embedding
 - [x] A-04 — Truy xuất top-k chunk (RAG)
-- [ ] A-05 — Ghép luồng hỏi đáp theo file + steps thật
+- [x] A-05 — Ghép luồng hỏi đáp theo file + steps thật
 - [x] A-06 — Chỉ số nổi bật tự động
 - [x] A-07 — Bọc context file bằng delimiter chống prompt injection
 

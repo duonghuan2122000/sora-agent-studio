@@ -3,14 +3,18 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/internal/database"
+	"sora-agent-studio/core/internal/embedding"
+	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
 	"sora-agent-studio/core/internal/llm"
 	"sora-agent-studio/core/internal/settings"
@@ -42,6 +46,8 @@ func newTestApp(t *testing.T) *App {
 		connections: connections.New(db, cipher),
 		history:     history.New(db),
 		settings:    settings.New(db),
+		files:       files.New(db),
+		embedding:   embedding.New(db),
 	}
 }
 
@@ -58,7 +64,7 @@ func TestSendMessageSuccess(t *testing.T) {
 		t.Fatalf("save connection: %v", err)
 	}
 
-	reply, err := a.SendMessage(0, "xin chào")
+	reply, err := a.SendMessage(0, "xin chào", 0)
 	if err != nil {
 		t.Fatalf("send message: %v", err)
 	}
@@ -79,6 +85,141 @@ func TestSendMessageSuccess(t *testing.T) {
 	}
 }
 
+// seedTestFile tạo 1 bản ghi files + file_conversions sẵn (nội dung .md đã cache), trả về fileID.
+// Tránh phải convert file thật từ disk trong test (A-05).
+func seedTestFile(t *testing.T, a *App, name, mdContent string) int64 {
+	t.Helper()
+	res, err := a.db.Exec(`INSERT INTO files (path, name, file_type) VALUES (?, ?, ?)`, "/tmp/"+name, name, "docx")
+	if err != nil {
+		t.Fatalf("insert file test: %v", err)
+	}
+	fileID, err := res.LastInsertId()
+	if err != nil {
+		t.Fatalf("lastInsertId: %v", err)
+	}
+	if _, err := a.db.Exec(`INSERT INTO file_conversions (file_id, md_content) VALUES (?, ?)`, fileID, mdContent); err != nil {
+		t.Fatalf("seed file_conversions: %v", err)
+	}
+	return fileID
+}
+
+func TestSendMessageWithoutFileKeepsPlainChat(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "xin chào", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.Message.Content != "chào bạn" {
+		t.Fatalf("unexpected message: %+v", reply.Message)
+	}
+}
+
+func TestSendMessageWithSmallFileUsesDirectContext(t *testing.T) {
+	var lastChatBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		lastChatBody = string(body)
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"trả lời theo file"}}]}`))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+	fileID := seedTestFile(t, a, "bao-cao.docx", "Doanh thu quý 4 đạt 4.82 tỷ đồng.")
+
+	reply, err := a.SendMessage(0, "doanh thu quý 4 là bao nhiêu?", fileID)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.Message.Content != "trả lời theo file" {
+		t.Fatalf("unexpected message: %+v", reply.Message)
+	}
+	if !strings.Contains(lastChatBody, "4.82 tỷ đồng") || !strings.Contains(lastChatBody, "bao-cao.docx") {
+		t.Fatalf("request gửi LLM không chứa nội dung file/tên file: %s", lastChatBody)
+	}
+}
+
+func TestSendMessageWithLargeFileUsesTopKChunksAndReusesEmbeddings(t *testing.T) {
+	embeddingCalls := 0
+	var lastChatBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/embeddings":
+			embeddingCalls++
+			var req struct {
+				Input []string `json:"input"`
+			}
+			body, _ := io.ReadAll(r.Body)
+			_ = json.Unmarshal(body, &req)
+			data := make([]map[string]any, len(req.Input))
+			for i, text := range req.Input {
+				// vector giả lập: ưu tiên text chứa "doanh thu" gần câu hỏi hơn.
+				v := 0.1
+				if strings.Contains(text, "doanh thu") {
+					v = 0.9
+				}
+				data[i] = map[string]any{"index": i, "embedding": []float64{v, 1 - v}}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+		case "/chat/completions":
+			body, _ := io.ReadAll(r.Body)
+			lastChatBody = string(body)
+			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"trả lời theo đoạn liên quan"}}]}`))
+		}
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	filler := strings.Repeat("Đoạn nội dung không liên quan đến câu hỏi, chỉ để tăng độ dài file. ", 100)
+	bigContent := "# Doanh thu\nDoanh thu quý 4 đạt 4.82 tỷ đồng.\n\n" +
+		"# Mục A\n" + filler + "\n\n# Mục B\n" + filler + "\n\n# Mục C\n" + filler + "\n\n# Mục D\n" + filler
+	fileID := seedTestFile(t, a, "bao-cao-dai.docx", bigContent)
+
+	reply, err := a.SendMessage(0, "doanh thu quý 4 là bao nhiêu?", fileID)
+	if err != nil {
+		t.Fatalf("send message 1: %v", err)
+	}
+	if reply.Message.Content != "trả lời theo đoạn liên quan" {
+		t.Fatalf("unexpected message: %+v", reply.Message)
+	}
+	if !strings.Contains(lastChatBody, "4.82 tỷ đồng") {
+		t.Fatalf("request gửi LLM không chứa đoạn liên quan nhất: %s", lastChatBody)
+	}
+	if strings.Contains(lastChatBody, "Mục C") || strings.Contains(lastChatBody, "Mục D") {
+		t.Fatalf("request gửi LLM không nên chứa toàn bộ các mục không liên quan của file lớn: %s", lastChatBody)
+	}
+	callsAfterFirst := embeddingCalls
+
+	if _, err := a.SendMessage(0, "công ty có bao nhiêu nhân viên?", fileID); err != nil {
+		t.Fatalf("send message 2: %v", err)
+	}
+	// Lượt 2 chỉ gọi embedding cho câu hỏi mới (1 lần), không chunk+embed lại toàn file (FR-007).
+	if embeddingCalls != callsAfterFirst+1 {
+		t.Fatalf("expected chỉ +1 lần gọi embedding ở lượt 2 (không re-embed toàn file), callsAfterFirst=%d, total=%d", callsAfterFirst, embeddingCalls)
+	}
+}
+
 func TestSendMessageContextUsageAccumulates(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"câu trả lời dài hơn chút để tăng token"}}]}`))
@@ -92,12 +233,12 @@ func TestSendMessageContextUsageAccumulates(t *testing.T) {
 		t.Fatalf("save connection: %v", err)
 	}
 
-	first, err := a.SendMessage(0, "câu hỏi đầu tiên")
+	first, err := a.SendMessage(0, "câu hỏi đầu tiên", 0)
 	if err != nil {
 		t.Fatalf("send message 1: %v", err)
 	}
 
-	second, err := a.SendMessage(first.Message.ConversationID, "câu hỏi thứ hai")
+	second, err := a.SendMessage(first.Message.ConversationID, "câu hỏi thứ hai", 0)
 	if err != nil {
 		t.Fatalf("send message 2: %v", err)
 	}
@@ -125,7 +266,7 @@ func TestSendMessageInsertsSystemPrompt(t *testing.T) {
 		t.Fatalf("save system_prompt: %v", err)
 	}
 
-	if _, err := a.SendMessage(0, "xin chào"); err != nil {
+	if _, err := a.SendMessage(0, "xin chào", 0); err != nil {
 		t.Fatalf("send message: %v", err)
 	}
 
@@ -157,7 +298,7 @@ func TestSendMessageEmptySystemPromptNotInserted(t *testing.T) {
 		t.Fatalf("save system_prompt rỗng: %v", err)
 	}
 
-	if _, err := a.SendMessage(0, "xin chào"); err != nil {
+	if _, err := a.SendMessage(0, "xin chào", 0); err != nil {
 		t.Fatalf("send message: %v", err)
 	}
 
@@ -204,7 +345,7 @@ func TestSendMessageTrimsHistoryOverTokenBudget(t *testing.T) {
 		}
 	}
 
-	if _, err := a.SendMessage(conv.ID, "câu hỏi mới nhất"); err != nil {
+	if _, err := a.SendMessage(conv.ID, "câu hỏi mới nhất", 0); err != nil {
 		t.Fatalf("send message: %v", err)
 	}
 
@@ -245,7 +386,7 @@ func TestTrimHistoryToTokenBudgetKeepsLatestAndOrder(t *testing.T) {
 func TestSendMessageNoDefaultConnection(t *testing.T) {
 	a := newTestApp(t)
 
-	_, err := a.SendMessage(0, "xin chào")
+	_, err := a.SendMessage(0, "xin chào", 0)
 	if err != connections.ErrNoDefault {
 		t.Fatalf("expected ErrNoDefault, got %v", err)
 	}
@@ -272,7 +413,7 @@ func TestSendMessageModelError(t *testing.T) {
 		t.Fatalf("save connection: %v", err)
 	}
 
-	_, err := a.SendMessage(0, "xin chào")
+	_, err := a.SendMessage(0, "xin chào", 0)
 	if err == nil {
 		t.Fatal("expected error khi model trả lỗi")
 	}

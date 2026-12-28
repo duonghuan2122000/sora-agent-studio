@@ -1,12 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-
-export type ProcessingStepStatus = 'done' | 'doing' | 'pending'
-
-export interface ProcessingStep {
-  label: string
-  status: ProcessingStepStatus
-}
+import type { ProcessingStep } from '../shared/types'
 
 const props = defineProps<{
   steps: ProcessingStep[]

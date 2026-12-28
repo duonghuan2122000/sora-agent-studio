@@ -6,15 +6,34 @@ import type { SessionFileItem } from './useSessionFiles'
 const sendMessageMock = vi.fn()
 const getOrConvertMock = vi.fn()
 
+const { listeners } = vi.hoisted(() => ({
+  listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
+}))
+
+vi.mock('../../wailsjs/runtime/runtime', () => ({
+  EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+    listeners[event] = listeners[event] ?? []
+    listeners[event].push(cb)
+    return () => {
+      listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
+    }
+  }),
+}))
+
 vi.mock('../../wailsjs/go/main/App', () => ({
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
   GetOrConvert: (...args: unknown[]) => getOrConvertMock(...args),
 }))
 
+function emit(event: string, payload: unknown) {
+  for (const cb of listeners[event] ?? []) cb(payload)
+}
+
 describe('useChat', () => {
   beforeEach(() => {
     sendMessageMock.mockReset()
     getOrConvertMock.mockReset()
+    for (const key of Object.keys(listeners)) delete listeners[key]
   })
 
   it('thêm message user ngay lập tức rồi message assistant khi IPC trả về', async () => {
@@ -25,7 +44,7 @@ describe('useChat', () => {
     const chat = useChat()
     await chat.send('xin chào')
 
-    expect(sendMessageMock).toHaveBeenCalledWith(0, 'xin chào')
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'xin chào', 0)
     expect(chat.messages.value).toHaveLength(2)
     expect(chat.messages.value[0].role).toBe('user')
     expect(chat.messages.value[1]).toEqual(message)
@@ -91,5 +110,44 @@ describe('useChat', () => {
     await chat.send('xem dạng markdown')
 
     expect(chat.messages.value[1].markdownFile?.error).toBe('file không tồn tại')
+  })
+
+  it('truyền đúng fileID đã chọn cho SendMessage (A-05)', async () => {
+    const { useChat } = await import('./useChat')
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'trả lời theo file', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 10, total: 8192 } })
+
+    const chat = useChat()
+    await chat.send('câu hỏi về file', 9)
+
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'câu hỏi về file', 9)
+  })
+
+  it('processingSteps gom các bước thật từ event chat:processing-step và reset khi gửi câu hỏi mới (A-05)', async () => {
+    const { useChat } = await import('./useChat')
+    sendMessageMock.mockImplementationOnce(async () => {
+      emit('chat:processing-step', { step: 'Đọc nội dung file', status: 'doing' })
+      emit('chat:processing-step', { step: 'Đọc nội dung file', status: 'done' })
+      emit('chat:processing-step', { step: 'Soạn câu trả lời', status: 'doing' })
+      return {
+        message: { id: 1, conversationId: 1, role: 'assistant', content: 'ok', createdAt: 'x' },
+        contextUsage: { used: 1, total: 8192 },
+      }
+    })
+    sendMessageMock.mockResolvedValueOnce({
+      message: { id: 2, conversationId: 1, role: 'assistant', content: 'ok 2', createdAt: 'x' },
+      contextUsage: { used: 2, total: 8192 },
+    })
+
+    const chat = useChat()
+    await chat.send('câu hỏi về file', 9)
+
+    expect(chat.processingSteps.value).toEqual([
+      { label: 'Đọc nội dung file', status: 'done' },
+      { label: 'Soạn câu trả lời', status: 'doing' },
+    ])
+
+    await chat.send('câu hỏi khác không kèm file', 0)
+    expect(chat.processingSteps.value).toEqual([])
   })
 })

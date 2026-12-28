@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraSelect from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
@@ -8,6 +8,7 @@ import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
+import ProcessingSteps from '../components/ProcessingSteps.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
@@ -46,8 +47,17 @@ function toggleInsightPanel() {
 
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
 // D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
-const { messages, sending, error: chatError, contextUsage, send } = useChat(sessionFiles)
+const { messages, sending, error: chatError, contextUsage, processingSteps, send } = useChat(sessionFiles)
 const draft = ref('')
+
+// A-05: file đã nạp xong trong phiên, chọn làm ngữ cảnh cho câu hỏi tiếp theo ("" = chat tự do).
+const selectedFileId = ref('')
+const fileContextOptions = computed(() => [
+  { value: '', label: 'Không dùng file (chat tự do)' },
+  ...sessionFiles.value
+    .filter((f) => f.status === 'done')
+    .map((f) => ({ value: String(f.id), label: f.name })),
+])
 
 function markdownFileName(name: string): string {
   const i = name.lastIndexOf('.')
@@ -61,7 +71,7 @@ function downloadMarkdown(file: { id: number; name: string }) {
 async function submit() {
   const text = draft.value
   draft.value = ''
-  await send(text)
+  await send(text, selectedFileId.value ? Number(selectedFileId.value) : 0)
 }
 
 function bubbleRole(role: string): 'user' | 'assistant' {
@@ -167,6 +177,7 @@ const modelOptions = [
       >
         <sora-drag-overlay v-if="isDragging" />
         <div class="sora-hoi-dap__chat">
+          <ProcessingSteps v-if="sending" :steps="processingSteps" />
           <sora-chat-bubble
             v-for="(m, i) in messages"
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
@@ -240,6 +251,12 @@ const modelOptions = [
       </div>
 
       <div class="sora-hoi-dap__input-bar">
+        <sora-select
+          v-model="selectedFileId"
+          class="sora-hoi-dap__file-context-select"
+          aria-label="Chọn file làm ngữ cảnh câu hỏi"
+          :options="fileContextOptions"
+        />
         <sora-textarea
           v-model="draft"
           class="sora-hoi-dap__input"

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
-import { FILE_PARSING_STARTED } from '../shared/events'
+import { FILE_PARSING_DONE, FILE_PARSING_STARTED } from '../shared/events'
 
 const { uploadFileMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
@@ -63,7 +63,7 @@ describe('HoiDapView', () => {
 
     await askQuestion(wrapper, 'Xin chào')
 
-    expect(sendMessageMock).toHaveBeenCalledWith(0, 'Xin chào')
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'Xin chào', 0)
     const bubbles = wrapper.findAll('.sora-chat-bubble')
     expect(bubbles).toHaveLength(2)
     expect(bubbles[0].text()).toContain('Xin chào')
@@ -151,5 +151,31 @@ describe('HoiDapView', () => {
     await input.trigger('change')
 
     expect(uploadFileMock).toHaveBeenCalledWith('b.docx')
+  })
+
+  it('chọn file làm ngữ cảnh câu hỏi → SendMessage nhận đúng fileID đã chọn (A-05)', async () => {
+    const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Theo file...', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 50, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.docx', name: 'bao-cao.docx', fileType: 'docx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.docx', name: 'bao-cao.docx', fileType: 'docx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'Doanh thu quý 4?')
+
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'Doanh thu quý 4?', 5)
+  })
+
+  it('không chọn file nào → SendMessage nhận fileID = 0, không hiện khối bước xử lý sau khi xong (A-05)', async () => {
+    const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'Xin chào')
+
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'Xin chào', 0)
+    expect(wrapper.find('.processing-steps').exists()).toBe(false)
   })
 })

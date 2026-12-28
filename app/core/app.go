@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -14,6 +15,7 @@ import (
 	"sora-agent-studio/core/internal/converter"
 	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/internal/database"
+	"sora-agent-studio/core/internal/embedding"
 	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
 	"sora-agent-studio/core/internal/llm"
@@ -31,6 +33,7 @@ type App struct {
 	history     *history.Repository
 	settings    *settings.Repository
 	files       *files.Repository
+	embedding   *embedding.Repository
 }
 
 // NewApp creates a new App application struct
@@ -81,6 +84,7 @@ func (a *App) startup(ctx context.Context) {
 	a.history = history.New(db)
 	a.settings = settings.New(db)
 	a.files = files.New(db)
+	a.embedding = embedding.New(db)
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -170,6 +174,9 @@ func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.Cha
 	return history[start:]
 }
 
+// topKChunksForQuestion là số chunk liên quan nhất lấy ra cho mỗi câu hỏi về file lớn (A-05).
+const topKChunksForQuestion = 3
+
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
 // toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
@@ -179,7 +186,16 @@ func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.Cha
 // các message cũ nhất nếu tổng ước lượng token vượt defaultHistoryTokenBudget, luôn giữ
 // message system và câu hỏi mới nhất (M-10). Nếu chưa có kết nối mặc định hoặc gọi model
 // lỗi, trả về error — câu hỏi của người dùng vẫn được giữ lại trong lịch sử.
-func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply, error) {
+//
+// Nếu fileID != 0, câu hỏi dùng nội dung file đó làm ngữ cảnh (A-05): file nhỏ
+// (analysis.IsSmallFile) đưa thẳng toàn bộ nội dung vào ngữ cảnh (A-01); file lớn chỉ
+// chunk+embed một lần (bỏ qua nếu đã có, embedding.HasChunks) rồi lấy top-k chunk gần câu
+// hỏi nhất (A-02–A-04). Nội dung file luôn được bọc delimiter chống prompt injection
+// (analysis.BuildReferenceBlock, A-07). Trong lúc xử lý, phát event ChatProcessingStep
+// theo từng mốc thật ("Đọc nội dung file" → ["Tìm đoạn liên quan" nếu file lớn] →
+// "Soạn câu trả lời") để FE hiển thị khối "các bước xử lý" đúng thực tế; không phát gì
+// khi fileID == 0 (chat tự do, giữ nguyên hành vi cũ).
+func (a *App) SendMessage(conversationID int64, content string, fileID int64) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
 		return types.ChatReply{}, err
@@ -188,6 +204,14 @@ func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply
 	conn, err := a.connections.GetDefault()
 	if err != nil {
 		return types.ChatReply{}, err
+	}
+
+	var fileContextMsgs []llm.ChatMessage
+	if fileID != 0 {
+		fileContextMsgs, err = a.buildFileContextMessages(conn, fileID, content)
+		if err != nil {
+			return types.ChatReply{}, err
+		}
 	}
 
 	detail, err := a.history.GetConversation(userMsg.ConversationID)
@@ -208,15 +232,22 @@ func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply
 	}
 	convHistory = trimHistoryToTokenBudget(convHistory, defaultHistoryTokenBudget)
 
-	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+1)
+	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+len(fileContextMsgs)+1)
 	if systemMsg != nil {
 		chatHistory = append(chatHistory, *systemMsg)
 	}
+	chatHistory = append(chatHistory, fileContextMsgs...)
 	chatHistory = append(chatHistory, convHistory...)
 
+	if fileID != 0 {
+		a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDoing)
+	}
 	result, err := llm.Chat(conn, chatHistory)
 	if err != nil {
 		return types.ChatReply{}, fmt.Errorf("gọi model thất bại: %w", err)
+	}
+	if fileID != 0 {
+		a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
 	}
 
 	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
@@ -236,6 +267,87 @@ func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply
 		Message:      assistantMsg,
 		ContextUsage: types.ContextUsage{Used: used, Total: defaultContextWindow},
 	}, nil
+}
+
+// emitProcessingStep phát event ChatProcessingStep (A-05) — không làm gì nếu chưa có ctx
+// (ví dụ trong test không chạy qua Wails runtime thật).
+func (a *App) emitProcessingStep(step string, status types.ProcessingStepStatus) {
+	if a.ctx == nil {
+		return
+	}
+	runtime.EventsEmit(a.ctx, events.ChatProcessingStep, types.ProcessingStepEvent{Step: step, Status: status})
+}
+
+// buildFileContextMessages dựng các message ngữ cảnh (role "user") từ nội dung file fileID
+// để chèn trước câu hỏi hiện tại trong chatHistory (A-05). File nhỏ: toàn bộ nội dung bọc
+// qua BuildReferenceBlock (A-01 + A-07). File lớn: chunk+embed một lần nếu chưa có
+// (embedding.HasChunks, A-02/A-03), lấy top-k chunk gần câu hỏi nhất theo embedding câu hỏi
+// (A-04), mỗi chunk một message ngữ cảnh riêng. Phát ChatProcessingStep "Đọc nội dung file"
+// và (nếu file lớn) "Tìm đoạn liên quan".
+func (a *App) buildFileContextMessages(conn types.ModelConnection, fileID int64, question string) ([]llm.ChatMessage, error) {
+	rec, err := a.files.GetByID(fileID)
+	if err != nil {
+		return nil, err
+	}
+
+	a.emitProcessingStep("Đọc nội dung file", types.ProcessingStepDoing)
+	mdContent, err := a.GetOrConvert(fileID)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(mdContent) == "" {
+		return nil, fmt.Errorf("file %q chưa có nội dung để làm ngữ cảnh", rec.Name)
+	}
+	a.emitProcessingStep("Đọc nội dung file", types.ProcessingStepDone)
+
+	if analysis.IsSmallFile(mdContent, 0) {
+		return []llm.ChatMessage{
+			{Role: "user", Content: analysis.BuildReferenceBlock(rec.Name, "", mdContent)},
+		}, nil
+	}
+
+	a.emitProcessingStep("Tìm đoạn liên quan", types.ProcessingStepDoing)
+
+	hasChunks, err := a.embedding.HasChunks(fileID)
+	if err != nil {
+		return nil, err
+	}
+	if !hasChunks {
+		chunks := analysis.ChunkMarkdown(mdContent, analysis.DefaultSmallFileTokenThreshold*4)
+		headings := make([]string, len(chunks))
+		contents := make([]string, len(chunks))
+		for i, c := range chunks {
+			headings[i] = c.Heading
+			contents[i] = c.Content
+		}
+		chunkIDs, err := a.embedding.SaveChunks(fileID, headings, contents)
+		if err != nil {
+			return nil, err
+		}
+		if err := a.embedding.GenerateAndSave(conn, conn.DefaultModelID, chunkIDs, contents); err != nil {
+			return nil, err
+		}
+	}
+
+	queryVectors, err := a.embedding.FetchEmbeddings(conn, conn.DefaultModelID, []string{question})
+	if err != nil {
+		return nil, err
+	}
+	topChunks, err := a.embedding.TopKChunks(fileID, queryVectors[0], topKChunksForQuestion)
+	if err != nil {
+		return nil, err
+	}
+
+	a.emitProcessingStep("Tìm đoạn liên quan", types.ProcessingStepDone)
+
+	msgs := make([]llm.ChatMessage, 0, len(topChunks))
+	for _, c := range topChunks {
+		msgs = append(msgs, llm.ChatMessage{
+			Role:    "user",
+			Content: analysis.BuildReferenceBlock(rec.Name, c.Heading, c.Content),
+		})
+	}
+	return msgs, nil
 }
 
 // GetSetting trả về giá trị của một cài đặt theo key (vd "system_prompt", "user_prompt_default").
