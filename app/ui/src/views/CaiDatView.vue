@@ -1,10 +1,12 @@
 <script lang="ts" setup>
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import SoraTabs, { type SoraTabItem } from '../components/sora-tabs/sora-tabs.vue'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraInput from '../components/sora-input/sora-input.vue'
 import SoraSelect, { type SoraSelectOption } from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
+import { useConnections } from '../composables/useConnections'
+import type { ModelConnection } from '../shared/types'
 
 const tabs: SoraTabItem[] = [
   { key: 'model', label: 'Model & Provider' },
@@ -12,54 +14,55 @@ const tabs: SoraTabItem[] = [
 ]
 const activeTab = ref('model')
 
-// Mock — S-03 sẽ thay bằng dữ liệu thật qua IPC
-interface MockConnection {
-  id: string
-  name: string
-  baseUrl: string
-  model: string
-  isDefault: boolean
-  status?: 'default' | 'error'
-  statusLabel?: string
-}
-
-const connections = ref<MockConnection[]>([
-  {
-    id: 'c1',
-    name: 'Claude (qua proxy nội bộ)',
-    baseUrl: 'https://api.anthropic.com/v1',
-    model: 'claude-sonnet-5',
-    isDefault: true,
-    status: 'default',
-    statusLabel: 'Mặc định',
-  },
-  {
-    id: 'c2',
-    name: 'GPT-4o mini',
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
-    isDefault: false,
-  },
-  {
-    id: 'c3',
-    name: 'Llama 3 (local)',
-    baseUrl: 'http://localhost:11434/v1',
-    model: 'llama3',
-    isDefault: false,
-    status: 'error',
-    statusLabel: 'Chưa kết nối được',
-  },
-])
+const { connections, error: connectionsError, refresh, save, remove, setDefault } = useConnections()
+onMounted(refresh)
 
 const authHeaderOptions: SoraSelectOption[] = [
   { value: 'bearer', label: 'Authorization: Bearer' },
   { value: 'x-api-key', label: 'x-api-key' },
 ]
 
+const editingId = ref(0)
 const newConnName = ref('')
 const newConnBaseUrl = ref('')
 const newConnApiKey = ref('')
 const newConnAuthHeader = ref('bearer')
+
+function handleEditConnection(conn: ModelConnection) {
+  editingId.value = conn.id
+  newConnName.value = conn.name
+  newConnBaseUrl.value = conn.baseUrl
+  newConnApiKey.value = conn.apiKey
+  newConnAuthHeader.value = conn.authHeader || 'bearer'
+}
+
+async function handleSaveNewConnection() {
+  if (!newConnName.value || !newConnBaseUrl.value) return
+  const existing = connections.value.find((c) => c.id === editingId.value)
+  const conn: ModelConnection = {
+    id: editingId.value,
+    name: newConnName.value,
+    baseUrl: newConnBaseUrl.value,
+    apiKey: newConnApiKey.value,
+    defaultModelId: existing?.defaultModelId ?? '',
+    authHeader: newConnAuthHeader.value,
+    isDefault: existing?.isDefault ?? connections.value.length === 0,
+  }
+  await save(conn)
+  editingId.value = 0
+  newConnName.value = ''
+  newConnBaseUrl.value = ''
+  newConnApiKey.value = ''
+  newConnAuthHeader.value = 'bearer'
+}
+
+async function handleDeleteConnection(id: number) {
+  await remove(id)
+}
+
+async function handleSetDefault(id: number) {
+  await setDefault(id)
+}
 
 const systemPrompt = ref(
   'Bạn là Sora Agent — trợ lý văn phòng nội bộ. Luôn trả lời bằng tiếng Việt, ngắn gọn, có trích dẫn nguồn file khi dùng dữ liệu đính kèm. Không tự suy diễn số liệu khi không có trong tài liệu nguồn. Nếu không chắc chắn, hãy nói rõ là không chắc chắn thay vì đoán.',
@@ -81,28 +84,36 @@ const userPromptDefault = ref('')
     <div v-if="activeTab === 'model'" class="sora-cai-dat__panel">
       <section class="sora-cai-dat__section">
         <div class="sora-cai-dat__section-label">Kết nối đã lưu</div>
+        <p v-if="connectionsError" class="sora-cai-dat__error">{{ connectionsError }}</p>
+        <p v-else-if="connections.length === 0" class="sora-cai-dat__empty">Chưa có kết nối nào.</p>
         <div
           v-for="conn in connections"
           :key="conn.id"
           class="sora-connection-card"
-          :class="{ 'sora-connection-card--default': conn.status === 'default' }"
+          :class="{ 'sora-connection-card--default': conn.isDefault }"
         >
           <div class="sora-connection-card__info">
             <div class="sora-connection-card__name-row">
               <span class="sora-connection-card__name">{{ conn.name }}</span>
               <span
-                v-if="conn.statusLabel"
-                class="sora-connection-card__badge"
-                :class="`sora-connection-card__badge--${conn.status}`"
-                >{{ conn.statusLabel }}</span
+                v-if="conn.isDefault"
+                class="sora-connection-card__badge sora-connection-card__badge--default"
+                >Mặc định</span
               >
             </div>
-            <div class="sora-connection-card__endpoint">{{ conn.baseUrl }} · model: {{ conn.model }}</div>
+            <div class="sora-connection-card__endpoint">{{ conn.baseUrl }} · model: {{ conn.defaultModelId }}</div>
           </div>
           <div class="sora-connection-card__actions">
-            <SoraButton v-if="!conn.isDefault" variant="secondary">Đặt mặc định</SoraButton>
-            <SoraButton variant="secondary">Sửa</SoraButton>
-            <SoraButton variant="danger" icon-only aria-label="Xoá kết nối">
+            <SoraButton v-if="!conn.isDefault" variant="secondary" @click="handleSetDefault(conn.id)"
+              >Đặt mặc định</SoraButton
+            >
+            <SoraButton variant="secondary" @click="handleEditConnection(conn)">Sửa</SoraButton>
+            <SoraButton
+              variant="danger"
+              icon-only
+              aria-label="Xoá kết nối"
+              @click="handleDeleteConnection(conn.id)"
+            >
               <template #icon>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6" />
@@ -133,7 +144,7 @@ const userPromptDefault = ref('')
 
         <div class="sora-cai-dat__form-actions">
           <SoraButton variant="secondary">Kiểm tra kết nối</SoraButton>
-          <SoraButton variant="primary">Lưu kết nối</SoraButton>
+          <SoraButton variant="primary" @click="handleSaveNewConnection">Lưu kết nối</SoraButton>
         </div>
       </section>
     </div>
@@ -205,6 +216,18 @@ const userPromptDefault = ref('')
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
+  }
+
+  &__error {
+    margin: 0;
+    color: v.$color-warning;
+    font-size: v.$font-size-sm;
+  }
+
+  &__empty {
+    margin: 0;
+    color: v.$color-text-muted;
+    font-size: v.$font-size-sm;
   }
 
   &__form {
