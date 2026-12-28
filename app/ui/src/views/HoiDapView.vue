@@ -7,6 +7,9 @@ import SoraChatBubble from '../components/sora-chat-bubble/sora-chat-bubble.vue'
 import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
+import { useInsightPanel } from '../composables/useInsightPanel'
+
+const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
 const contextUsage = { used: 24500, total: 100000 }
 
@@ -81,6 +84,14 @@ const messages = [
       <header class="sora-hoi-dap__header">
         <div class="sora-hoi-dap__title">Tóm tắt báo cáo Q4</div>
         <context-usage-badge class="sora-hoi-dap__context-usage" :used="contextUsage.used" :total="contextUsage.total" />
+        <button
+          type="button"
+          class="sora-hoi-dap__insight-toggle"
+          :class="{ 'sora-hoi-dap__insight-toggle--active': insightVisible }"
+          @click="toggleInsight"
+        >
+          Chỉ số nổi bật
+        </button>
         <sora-select
           class="sora-hoi-dap__model-select"
           aria-label="Chọn model AI"
@@ -89,10 +100,52 @@ const messages = [
         />
       </header>
 
-      <div class="sora-hoi-dap__chat">
-        <sora-chat-bubble v-for="m in messages" :key="m.id" :role="m.role">
-          {{ m.text }}
-        </sora-chat-bubble>
+      <div class="sora-hoi-dap__body">
+        <div class="sora-hoi-dap__chat">
+          <sora-chat-bubble v-for="m in messages" :key="m.id" :role="m.role">
+            {{ m.text }}
+            <button
+              v-if="m.id === 2"
+              type="button"
+              class="sora-hoi-dap__insight-link"
+              @click="showInsight"
+            >
+              Xem chỉ số nổi bật →
+            </button>
+          </sora-chat-bubble>
+        </div>
+
+        <aside v-if="insightVisible" class="sora-hoi-dap__insight">
+          <div class="sora-hoi-dap__insight-header">
+            <div class="sora-hoi-dap__insight-title">Chỉ số nổi bật</div>
+            <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="hideInsight">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div class="sora-hoi-dap__insight-meta">
+            <span class="sora-hoi-dap__insight-auto">AI tự động tạo</span>
+            <button type="button" class="sora-hoi-dap__insight-refresh">Phân tích lại</button>
+          </div>
+          <div class="sora-hoi-dap__insight-card">
+            <div class="sora-hoi-dap__insight-card-label">Doanh thu Q4</div>
+            <div class="sora-hoi-dap__insight-card-value">4.82 tỷ ₫</div>
+            <div class="sora-hoi-dap__insight-card-delta">↑ 12.4% so với Q3</div>
+          </div>
+          <div class="sora-hoi-dap__insight-card">
+            <div class="sora-hoi-dap__insight-card-label">Chi phí theo tháng</div>
+            <div class="sora-hoi-dap__insight-bars">
+              <div class="sora-hoi-dap__insight-bar" style="height: 55%" />
+              <div class="sora-hoi-dap__insight-bar" style="height: 60%" />
+              <div class="sora-hoi-dap__insight-bar sora-hoi-dap__insight-bar--danger" style="height: 100%" />
+            </div>
+          </div>
+          <div class="sora-hoi-dap__insight-card">
+            <div class="sora-hoi-dap__insight-card-label">Nguồn dữ liệu</div>
+            <sora-file-chip name="bao-cao-q4.xlsx" ext="XLS" :removable="false" />
+          </div>
+        </aside>
       </div>
 
       <div class="sora-hoi-dap__input-bar">
@@ -238,6 +291,12 @@ const messages = [
   margin-right: v.$space-7;
 }
 
+.sora-hoi-dap__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
 .sora-hoi-dap__chat {
   flex: 1;
   overflow: auto;
@@ -245,6 +304,143 @@ const messages = [
   display: flex;
   flex-direction: column;
   gap: v.$space-7;
+}
+
+.sora-hoi-dap__insight-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border: 1px solid v.$color-border;
+  border-radius: v.$radius-md;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: v.$color-text-muted;
+  cursor: pointer;
+
+  &--active {
+    border-color: v.$color-accent;
+    background: v.$color-accent-soft;
+    color: v.$color-accent;
+  }
+}
+
+.sora-hoi-dap__insight-link {
+  display: block;
+  margin-top: v.$space-3;
+  border: none;
+  background: transparent;
+  color: v.$color-accent;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sora-hoi-dap__insight {
+  width: 300px;
+  flex: 0 0 300px;
+  overflow: auto;
+  padding: v.$space-7;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-5;
+  border-left: 1px solid v.$color-border;
+}
+
+.sora-hoi-dap__insight-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sora-hoi-dap__insight-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: v.$color-text-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sora-hoi-dap__insight-close {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: v.$color-text-muted;
+  cursor: pointer;
+}
+
+.sora-hoi-dap__insight-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sora-hoi-dap__insight-auto {
+  font-size: 11.5px;
+  color: v.$color-text-muted;
+}
+
+.sora-hoi-dap__insight-refresh {
+  padding: 4px 8px;
+  border: 1px solid v.$color-border;
+  border-radius: v.$radius-sm;
+  background: #fff;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: v.$color-text-muted;
+  cursor: pointer;
+}
+
+.sora-hoi-dap__insight-card {
+  background: #fff;
+  border: 1px solid v.$color-border;
+  border-radius: v.$radius-lg;
+  padding: v.$space-6;
+}
+
+.sora-hoi-dap__insight-card-label {
+  font-size: 12.5px;
+  color: v.$color-text-muted;
+  margin-bottom: 4px;
+}
+
+.sora-hoi-dap__insight-card-value {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.sora-hoi-dap__insight-card-delta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: v.$color-accent;
+  margin-top: 4px;
+}
+
+.sora-hoi-dap__insight-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: v.$space-4;
+  height: 70px;
+}
+
+.sora-hoi-dap__insight-bar {
+  flex: 1;
+  background: v.$color-accent-soft;
+  border-radius: 4px 4px 0 0;
+
+  &--danger {
+    background: v.$color-danger;
+  }
 }
 
 .sora-hoi-dap__input-bar {
