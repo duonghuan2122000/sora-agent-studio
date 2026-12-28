@@ -66,3 +66,8 @@ export function UploadFile(arg1) {
 export function ExportMarkdownFile(arg1, arg2) {
   return window['go']['main']['App']['ExportMarkdownFile'](arg1, arg2);
 }
+
+// AnalyzeHighlights — thêm tay ở A-06 (xem App.d.ts)
+export function AnalyzeHighlights(arg1) {
+  return window['go']['main']['App']['AnalyzeHighlights'](arg1);
+}

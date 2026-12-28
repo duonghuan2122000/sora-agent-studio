@@ -12,12 +12,37 @@ import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
+import { useHighlights } from '../composables/useHighlights'
 import { ExportMarkdownFile } from '../../wailsjs/go/main/App'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
 // F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
 const { files: sessionFiles, uploadFiles } = useSessionFiles()
+
+// A-06: chỉ số nổi bật thật cho file Excel mới nhất đã nạp xong trong phiên, thay số mock
+const { cards: highlightCards, loading: highlightsLoading, error: highlightsError, analyze: analyzeHighlights } =
+  useHighlights()
+
+function excelFile() {
+  return [...sessionFiles.value].reverse().find((f) => f.ext === 'XLSX' && f.status === 'done')
+}
+
+function refreshHighlights() {
+  const file = excelFile()
+  if (file) analyzeHighlights(file.id)
+}
+
+function showInsightPanel() {
+  showInsight()
+  refreshHighlights()
+}
+
+function toggleInsightPanel() {
+  const wasVisible = insightVisible.value
+  toggleInsight()
+  if (!wasVisible) refreshHighlights()
+}
 
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
 // D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
@@ -121,7 +146,7 @@ const modelOptions = [
           type="button"
           class="sora-hoi-dap__insight-toggle"
           :class="{ 'sora-hoi-dap__insight-toggle--active': insightVisible }"
-          @click="toggleInsight"
+          @click="toggleInsightPanel"
         >
           Chỉ số nổi bật
         </button>
@@ -165,7 +190,7 @@ const modelOptions = [
               v-if="m.role === 'assistant' && !m.markdownFile && i === messages.length - 1"
               type="button"
               class="sora-hoi-dap__insight-link"
-              @click="showInsight"
+              @click="showInsightPanel"
             >
               Xem chỉ số nổi bật →
             </button>
@@ -184,24 +209,32 @@ const modelOptions = [
           </div>
           <div class="sora-hoi-dap__insight-meta">
             <span class="sora-hoi-dap__insight-auto">AI tự động tạo</span>
-            <button type="button" class="sora-hoi-dap__insight-refresh">Phân tích lại</button>
+            <button
+              type="button"
+              class="sora-hoi-dap__insight-refresh"
+              :disabled="highlightsLoading"
+              @click="refreshHighlights"
+            >
+              Phân tích lại
+            </button>
           </div>
-          <div class="sora-hoi-dap__insight-card">
-            <div class="sora-hoi-dap__insight-card-label">Doanh thu Q4</div>
-            <div class="sora-hoi-dap__insight-card-value">4.82 tỷ ₫</div>
-            <div class="sora-hoi-dap__insight-card-delta">↑ 12.4% so với Q3</div>
+          <div v-if="highlightsLoading" class="sora-hoi-dap__insight-card">Đang phân tích...</div>
+          <template v-else-if="highlightsError">
+            <div class="sora-hoi-dap__chat-error">{{ highlightsError }}</div>
+          </template>
+          <div v-else-if="highlightCards.length === 0" class="sora-hoi-dap__insight-card">
+            Chưa có file Excel nào trong phiên để phân tích.
           </div>
-          <div class="sora-hoi-dap__insight-card">
-            <div class="sora-hoi-dap__insight-card-label">Chi phí theo tháng</div>
-            <div class="sora-hoi-dap__insight-bars">
-              <div class="sora-hoi-dap__insight-bar" style="height: 55%" />
-              <div class="sora-hoi-dap__insight-bar" style="height: 60%" />
-              <div class="sora-hoi-dap__insight-bar sora-hoi-dap__insight-bar--danger" style="height: 100%" />
+          <template v-else>
+            <div v-for="(card, i) in highlightCards" :key="i" class="sora-hoi-dap__insight-card">
+              <div class="sora-hoi-dap__insight-card-label">{{ card.label }}</div>
+              <div class="sora-hoi-dap__insight-card-value">{{ card.value }}</div>
+              <div v-if="card.note" class="sora-hoi-dap__insight-card-delta">{{ card.note }}</div>
             </div>
-          </div>
-          <div class="sora-hoi-dap__insight-card">
+          </template>
+          <div v-if="excelFile()" class="sora-hoi-dap__insight-card">
             <div class="sora-hoi-dap__insight-card-label">Nguồn dữ liệu</div>
-            <sora-file-chip name="bao-cao-q4.xlsx" ext="XLS" :removable="false" />
+            <sora-file-chip :name="excelFile()!.name" :ext="excelFile()!.ext" :removable="false" />
           </div>
         </aside>
       </div>
