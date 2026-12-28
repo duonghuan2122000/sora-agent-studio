@@ -10,6 +10,8 @@ const { uploadFileMock, listeners } = vi.hoisted(() => ({
 }))
 
 const sendMessageMock = vi.fn()
+const listConnectionsMock = vi.fn(async () => [] as unknown[])
+const setDefaultConnectionMock = vi.fn()
 
 vi.mock('../../wailsjs/runtime/runtime', () => ({
   EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
@@ -33,6 +35,8 @@ const getConversationMock = vi.fn(async (id: number) => ({
 vi.mock('../../wailsjs/go/main/App', () => ({
   UploadFile: uploadFileMock,
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
+  ListConnections: () => listConnectionsMock(),
+  SetDefaultConnection: (id: number) => setDefaultConnectionMock(id),
   ListConversations: () => listConversationsMock(),
   GetConversation: (id: number) => getConversationMock(id),
 }))
@@ -50,6 +54,7 @@ async function askQuestion(wrapper: ReturnType<typeof mount>, text: string) {
 describe('HoiDapView', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    listConnectionsMock.mockResolvedValue([])
     for (const k of Object.keys(listeners)) delete listeners[k]
   })
 
@@ -263,5 +268,33 @@ describe('HoiDapView', () => {
 
     expect(sendMessageMock).toHaveBeenCalledWith(0, 'Xin chào', 0)
     expect(wrapper.find('.processing-steps').exists()).toBe(false)
+  })
+
+  it('dropdown header hiện đúng danh sách kết nối thật, chọn sẵn kết nối mặc định (R-02)', async () => {
+    listConnectionsMock.mockResolvedValue([
+      { id: 1, name: 'Claude Sonnet thật', baseUrl: '', apiKey: '', defaultModelId: '', authHeader: '', isDefault: false },
+      { id: 2, name: 'LM Studio local', baseUrl: '', apiKey: '', defaultModelId: '', authHeader: '', isDefault: true },
+    ])
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+
+    const select = wrapper.find('.sora-hoi-dap__model-select select')
+    const optionLabels = select.findAll('option').map((o) => o.text())
+    expect(optionLabels).toEqual(['Claude Sonnet thật', 'LM Studio local'])
+    expect(optionLabels).not.toContain('Claude Sonnet')
+    expect((select.element as HTMLSelectElement).value).toBe('2')
+  })
+
+  it('chọn kết nối khác ở dropdown header gọi SetDefaultConnection đúng id (R-02)', async () => {
+    listConnectionsMock.mockResolvedValue([
+      { id: 1, name: 'Claude Sonnet thật', baseUrl: '', apiKey: '', defaultModelId: '', authHeader: '', isDefault: true },
+      { id: 2, name: 'LM Studio local', baseUrl: '', apiKey: '', defaultModelId: '', authHeader: '', isDefault: false },
+    ])
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+
+    await wrapper.find('.sora-hoi-dap__model-select select').setValue('2')
+
+    expect(setDefaultConnectionMock).toHaveBeenCalledWith(2)
   })
 })

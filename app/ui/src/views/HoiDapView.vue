@@ -15,6 +15,7 @@ import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
+import { useConnections } from '../composables/useConnections'
 import { ExportMarkdownFile, ListConversations } from '../../wailsjs/go/main/App'
 import type { Conversation } from '../shared/types'
 
@@ -121,11 +122,21 @@ function onFileInputChange(event: Event) {
   input.value = ''
 }
 
-const modelOptions = [
-  { value: 'claude-sonnet', label: 'Claude Sonnet' },
-  { value: 'gpt-4o-mini', label: 'GPT-4o mini' },
-  { value: 'llama-3-local', label: 'Llama 3 (local)' },
-]
+// R-02: danh sách kết nối thật từ Cài đặt (S-03/S-05), thay 3 model mock cũ.
+const { connections, refresh: refreshConnections, setDefault: setDefaultConnection } = useConnections()
+onMounted(() => {
+  refreshConnections()
+})
+const modelOptions = computed(() =>
+  connections.value.map((c) => ({ value: String(c.id), label: c.name })),
+)
+const defaultConnectionId = computed(() => {
+  const def = connections.value.find((c) => c.isDefault)
+  return def ? String(def.id) : ''
+})
+function onModelSelect(id: string) {
+  if (id) setDefaultConnection(Number(id))
+}
 
 </script>
 
@@ -188,8 +199,9 @@ const modelOptions = [
         <sora-select
           class="sora-hoi-dap__model-select"
           aria-label="Chọn model AI"
-          model-value="claude-sonnet"
+          :model-value="defaultConnectionId"
           :options="modelOptions"
+          @update:model-value="onModelSelect"
         />
       </header>
 

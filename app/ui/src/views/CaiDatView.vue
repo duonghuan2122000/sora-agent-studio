@@ -100,6 +100,7 @@ async function handleLoadModels() {
       defaultModelId: '',
       authHeader: newConnAuthHeader.value,
       isDefault: false,
+      availableModels: [],
     })
   } catch (e) {
     modelsError.value = e instanceof Error ? e.message : String(e)
@@ -127,6 +128,7 @@ async function handleTestConnection() {
       defaultModelId: '',
       authHeader: newConnAuthHeader.value,
       isDefault: false,
+      availableModels: [],
     })
   } catch (e) {
     testResult.value = { ok: false, message: e instanceof Error ? e.message : String(e) }
