@@ -104,7 +104,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| M-01 | Khung view Hỏi đáp tĩnh: sidebar (nút phiên mới, nav, "File trong phiên này", lịch sử hội thoại mock, user), header (tiêu đề, model `<select>` mock), khung chat + input bar | FE | 3 | N-07, C-01, C-02, C-05, C-06 | Layout khớp `Main.dc.html` (trừ phần context usage/chỉ số nổi bật/steps — làm ở M-02…M-04); dữ liệu mock cứng trong component |
+| ✅ M-01 | Khung view Hỏi đáp tĩnh: sidebar (nút phiên mới, nav, "File trong phiên này", lịch sử hội thoại mock, user), header (tiêu đề, model `<select>` mock), khung chat + input bar | FE | 3 | N-07, C-01, C-02, C-05, C-06 | Layout khớp `Main.dc.html` (trừ phần context usage/chỉ số nổi bật/steps — làm ở M-02…M-04); dữ liệu mock cứng trong component |
 | M-02 | Context-usage indicator (icon + progress bar nhỏ + "x/y token") trong header, nhận props từ ngoài (chưa nối BE thật) | FE | 1 | M-01, C-07 | Component riêng `ContextUsageBadge.vue` nhận `used`/`total`; test tính % hiển thị đúng |
 | M-03 | Khối "các bước AI đang xử lý" — component mở/thu gọn, nhận danh sách bước kèm trạng thái `done/doing/pending` | FE | 2 | M-01, C-07 | Component `ProcessingSteps.vue`; test render 3 trạng thái icon đúng (check xanh / spinner xoay / vòng tròn chấm); khớp 2 biến thể trong prototype (đã xong & đang chạy dở) |
 | M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
@@ -117,8 +117,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| S-01 | Khung view Cài đặt tĩnh: tab "Model & Provider" / "Prompt & Instruction", danh sách kết nối + form thêm kết nối (mock), 2 textarea prompt (mock) | FE | 3 | N-07, C-01, C-02, C-05 | Layout khớp `Settings.dc.html`; chuyển tab bằng `sora-tabs` (C-05) |
-| S-02 | BE: migration bảng `model_connections` (tên, base_url, api_key mã hoá/plaintext tuỳ quyết định bảo mật, model_id mặc định, header xác thực, is_default) + IPC `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection` | BE | 3 | N-02, N-03, N-04 | Unit test CRUD + test "chỉ 1 kết nối là mặc định tại một thời điểm" |
+| ✅ S-01 | Khung view Cài đặt tĩnh: tab "Model & Provider" / "Prompt & Instruction", danh sách kết nối + form thêm kết nối (mock), 2 textarea prompt (mock) | FE | 3 | N-07, C-01, C-02, C-05 | Layout khớp `Settings.dc.html`; chuyển tab bằng `sora-tabs` (C-05) |
+| ✅ S-02 | BE: migration bảng `model_connections` (tên, base_url, api_key mã hoá/plaintext tuỳ quyết định bảo mật, model_id mặc định, header xác thực, is_default) + IPC `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection` | BE | 3 | N-02, N-03, N-04 | Unit test CRUD + test "chỉ 1 kết nối là mặc định tại một thời điểm" |
 | S-03 | FE: nối danh sách + form "Thêm kết nối mới" của S-01 với IPC thật của S-02, bỏ mock | FE | 3 | S-01, S-02 | Thêm/sửa/xoá/đặt mặc định một kết nối qua UI, phản ánh đúng dữ liệu SQLite (test thủ công + test FE composable) |
 | S-04 | Nút "Kiểm tra kết nối": IPC `TestConnection(id hoặc form data)` — gọi thử 1 request nhẹ tới Base URL, trả `ok` hoặc lỗi kèm thông điệp | BE+FE | 2 | S-02 | Unit test Go với HTTP server giả lập (thành công/lỗi/timeout); FE hiển thị kết quả ngay dưới nút |
 | S-05 | Nút "Tải danh sách model": IPC `ListRemoteModels(connectionDraft)` gọi `GET {base_url}/models` chuẩn OpenAI-compatible, map kết quả vào bảng model khả dụng (FE đã có ở S-01) | BE+FE | 3 | S-04 | Unit test Go parse response mẫu (OpenAI, và 1 response tối giản kiểu Ollama); FE đổ danh sách vào bảng editable, cho sửa tên hiển thị trước khi lưu |
@@ -187,7 +187,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] C-08 — sora-modal
 
 ### Làn M — Hỏi đáp
-- [ ] M-01 — Khung view Hỏi đáp tĩnh
+- [x] M-01 — Khung view Hỏi đáp tĩnh
 - [ ] M-02 — Context-usage indicator
 - [ ] M-03 — Khối các bước AI đang xử lý
 - [ ] M-04 — Panel chỉ số nổi bật ẩn/hiện
@@ -197,8 +197,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] M-08 — Hỏi đáp tự do nối LLM thật
 
 ### Làn S — Cài đặt
-- [ ] S-01 — Khung view Cài đặt tĩnh
-- [ ] S-02 — BE CRUD kết nối model
+- [x] S-01 — Khung view Cài đặt tĩnh
+- [x] S-02 — BE CRUD kết nối model
 - [ ] S-03 — FE nối CRUD kết nối thật
 - [ ] S-04 — Kiểm tra kết nối
 - [ ] S-05 — Tải danh sách model
