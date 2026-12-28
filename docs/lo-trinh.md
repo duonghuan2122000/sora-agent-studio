@@ -6,6 +6,8 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 
 ## 1. Nguyên tắc chia việc
 
+> **Ghi chú cơ chế Wails (2026-12-28)**: "IPC" trong file này chỉ là cách gọi tắt cho **method binding gốc của Wails v2** (bind trực tiếp trên struct `App` ở `app/core/app.go`) — project không tự viết lớp IPC/RPC nào. Trang `wails.io/features/bindings/methods/` hiện thuộc tài liệu **Wails v3** (khái niệm "Services", còn alpha) — project **giữ nguyên Wails v2**, không nâng cấp v3 vì đổi hẳn mô hình (tách Service struct riêng, cần CLI `wails3 generate bindings` không có trong môi trường cloud này). Chi tiết xem `cong-nghe.md` mục 2.
+
 - **Chỉ thi công/test được bằng dòng lệnh trên Linux** (xem `cong-nghe.md` mục 0): mọi "Tiêu chí xong" trong file này chỉ yêu cầu build/test tự động qua được, không yêu cầu mở app bằng mắt trên GUI thật hay build thử Windows/macOS — những việc đó cần máy thật, ngoài phạm vi các phiên Claude Code chạy trong cloud.
 - **Dưới 4 giờ**: ước lượng ở cột "Giờ" đã gồm viết test và tự kiểm tra; phần dư dành cho review/sửa. Thấy sẽ vượt 4 giờ khi đang làm → dừng lại, tách thành `X-nna`, `X-nnb`… và cập nhật file này.
 - **Một hạng mục = một PR nhỏ, hoàn thiện cả thi công lẫn test** cho đúng phần việc ghi ở cột "Phạm vi"/"Tiêu chí xong" — không để lại phần dang dở cho hạng mục sau gánh.
