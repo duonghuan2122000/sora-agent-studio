@@ -193,8 +193,9 @@ const topKChunksForQuestion = 3
 // hỏi nhất (A-02–A-04). Nội dung file luôn được bọc delimiter chống prompt injection
 // (analysis.BuildReferenceBlock, A-07). Trong lúc xử lý, phát event ChatProcessingStep
 // theo từng mốc thật ("Đọc nội dung file" → ["Tìm đoạn liên quan" nếu file lớn] →
-// "Soạn câu trả lời") để FE hiển thị khối "các bước xử lý" đúng thực tế; không phát gì
-// khi fileID == 0 (chat tự do, giữ nguyên hành vi cũ).
+// "Soạn câu trả lời") để FE hiển thị khối "các bước xử lý" đúng thực tế; khi fileID == 0
+// (chat tự do, R-03) vẫn phát tối thiểu bước "Soạn câu trả lời" (doing → done) trong lúc
+// chờ LLM.
 func (a *App) SendMessage(conversationID int64, content string, fileID int64) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
@@ -239,16 +240,14 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	chatHistory = append(chatHistory, fileContextMsgs...)
 	chatHistory = append(chatHistory, convHistory...)
 
-	if fileID != 0 {
-		a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDoing)
-	}
+	// R-03: luôn phát bước "Soạn câu trả lời" dù chat tự do (fileID == 0), để FE hiện
+	// khối "đang xử lý" tối thiểu 1 bước trong lúc chờ LLM, không chỉ khi có file ngữ cảnh.
+	a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDoing)
 	result, err := llm.Chat(conn, chatHistory)
 	if err != nil {
 		return types.ChatReply{}, fmt.Errorf("gọi model thất bại: %w", err)
 	}
-	if fileID != 0 {
-		a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
-	}
+	a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
 
 	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
 	if err != nil {
