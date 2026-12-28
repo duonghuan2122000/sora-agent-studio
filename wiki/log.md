@@ -219,3 +219,15 @@ Tóm tắt:
 Cả 3 đều là phần nối dữ liệu/mock còn sót từ các vòng trước (M-07/M-08/S-03/S-04/S-05), không phải lỗi logic mới. R-03 (loading chat tự do), R-04 (streaming), R-05 (rà soát UI) của làn `R` vẫn chưa làm.
 
 Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại"), `kien-truc-ky-thuat.md` (section mới "Làn R — Phản hồi vòng 2"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-01`/`✅ R-02`/`✅ R-06`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`.
+
+## [2026-12-28] ingest | R-07, R-08 — phản hồi vòng 3 người dùng
+
+Nguồn: `.specify/specs/R-07/wiki-note.md`, `.specify/specs/R-08/wiki-note.md` (chạy song song qua `/sora-new-features`, mỗi hạng mục 1 worktree/PR riêng: #102, #103).
+
+Tóm tắt:
+- **R-07**: `ProcessingSteps` trong `HoiDapView.vue` di chuyển từ trước `v-for` tin nhắn xuống sau khối đóng `v-for` — khối "đang xử lý" nay bám theo tin nhắn vừa gửi thay vì cố định đầu khung chat. Thuần vị trí template, không đổi `useChat.ts`/BE.
+- **R-08**: thêm render markdown thật cho câu trả lời AI qua `marked`+`dompurify` (sanitize bắt buộc trước `v-html`, vì nội dung từ LLM không đáng tin tuyệt đối) — chỉ áp dụng `role === 'assistant'`, không áp dụng tin nhắn user và nhánh xem file `.md` gốc (`m.markdownFile`, D-05). Quy ước mới: `marked`+`dompurify` là cặp thư viện chuẩn cho mọi nhu cầu render markdown LLM trả về ở `app/ui`.
+
+Ghi nhận thêm (không sửa trong các PR trên, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước (mock `sendMessageMock` sai hình dạng so với cách `useChat.ts` đọc `reply.message`) — xác nhận lại bằng `git stash`, không liên quan R-07/R-08.
+
+Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại"), `kien-truc-ky-thuat.md` (bổ sung R-07/R-08 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-07`/`✅ R-08`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`.
