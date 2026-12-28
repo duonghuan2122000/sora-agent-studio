@@ -68,3 +68,14 @@ Ba hạng mục chạy song song qua `/sora-new-features`, mở đầu làn `M` 
 - **S-02** (PR #31, `feature/S-02`): migration `0002_model_connections.sql` + `internal/connections/` (CRUD, unique partial index đảm bảo 1 mặc định) + IPC bind trên `App`. Quyết định bảo mật: `api_key` lưu plaintext (TODO mã hoá tại rest sau).
 
 Tạo page mới `man-hinh-hoi-dap-cai-dat` (làn M/S) tổng hợp 2 view + BE kết nối model. Cập nhật `kien-truc-ky-thuat` (mẫu IPC bind trên `App`, quyết định plaintext api_key), `lo-trinh-va-lan` (trạng thái M-01/S-01/S-02 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ M-01`, `✅ S-01`, `✅ S-02`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | M-07, S-03, S-06 — BE lưu lịch sử, nối IPC kết nối model, BE app_settings (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **M-07** (PR #34, `feature/M-07`): `app/core/internal/history/` (bảng `conversations`/`messages`, migration `0003_history.sql` lúc thi công). IPC `ListConversations`/`GetConversation`/`SaveMessage` bind trên `App`. Quyết định: `SaveMessage` tự tạo conversation khi `conversationId == 0`, không có IPC `CreateConversation` riêng.
+- **S-03** (PR #35, `feature/S-03`): `app/ui/src/composables/useConnections.ts` (mới) + sửa `CaiDatView.vue` — bỏ mock, gọi IPC thật của S-02. Quyết định: tự bổ sung thủ công binding JS ở `wailsjs/go/main/App.d.ts`/`App.js` vì môi trường cloud không có `wails` CLI để generate.
+- **S-06** (PR #33, `feature/S-06`): `app/core/internal/settings/` (bảng `app_settings`, migration `0003_app_settings.sql`). IPC `GetSetting`/`SaveSetting` bind trên `App`, seed `system_prompt` mặc định (nội dung tự soạn).
+
+**Lưu ý vận hành phát hiện khi gộp**: M-07 và S-06 (chạy song song, không thấy nhau) đều chọn số version migration `0003` — trùng khoá chính `schema_migrations.version`. Đã đổi migration của M-07 thành `0004_history.sql` ngay trên nhánh `feature/M-07` trước khi merge (không đổi S-06, giữ `0003_app_settings.sql`).
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 hạng mục + mục "Lưu ý vận hành" về trùng version migration), `kien-truc-ky-thuat` (quy ước composable `app/ui/src/composables/`, giới hạn môi trường không có `wails` CLI), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-07`, `✅ S-03`, `✅ S-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.

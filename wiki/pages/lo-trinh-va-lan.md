@@ -51,4 +51,4 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 
 ## Trạng thái tiến độ
 
-Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)** và **làn `C` — Component Library (C-01…C-08)** đã ✅ toàn bộ (xem [[component-library]]). Làn `M`/`S` đã bắt đầu: **M-01 (khung view Hỏi đáp), S-01 (khung view Cài đặt), S-02 (BE model_connections) đã ✅** (xem [[man-hinh-hoi-dap-cai-dat]]). Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
+Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)** và **làn `C` — Component Library (C-01…C-08)** đã ✅ toàn bộ (xem [[component-library]]). Làn `M`/`S` đang tiến triển: **M-01, M-07, S-01, S-02, S-03, S-06 đã ✅** (xem [[man-hinh-hoi-dap-cai-dat]]) — còn lại M-02…M-06, M-08 (làn M) và S-04, S-05, S-07 (làn S). Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
