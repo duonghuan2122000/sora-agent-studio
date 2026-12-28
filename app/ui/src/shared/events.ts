@@ -11,3 +11,9 @@
 
 /** Hằng số ví dụ minh hoạ quy ước trên — không dùng trong code thật. */
 export const EXAMPLE_EVENT = "example:event";
+
+/** Phát khi UploadFile bắt đầu đọc nội dung một file (F-05). */
+export const FILE_PARSING_STARTED = "file:parsing-started";
+
+/** Phát khi UploadFile đọc nội dung file xong, thành công hoặc lỗi (F-05). */
+export const FILE_PARSING_DONE = "file:parsing-done";

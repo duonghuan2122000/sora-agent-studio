@@ -64,3 +64,13 @@ type ConversationDetail struct {
 	Conversation Conversation `json:"conversation"`
 	Messages     []Message    `json:"messages"`
 }
+
+// FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05).
+// FileType là "excel", "docx" hoặc "pdf" — chọn theo đuôi file lúc nạp.
+type FileRecord struct {
+	ID        int64  `json:"id"`
+	Path      string `json:"path"`
+	Name      string `json:"name"`
+	FileType  string `json:"fileType"`
+	CreatedAt string `json:"createdAt"`
+}

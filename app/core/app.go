@@ -7,10 +7,15 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/database"
+	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
+	"sora-agent-studio/core/internal/parser"
 	"sora-agent-studio/core/internal/settings"
+	"sora-agent-studio/core/pkg/events"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -21,6 +26,7 @@ type App struct {
 	connections *connections.Repository
 	history     *history.Repository
 	settings    *settings.Repository
+	files       *files.Repository
 }
 
 // NewApp creates a new App application struct
@@ -54,6 +60,7 @@ func (a *App) startup(ctx context.Context) {
 	a.connections = connections.New(db)
 	a.history = history.New(db)
 	a.settings = settings.New(db)
+	a.files = files.New(db)
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -125,6 +132,45 @@ func (a *App) GetSetting(key string) (string, error) {
 // SaveSetting tạo mới hoặc ghi đè giá trị của một cài đặt theo key.
 func (a *App) SaveSetting(key, value string) error {
 	return a.settings.Save(key, value)
+}
+
+// UploadFile nhận đường dẫn file, lưu metadata vào bảng files, chọn parser theo đuôi
+// file và emit event tiến trình (file:parsing-started, file:parsing-done) (F-05).
+func (a *App) UploadFile(path string) (types.FileRecord, error) {
+	fileType, err := files.SelectParserType(path)
+	if err != nil {
+		return types.FileRecord{}, err
+	}
+
+	rec, err := a.files.Create(path, filepath.Base(path), fileType)
+	if err != nil {
+		return types.FileRecord{}, err
+	}
+
+	runtime.EventsEmit(a.ctx, events.FileParsingStarted, rec)
+
+	var parseErr error
+	switch fileType {
+	case "excel":
+		_, parseErr = parser.ParseExcel(path)
+	case "docx":
+		_, parseErr = parser.ParseDocx(path)
+	case "pdf":
+		_, parseErr = parser.ParsePDF(path)
+	}
+
+	if parseErr != nil {
+		runtime.EventsEmit(a.ctx, events.FileParsingDone, map[string]any{
+			"file":  rec,
+			"error": parseErr.Error(),
+		})
+		return types.FileRecord{}, fmt.Errorf("đọc nội dung file %q: %w", path, parseErr)
+	}
+
+	runtime.EventsEmit(a.ctx, events.FileParsingDone, map[string]any{
+		"file": rec,
+	})
+	return rec, nil
 }
 
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng

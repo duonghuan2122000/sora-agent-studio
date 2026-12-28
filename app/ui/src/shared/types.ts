@@ -63,3 +63,12 @@ export interface ConversationDetail {
   conversation: Conversation;
   messages: Message[];
 }
+
+/** FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05). */
+export interface FileRecord {
+  id: number;
+  path: string;
+  name: string;
+  fileType: string;
+  createdAt: string;
+}
