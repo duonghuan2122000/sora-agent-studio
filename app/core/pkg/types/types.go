@@ -13,3 +13,16 @@ type ExampleContract struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
 }
+
+// ModelConnection mô tả một kết nối tới model provider (bảng model_connections).
+// Lưu ý bảo mật: ApiKey hiện lưu plaintext trong SQLite local (xem migration
+// 0002_model_connections.sql) — TODO mã hoá tại rest ở hạng mục sau.
+type ModelConnection struct {
+	ID             int64  `json:"id"`
+	Name           string `json:"name"`
+	BaseURL        string `json:"baseUrl"`
+	APIKey         string `json:"apiKey"`
+	DefaultModelID string `json:"defaultModelId"`
+	AuthHeader     string `json:"authHeader"`
+	IsDefault      bool   `json:"isDefault"`
+}

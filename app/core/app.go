@@ -7,13 +7,16 @@ import (
 	"os"
 	"path/filepath"
 
+	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/database"
+	"sora-agent-studio/core/pkg/types"
 )
 
 // App struct
 type App struct {
-	ctx context.Context
-	db  *sql.DB
+	ctx         context.Context
+	db          *sql.DB
+	connections *connections.Repository
 }
 
 // NewApp creates a new App application struct
@@ -44,6 +47,27 @@ func (a *App) startup(ctx context.Context) {
 	}
 
 	a.db = db
+	a.connections = connections.New(db)
+}
+
+// ListConnections trả về toàn bộ kết nối model đã lưu.
+func (a *App) ListConnections() ([]types.ModelConnection, error) {
+	return a.connections.List()
+}
+
+// SaveConnection tạo mới (conn.ID == 0) hoặc cập nhật kết nối model, trả về bản ghi đã lưu.
+func (a *App) SaveConnection(conn types.ModelConnection) (types.ModelConnection, error) {
+	return a.connections.Save(conn)
+}
+
+// DeleteConnection xoá một kết nối model theo id.
+func (a *App) DeleteConnection(id int64) error {
+	return a.connections.Delete(id)
+}
+
+// SetDefaultConnection đặt kết nối id làm mặc định duy nhất.
+func (a *App) SetDefaultConnection(id int64) error {
+	return a.connections.SetDefault(id)
 }
 
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng

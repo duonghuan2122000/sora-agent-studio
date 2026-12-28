@@ -11,3 +11,17 @@ export interface ExampleContract {
   id: string;
   name: string;
 }
+
+/**
+ * ModelConnection mô tả một kết nối tới model provider (bảng model_connections).
+ * Lưu ý bảo mật: apiKey hiện lưu plaintext trong SQLite local — TODO mã hoá tại rest.
+ */
+export interface ModelConnection {
+  id: number;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  defaultModelId: string;
+  authHeader: string;
+  isDefault: boolean;
+}
