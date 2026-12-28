@@ -6,6 +6,9 @@ import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import SoraChatBubble from '../components/sora-chat-bubble/sora-chat-bubble.vue'
 import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
+import ContextUsageBadge from '../components/ContextUsageBadge.vue'
+
+const contextUsage = { used: 24500, total: 100000 }
 
 const sessionFiles = [{ name: 'bao-cao-q4.xlsx', ext: 'XLS', sizeLabel: '' }]
 
@@ -77,6 +80,7 @@ const messages = [
     <section class="sora-hoi-dap__main">
       <header class="sora-hoi-dap__header">
         <div class="sora-hoi-dap__title">Tóm tắt báo cáo Q4</div>
+        <context-usage-badge class="sora-hoi-dap__context-usage" :used="contextUsage.used" :total="contextUsage.total" />
         <sora-select
           class="sora-hoi-dap__model-select"
           aria-label="Chọn model AI"
@@ -227,6 +231,11 @@ const messages = [
 .sora-hoi-dap__title {
   font-size: v.$font-size-md;
   font-weight: 600;
+}
+
+.sora-hoi-dap__context-usage {
+  margin-left: auto;
+  margin-right: v.$space-7;
 }
 
 .sora-hoi-dap__chat {
