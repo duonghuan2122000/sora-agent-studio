@@ -4,9 +4,11 @@ import (
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/pkg/types"
 )
@@ -21,7 +23,15 @@ func newTestRepo(t *testing.T) *Repository {
 	if err := database.Migrate(db); err != nil {
 		t.Fatalf("migrate db test: %v", err)
 	}
-	return New(db)
+	key, err := crypto.LoadOrCreateMasterKey(filepath.Join(t.TempDir(), "master.key"))
+	if err != nil {
+		t.Fatalf("tạo master key test: %v", err)
+	}
+	c, err := crypto.NewCipher(key)
+	if err != nil {
+		t.Fatalf("tạo cipher test: %v", err)
+	}
+	return New(db, c)
 }
 
 func TestSaveCreateAndList(t *testing.T) {
@@ -152,6 +162,79 @@ func TestDelete(t *testing.T) {
 
 	if err := repo.Delete(saved.ID); err != ErrNotFound {
 		t.Fatalf("expected ErrNotFound khi xoá lại, got %v", err)
+	}
+}
+
+func TestAPIKeyEncryptedAtRest(t *testing.T) {
+	repo := newTestRepo(t)
+
+	saved, err := repo.Save(types.ModelConnection{Name: "A", BaseURL: "https://a", APIKey: "sk-plaintext-secret"})
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+
+	var raw string
+	if err := repo.db.QueryRow(`SELECT api_key FROM model_connections WHERE id = ?`, saved.ID).Scan(&raw); err != nil {
+		t.Fatalf("đọc cột api_key trực tiếp: %v", err)
+	}
+	if raw == "sk-plaintext-secret" {
+		t.Fatalf("api_key vẫn lưu plaintext trong DB")
+	}
+	if !crypto.IsEncrypted(raw) {
+		t.Fatalf("expected api_key trong DB ở dạng đã mã hoá, got %q", raw)
+	}
+
+	list, err := repo.List()
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(list) != 1 || list[0].APIKey != "sk-plaintext-secret" {
+		t.Fatalf("expected List() trả về api_key đã giải mã, got %+v", list)
+	}
+}
+
+func TestEncryptLegacyPlaintextKeysOnStartup(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("mở db test: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	if err := database.Migrate(db); err != nil {
+		t.Fatalf("migrate db test: %v", err)
+	}
+	// Chèn thẳng một api_key plaintext như dữ liệu cũ từ S-02 (trước khi có S-08).
+	if _, err := db.Exec(`INSERT INTO model_connections (name, base_url, api_key) VALUES ('Legacy', 'https://x', 'sk-legacy-plaintext')`); err != nil {
+		t.Fatalf("seed legacy row: %v", err)
+	}
+
+	key, err := crypto.LoadOrCreateMasterKey(filepath.Join(t.TempDir(), "master.key"))
+	if err != nil {
+		t.Fatalf("tạo master key: %v", err)
+	}
+	c, err := crypto.NewCipher(key)
+	if err != nil {
+		t.Fatalf("tạo cipher: %v", err)
+	}
+
+	repo := New(db, c) // New() phải tự mã hoá lại api_key plaintext đang có.
+
+	var raw string
+	if err := db.QueryRow(`SELECT api_key FROM model_connections WHERE name = 'Legacy'`).Scan(&raw); err != nil {
+		t.Fatalf("đọc lại api_key: %v", err)
+	}
+	if raw == "sk-legacy-plaintext" {
+		t.Fatalf("api_key cũ chưa được mã hoá lại sau migration")
+	}
+	if !crypto.IsEncrypted(raw) {
+		t.Fatalf("expected api_key đã migration sang dạng mã hoá, got %q", raw)
+	}
+
+	list, err := repo.List()
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(list) != 1 || list[0].APIKey != "sk-legacy-plaintext" {
+		t.Fatalf("expected List() giải mã đúng giá trị gốc sau migration, got %+v", list)
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/converter"
+	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
@@ -57,8 +58,24 @@ func (a *App) startup(ctx context.Context) {
 		return
 	}
 
+	keyPath, err := appMasterKeyPath()
+	if err != nil {
+		println("Error (master key path):", err.Error())
+		return
+	}
+	masterKey, err := crypto.LoadOrCreateMasterKey(keyPath)
+	if err != nil {
+		println("Error (master key):", err.Error())
+		return
+	}
+	cipher, err := crypto.NewCipher(masterKey)
+	if err != nil {
+		println("Error (cipher):", err.Error())
+		return
+	}
+
 	a.db = db
-	a.connections = connections.New(db)
+	a.connections = connections.New(db, cipher)
 	a.history = history.New(db)
 	a.settings = settings.New(db)
 	a.files = files.New(db)
@@ -227,6 +244,23 @@ func appDBPath() (string, error) {
 	}
 
 	return filepath.Join(appDir, "app.db"), nil
+}
+
+// appMasterKeyPath trả về đường dẫn file master key dùng mã hoá api_key tại rest
+// (S-08), tách biệt khỏi file SQLite, cùng thư mục config của người dùng (ví dụ
+// ~/.config/sora-agent-studio/master.key trên Linux).
+func appMasterKeyPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("xác định thư mục config: %w", err)
+	}
+
+	appDir := filepath.Join(dir, "sora-agent-studio")
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		return "", fmt.Errorf("tạo thư mục %q: %w", appDir, err)
+	}
+
+	return filepath.Join(appDir, "master.key"), nil
 }
 
 // Greet returns a greeting for the given name
