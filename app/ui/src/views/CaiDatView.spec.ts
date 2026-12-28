@@ -12,6 +12,7 @@ const sample: ModelConnection[] = [
     defaultModelId: 'claude-sonnet-5',
     authHeader: 'bearer',
     isDefault: true,
+    availableModels: [{ id: 'claude-sonnet-5', displayName: 'claude-sonnet-5' }],
   },
 ]
 
@@ -23,6 +24,7 @@ vi.mock('../../wailsjs/go/main/App', () => ({
   DeleteConnection: vi.fn(async () => {}),
   SetDefaultConnection: vi.fn(async () => {}),
   TestConnection: vi.fn(async () => ({ ok: true, message: 'Kết nối thành công' })),
+  ListRemoteModels: vi.fn(async () => []),
   GetSetting: vi.fn(async (key: string) => settingsStore[key] ?? ''),
   SaveSetting: vi.fn(async (key: string, value: string) => {
     settingsStore[key] = value
@@ -78,6 +80,20 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
 
     expect(TestConnection).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: 'https://api.openai.com/v1' }))
     expect(wrapper.find('.sora-cai-dat__test-result').text()).toBe('Kết nối thành công')
+  })
+
+  it('R-06: sửa kết nối đã lưu hiển thị lại bảng model đã tải mà không cần gọi ListRemoteModels', async () => {
+    const { ListRemoteModels } = await import('../../wailsjs/go/main/App')
+    const wrapper = mount(CaiDatView)
+    await flushPromises()
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Sửa')?.trigger('click')
+    await flushPromises()
+
+    expect(ListRemoteModels).not.toHaveBeenCalled()
+    const rows = wrapper.findAll('.sora-model-table tbody tr')
+    expect(rows).toHaveLength(1)
+    expect(wrapper.find('.sora-model-table__id').text()).toBe('claude-sonnet-5')
   })
 })
 

@@ -16,7 +16,8 @@ import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
-import { ExportMarkdownFile } from '../../wailsjs/go/main/App'
+import { ExportMarkdownFile, ListConversations } from '../../wailsjs/go/main/App'
+import type { Conversation } from '../shared/types'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -50,6 +51,7 @@ function toggleInsightPanel() {
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
 // D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
 const {
+  conversationId,
   messages,
   sending,
   error: chatError,
@@ -58,8 +60,25 @@ const {
   processingSteps,
   send,
   retry: retryChat,
+  loadConversation,
+  reset: resetChat,
 } = useChat(sessionFiles)
 const draft = ref('')
+
+// R-01: danh sách hội thoại thật trong sidebar, thay mảng historyItems mock.
+const historyItems = ref<Conversation[]>([])
+async function loadHistory() {
+  historyItems.value = await ListConversations()
+}
+onMounted(loadHistory)
+
+async function openConversation(id: number) {
+  await loadConversation(id)
+}
+
+function startNewSession() {
+  resetChat()
+}
 
 // A-05: file đã nạp xong trong phiên, chọn làm ngữ cảnh cho câu hỏi tiếp theo ("" = chat tự do).
 const selectedFileId = ref('')
@@ -82,7 +101,9 @@ function downloadMarkdown(file: { id: number; name: string }) {
 async function submit() {
   const text = draft.value
   draft.value = ''
+  const wasNew = conversationId.value === 0
   await send(text, selectedFileId.value ? Number(selectedFileId.value) : 0)
+  if (wasNew && conversationId.value !== 0) await loadHistory()
 }
 
 function bubbleRole(role: string): 'user' | 'assistant' {
@@ -100,13 +121,6 @@ function onFileInputChange(event: Event) {
   uploadFiles(Array.from(input.files ?? []))
   input.value = ''
 }
-
-const historyItems = [
-  { id: 1, title: 'Tóm tắt báo cáo Q4', active: true },
-  { id: 2, title: 'So sánh 2 bảng Excel chi phí', active: false },
-  { id: 3, title: 'Hỏi về quy trình nghỉ phép', active: false },
-  { id: 4, title: 'Convert hợp đồng sang .md', active: false },
-]
 
 // R-02: danh sách kết nối thật từ Cài đặt (S-03/S-05), thay 3 model mock cũ.
 const { connections, refresh: refreshConnections, setDefault: setDefaultConnection } = useConnections()
@@ -129,7 +143,7 @@ function onModelSelect(id: string) {
 <template>
   <div class="sora-view sora-view--hoi-dap">
     <aside class="sora-hoi-dap__sidebar">
-      <sora-button class="sora-hoi-dap__new-session">
+      <sora-button class="sora-hoi-dap__new-session" @click="startNewSession">
         <template #icon>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M12 5v14M5 12h14" />
@@ -157,7 +171,8 @@ function onModelSelect(id: string) {
           :key="item.id"
           type="button"
           class="sora-hoi-dap__history-item"
-          :class="{ 'sora-hoi-dap__history-item--active': item.active }"
+          :class="{ 'sora-hoi-dap__history-item--active': item.id === conversationId }"
+          @click="openConversation(item.id)"
         >
           {{ item.title }}
         </button>

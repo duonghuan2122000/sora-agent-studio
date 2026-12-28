@@ -1,6 +1,6 @@
 import { onUnmounted, ref, type Ref } from 'vue'
 import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { SendMessage, GetOrConvert } from '../../wailsjs/go/main/App'
+import { SendMessage, GetOrConvert, GetConversation } from '../../wailsjs/go/main/App'
 import { CHAT_PROCESSING_STEP } from '../shared/events'
 import type { ContextUsage, Message, ProcessingStep, ProcessingStepEvent } from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
@@ -143,5 +143,39 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     }
   }
 
-  return { conversationId, messages, sending, error, errorKind, contextUsage, processingSteps, send, retry }
+  /** R-01: tải đúng lịch sử tin nhắn của một hội thoại đã lưu vào khung chat. */
+  async function loadConversation(id: number) {
+    const detail = await GetConversation(id)
+    conversationId.value = detail.conversation.id
+    messages.value = detail.messages
+    error.value = null
+    errorKind.value = null
+    lastFailed.value = null
+    processingSteps.value = []
+  }
+
+  /** R-01: "Phiên hỏi đáp mới" — về khung chat trống, không xoá hội thoại cũ. */
+  function reset() {
+    conversationId.value = 0
+    messages.value = []
+    error.value = null
+    errorKind.value = null
+    lastFailed.value = null
+    processingSteps.value = []
+    contextUsage.value = { used: 0, total: 0 }
+  }
+
+  return {
+    conversationId,
+    messages,
+    sending,
+    error,
+    errorKind,
+    contextUsage,
+    processingSteps,
+    send,
+    retry,
+    loadConversation,
+    reset,
+  }
 }

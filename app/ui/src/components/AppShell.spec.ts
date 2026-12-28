@@ -8,7 +8,10 @@ import CaiDatView from '../views/CaiDatView.vue'
 // HoiDapView dùng useSessionFiles (F-06), đăng ký EventsOn ngay trong setup (đồng bộ) — mock để
 // không chạm window.runtime/window.go thật khi chạy test ngoài ứng dụng Wails.
 vi.mock('../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn(() => () => {}) }))
-vi.mock('../../wailsjs/go/main/App', () => ({ UploadFile: vi.fn(async () => ({})) }))
+vi.mock('../../wailsjs/go/main/App', () => ({
+  UploadFile: vi.fn(async () => ({})),
+  ListConversations: vi.fn(async () => []),
+}))
 
 function createTestRouter() {
   return createRouter({

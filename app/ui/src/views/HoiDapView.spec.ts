@@ -23,11 +23,22 @@ vi.mock('../../wailsjs/runtime/runtime', () => ({
   }),
 }))
 
+const listConversationsMock = vi.fn(async () => [
+  { id: 1, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
+  { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
+])
+const getConversationMock = vi.fn(async (id: number) => ({
+  conversation: { id, title: '', createdAt: '', updatedAt: '' },
+  messages: [] as Message[],
+}))
+
 vi.mock('../../wailsjs/go/main/App', () => ({
   UploadFile: uploadFileMock,
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
   ListConnections: () => listConnectionsMock(),
   SetDefaultConnection: (id: number) => setDefaultConnectionMock(id),
+  ListConversations: () => listConversationsMock(),
+  GetConversation: (id: number) => getConversationMock(id),
 }))
 
 function emit(event: string, payload: unknown) {
@@ -47,18 +58,65 @@ describe('HoiDapView', () => {
     for (const k of Object.keys(listeners)) delete listeners[k]
   })
 
-  it('renders sidebar (new session, files, history, user), header and chat + input bar — không còn file mock (F-06)', () => {
+  it('renders sidebar (new session, files, history, user), header and chat + input bar — không còn file mock (F-06)', async () => {
     const wrapper = mount(HoiDapView)
+    await flushPromises()
 
     expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(true)
     expect(wrapper.find('.sora-hoi-dap__files').text()).not.toContain('bao-cao-q4.xlsx')
-    expect(wrapper.findAll('.sora-hoi-dap__history-item')).toHaveLength(4)
+    expect(listConversationsMock).toHaveBeenCalled()
+    expect(wrapper.findAll('.sora-hoi-dap__history-item')).toHaveLength(2)
     expect(wrapper.find('.sora-hoi-dap__user-name').text()).toBe('Dương Huấn')
 
     expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Tóm tắt báo cáo Q4')
     expect(wrapper.find('.sora-hoi-dap__model-select select').exists()).toBe(true)
 
     expect(wrapper.find('.sora-hoi-dap__input-bar textarea').exists()).toBe(true)
+  })
+
+  it('bấm 1 mục lịch sử → gọi GetConversation(id) và tải đúng tin nhắn vào khung chat (R-01)', async () => {
+    const msg: Message = { id: 5, conversationId: 2, role: 'assistant', content: 'Nội dung cũ', createdAt: 'x' }
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
+      messages: [msg],
+    })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+
+    await wrapper.findAll('.sora-hoi-dap__history-item')[1].trigger('click')
+    await flushPromises()
+
+    expect(getConversationMock).toHaveBeenCalledWith(2)
+    expect(wrapper.find('.sora-chat-bubble').text()).toContain('Nội dung cũ')
+    expect(wrapper.findAll('.sora-hoi-dap__history-item')[1].classes()).toContain(
+      'sora-hoi-dap__history-item--active',
+    )
+  })
+
+  it('bấm "Phiên hỏi đáp mới" → khung chat về trống, không xoá hội thoại cũ (R-01)', async () => {
+    const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 100, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'Xin chào')
+    expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(2)
+
+    await wrapper.find('.sora-hoi-dap__new-session').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(0)
+    expect(listConversationsMock).toHaveBeenCalledTimes(2) // mount + refresh sau khi có conversationId thật, reset không gọi lại
+  })
+
+  it('gửi câu hỏi đầu tiên của phiên mới → mục mới xuất hiện trong danh sách sau khi có conversationId thật (R-01)', async () => {
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 100, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    listConversationsMock.mockClear()
+
+    await askQuestion(wrapper, 'Câu hỏi mới')
+
+    expect(listConversationsMock).toHaveBeenCalledTimes(1)
   })
 
   it('gửi câu hỏi qua IPC SendMessage thật và hiển thị câu trả lời (M-08)', async () => {

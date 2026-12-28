@@ -206,11 +206,12 @@ export namespace types {
 	    defaultModelId: string;
 	    authHeader: string;
 	    isDefault: boolean;
-	
+	    availableModels: RemoteModel[];
+
 	    static createFrom(source: any = {}) {
 	        return new ModelConnection(source);
 	    }
-	
+
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -220,6 +221,7 @@ export namespace types {
 	        this.defaultModelId = source["defaultModelId"];
 	        this.authHeader = source["authHeader"];
 	        this.isDefault = source["isDefault"];
+	        this.availableModels = source["availableModels"];
 	    }
 	}
 	export class RemoteModel {
