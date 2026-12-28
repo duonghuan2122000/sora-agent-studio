@@ -264,6 +264,37 @@ func convertFileToMarkdown(path, fileType string) (string, error) {
 	}
 }
 
+// ExportMarkdownFile (D-05) mở hộp thoại lưu file của hệ điều hành và ghi nội dung
+// markdown (lấy lại qua GetOrConvert, có cache D-04) của fileID ra đường dẫn người
+// dùng chọn. Người dùng huỷ hộp thoại → trả về nil, không coi là lỗi.
+func (a *App) ExportMarkdownFile(fileID int64, defaultName string) error {
+	content, err := a.GetOrConvert(fileID)
+	if err != nil {
+		return err
+	}
+
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		DefaultFilename: defaultName,
+	})
+	if err != nil {
+		return fmt.Errorf("mở hộp thoại lưu file: %w", err)
+	}
+	if path == "" {
+		return nil
+	}
+
+	return writeMarkdownToPath(path, content)
+}
+
+// writeMarkdownToPath ghi content ra path, tách riêng khỏi ExportMarkdownFile để
+// unit test được mà không cần runtime.SaveFileDialog (cần GUI thật).
+func writeMarkdownToPath(path, content string) error {
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		return fmt.Errorf("ghi file %q: %w", path, err)
+	}
+	return nil
+}
+
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng
 // (ví dụ ~/.config/sora-agent-studio/app.db trên Linux).
 func appDBPath() (string, error) {

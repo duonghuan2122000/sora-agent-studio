@@ -61,3 +61,8 @@ export function TestConnection(arg1) {
 export function UploadFile(arg1) {
   return window['go']['main']['App']['UploadFile'](arg1);
 }
+
+// ExportMarkdownFile — thêm tay ở D-05 (xem App.d.ts)
+export function ExportMarkdownFile(arg1, arg2) {
+  return window['go']['main']['App']['ExportMarkdownFile'](arg1, arg2);
+}

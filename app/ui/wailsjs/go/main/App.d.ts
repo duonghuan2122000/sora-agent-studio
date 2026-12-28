@@ -31,3 +31,7 @@ export function SetDefaultConnection(arg1:number):Promise<void>;
 export function TestConnection(arg1:types.ModelConnection):Promise<types.ConnectionTestResult>;
 
 export function UploadFile(arg1:string):Promise<types.FileRecord>;
+
+// ExportMarkdownFile — thêm tay ở D-05 vì wails generate của X-03 chưa biết method này;
+// khớp đúng chữ ký app/core/app.go:ExportMarkdownFile(fileID int64, defaultName string) error, xoá khi generate lại thật.
+export function ExportMarkdownFile(arg1:number,arg2:string):Promise<void>;
