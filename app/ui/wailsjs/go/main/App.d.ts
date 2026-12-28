@@ -25,3 +25,9 @@ export function TestConnection(arg1:ModelConnection):Promise<ConnectionTestResul
 // UploadFile — thêm tay ở F-06 vì `wails generate` không chạy được trong môi trường cloud;
 // khớp đúng chữ ký app/core/app.go:UploadFile(path string) (types.FileRecord, error), xoá dòng này khi chạy lại wails generate thật.
 export function UploadFile(arg1:string):Promise<FileRecord>;
+
+// GetOrConvert, ExportMarkdownFile — thêm tay ở D-05 vì `wails generate` không chạy được
+// trong môi trường cloud; khớp đúng chữ ký app/core/app.go, xoá khi chạy lại wails generate thật.
+export function GetOrConvert(arg1:number):Promise<string>;
+
+export function ExportMarkdownFile(arg1:number,arg2:string):Promise<void>;
