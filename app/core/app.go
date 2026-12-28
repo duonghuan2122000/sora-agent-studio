@@ -147,13 +147,37 @@ func (a *App) SaveMessage(conversationID int64, role, content string) (types.Mes
 // khi làn S lưu được kích thước context window theo kết nối/model).
 const defaultContextWindow = 8192
 
+// defaultHistoryTokenBudget là ngưỡng token (ước lượng qua llm.EstimateTokens) tối đa
+// cho phần lịch sử hội thoại (không tính message system) gửi lên LLM trong SendMessage
+// (M-10). Vượt ngưỡng này, các message cũ nhất bị cắt trước, luôn giữ system và câu hỏi
+// mới nhất. Hằng số đơn giản — nâng cấp thành cấu hình qua app_settings nếu cần sau này.
+const defaultHistoryTokenBudget int64 = 4096
+
+// trimHistoryToTokenBudget cắt bớt các message cũ nhất trong history (không gồm message
+// system, đã được chèn riêng trước đó) sao cho tổng ước lượng token không vượt budget,
+// luôn giữ nguyên thứ tự và giữ lại message cuối cùng (câu hỏi mới nhất) dù có vượt budget.
+func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.ChatMessage {
+	var total int64
+	for _, m := range history {
+		total += llm.EstimateTokens(m.Content)
+	}
+	start := 0
+	for total > budget && start < len(history)-1 {
+		total -= llm.EstimateTokens(history[start].Content)
+		start++
+	}
+	return history[start:]
+}
+
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
 // toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
 // đã lưu kèm ContextUsage (số token used/total cộng dồn toàn bộ lịch sử, X-01) (M-08).
 // Nếu system_prompt (S-06) khác rỗng, chèn làm message role "system" đầu tiên trong
-// chatHistory gửi lên LLM (M-09). Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả
-// về error — câu hỏi của người dùng vẫn được giữ lại trong lịch sử.
+// chatHistory gửi lên LLM (M-09). Phần lịch sử hội thoại (không tính system) bị cắt bớt
+// các message cũ nhất nếu tổng ước lượng token vượt defaultHistoryTokenBudget, luôn giữ
+// message system và câu hỏi mới nhất (M-10). Nếu chưa có kết nối mặc định hoặc gọi model
+// lỗi, trả về error — câu hỏi của người dùng vẫn được giữ lại trong lịch sử.
 func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
@@ -173,13 +197,21 @@ func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply
 	if err != nil {
 		return types.ChatReply{}, err
 	}
-	chatHistory := make([]llm.ChatMessage, 0, len(detail.Messages)+1)
+	var systemMsg *llm.ChatMessage
 	if systemPrompt != "" {
-		chatHistory = append(chatHistory, llm.ChatMessage{Role: "system", Content: systemPrompt})
+		systemMsg = &llm.ChatMessage{Role: "system", Content: systemPrompt}
 	}
+	convHistory := make([]llm.ChatMessage, 0, len(detail.Messages))
 	for _, m := range detail.Messages {
-		chatHistory = append(chatHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
+		convHistory = append(convHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
 	}
+	convHistory = trimHistoryToTokenBudget(convHistory, defaultHistoryTokenBudget)
+
+	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+1)
+	if systemMsg != nil {
+		chatHistory = append(chatHistory, *systemMsg)
+	}
+	chatHistory = append(chatHistory, convHistory...)
 
 	result, err := llm.Chat(conn, chatHistory)
 	if err != nil {
