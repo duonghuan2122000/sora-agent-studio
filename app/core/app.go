@@ -194,7 +194,12 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 		return types.FileRecord{}, err
 	}
 
-	rec, err := a.files.Create(path, filepath.Base(path), fileType)
+	storageDir, err := appStorageDir()
+	if err != nil {
+		return types.FileRecord{}, err
+	}
+
+	rec, err := a.files.Create(path, filepath.Base(path), fileType, storageDir)
 	if err != nil {
 		return types.FileRecord{}, err
 	}
@@ -204,11 +209,11 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 	var parseErr error
 	switch fileType {
 	case "excel":
-		_, parseErr = parser.ParseExcel(path)
+		_, parseErr = parser.ParseExcel(rec.Path)
 	case "docx":
-		_, parseErr = parser.ParseDocx(path)
+		_, parseErr = parser.ParseDocx(rec.Path)
 	case "pdf":
-		_, parseErr = parser.ParsePDF(path)
+		_, parseErr = parser.ParsePDF(rec.Path)
 	}
 
 	if parseErr != nil {
@@ -326,6 +331,24 @@ func appMasterKeyPath() (string, error) {
 	}
 
 	return filepath.Join(appDir, "master.key"), nil
+}
+
+// appStorageDir trả về thư mục user data dùng để lưu bản sao file đã upload
+// (cùng cấp với thư mục chứa app.db), ví dụ ~/.config/sora-agent-studio trên
+// Linux — files.Repository.Create tạo thêm thư mục con files/YYYY/MM/ bên
+// trong (F-07).
+func appStorageDir() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("xác định thư mục config: %w", err)
+	}
+
+	appDir := filepath.Join(dir, "sora-agent-studio")
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		return "", fmt.Errorf("tạo thư mục %q: %w", appDir, err)
+	}
+
+	return appDir, nil
 }
 
 // Greet returns a greeting for the given name
