@@ -9,6 +9,7 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
+	"sora-agent-studio/core/internal/analysis"
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/converter"
 	"sora-agent-studio/core/internal/crypto"
@@ -297,6 +298,36 @@ func convertFileToMarkdown(path, fileType string) (string, error) {
 	default:
 		return "", fmt.Errorf("định dạng file không được hỗ trợ: %q", fileType)
 	}
+}
+
+// AnalyzeHighlights gọi LLM tóm tắt 3-5 chỉ số nổi bật từ nội dung .md đã convert
+// (GetOrConvert - D-04) của file fileID, trả về cho panel "Chỉ số nổi bật" (M-04, A-06).
+// Mỗi lần gọi đều hỏi lại model (không cache) để phục vụ nút "Phân tích lại".
+func (a *App) AnalyzeHighlights(fileID int64) (types.HighlightResult, error) {
+	rec, err := a.files.GetByID(fileID)
+	if err != nil {
+		return types.HighlightResult{}, err
+	}
+	content, err := a.GetOrConvert(fileID)
+	if err != nil {
+		return types.HighlightResult{}, err
+	}
+	conn, err := a.connections.GetDefault()
+	if err != nil {
+		return types.HighlightResult{}, err
+	}
+
+	prompt := analysis.BuildHighlightPrompt(rec.Name, content)
+	chatResult, err := llm.Chat(conn, []llm.ChatMessage{{Role: "user", Content: prompt}})
+	if err != nil {
+		return types.HighlightResult{}, fmt.Errorf("gọi model phân tích chỉ số nổi bật thất bại: %w", err)
+	}
+
+	result, err := analysis.ParseHighlightResult(chatResult.Content)
+	if err != nil {
+		return types.HighlightResult{}, fmt.Errorf("không đọc được kết quả phân tích: %w", err)
+	}
+	return result, nil
 }
 
 // ExportMarkdownFile (D-05) mở hộp thoại lưu file của hệ điều hành và ghi nội dung
