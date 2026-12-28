@@ -200,4 +200,35 @@ describe('useChat', () => {
 
     expect(sendMessageMock).not.toHaveBeenCalled()
   })
+
+  it('nối dần nội dung từ chat:stream-chunk rồi chốt bằng kết quả SendMessage (R-04)', async () => {
+    const { useChat } = await import('./useChat')
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'chào bạn', createdAt: 'x' }
+    sendMessageMock.mockImplementationOnce(async () => {
+      emit('chat:stream-chunk', { conversationId: 7, delta: 'chào' })
+      emit('chat:stream-chunk', { conversationId: 7, delta: ' bạn' })
+      return { message, contextUsage: { used: 42, total: 8192 } }
+    })
+
+    const chat = useChat()
+    const promise = chat.send('xin chào')
+    await Promise.resolve()
+    expect(chat.messages.value[1].content).toBe('chào bạn')
+    await promise
+
+    expect(chat.messages.value).toHaveLength(2)
+    expect(chat.messages.value[1]).toEqual(message)
+  })
+
+  it('bỏ qua chunk không đang chờ sau khi SendMessage đã resolve (R-04)', async () => {
+    const { useChat } = await import('./useChat')
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'ok', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 1, total: 8192 } })
+
+    const chat = useChat()
+    await chat.send('xin chào')
+    emit('chat:stream-chunk', { conversationId: 7, delta: 'rác' })
+
+    expect(chat.messages.value[1]).toEqual(message)
+  })
 })

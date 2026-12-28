@@ -21,6 +21,16 @@ import (
 	"sora-agent-studio/core/pkg/types"
 )
 
+// sseChat dựng response Server-Sent Events chuẩn OpenAI-compatible (stream: true) với
+// toàn bộ content trong 1 chunk duy nhất, dùng cho mock server trong test SendMessage
+// (R-04: SendMessage nay gọi llm.ChatStream thay vì llm.Chat).
+func sseChat(content string) string {
+	chunk, _ := json.Marshal(map[string]any{
+		"choices": []map[string]any{{"delta": map[string]any{"content": content}}},
+	})
+	return "data: " + string(chunk) + "\n\ndata: [DONE]\n\n"
+}
+
 func newTestApp(t *testing.T) *App {
 	t.Helper()
 	db, err := sql.Open("sqlite", ":memory:")
@@ -53,7 +63,7 @@ func newTestApp(t *testing.T) *App {
 
 func TestSendMessageSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+		_, _ = w.Write([]byte(sseChat("chào bạn")))
 	}))
 	defer srv.Close()
 
@@ -105,7 +115,7 @@ func seedTestFile(t *testing.T, a *App, name, mdContent string) int64 {
 
 func TestSendMessageWithoutFileKeepsPlainChat(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+		_, _ = w.Write([]byte(sseChat("chào bạn")))
 	}))
 	defer srv.Close()
 
@@ -130,7 +140,7 @@ func TestSendMessageWithSmallFileUsesDirectContext(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		lastChatBody = string(body)
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"trả lời theo file"}}]}`))
+		_, _ = w.Write([]byte(sseChat("trả lời theo file")))
 	}))
 	defer srv.Close()
 
@@ -179,7 +189,7 @@ func TestSendMessageWithLargeFileUsesTopKChunksAndReusesEmbeddings(t *testing.T)
 		case "/chat/completions":
 			body, _ := io.ReadAll(r.Body)
 			lastChatBody = string(body)
-			_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"trả lời theo đoạn liên quan"}}]}`))
+			_, _ = w.Write([]byte(sseChat("trả lời theo đoạn liên quan")))
 		}
 	}))
 	defer srv.Close()
@@ -222,7 +232,7 @@ func TestSendMessageWithLargeFileUsesTopKChunksAndReusesEmbeddings(t *testing.T)
 
 func TestSendMessageContextUsageAccumulates(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"câu trả lời dài hơn chút để tăng token"}}]}`))
+		_, _ = w.Write([]byte(sseChat("câu trả lời dài hơn chút để tăng token")))
 	}))
 	defer srv.Close()
 
@@ -252,7 +262,7 @@ func TestSendMessageInsertsSystemPrompt(t *testing.T) {
 	var gotBody map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+		_, _ = w.Write([]byte(sseChat("chào bạn")))
 	}))
 	defer srv.Close()
 
@@ -284,7 +294,7 @@ func TestSendMessageEmptySystemPromptNotInserted(t *testing.T) {
 	var gotBody map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+		_, _ = w.Write([]byte(sseChat("chào bạn")))
 	}))
 	defer srv.Close()
 
@@ -315,7 +325,7 @@ func TestSendMessageTrimsHistoryOverTokenBudget(t *testing.T) {
 	var gotBody map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
-		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+		_, _ = w.Write([]byte(sseChat("chào bạn")))
 	}))
 	defer srv.Close()
 

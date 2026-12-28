@@ -1,8 +1,10 @@
 // Package llm gọi API chat completions (chuẩn OpenAI) của kết nối model đã cấu hình
-// ở làn S để phục vụ Hỏi đáp tự do (M-08). Không streaming.
+// ở làn S để phục vụ Hỏi đáp tự do (M-08). Chat không streaming (giữ cho nơi khác có thể
+// cần); ChatStream (R-04) stream: true, gọi onChunk cho từng đoạn nhận được.
 package llm
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -25,6 +27,7 @@ type ChatMessage struct {
 type chatRequest struct {
 	Model    string            `json:"model"`
 	Messages []chatRequestItem `json:"messages"`
+	Stream   bool              `json:"stream,omitempty"`
 }
 
 type chatRequestItem struct {
@@ -120,4 +123,114 @@ func Chat(conn types.ModelConnection, messages []ChatMessage) (ChatResult, error
 		usageTokens = parsed.Usage.TotalTokens
 	}
 	return ChatResult{Content: content, UsageTokens: usageTokens}, nil
+}
+
+// streamChunk là một dòng "data: {...}" của response SSE chuẩn OpenAI-compatible
+// (stream: true).
+type streamChunk struct {
+	Choices []struct {
+		Delta struct {
+			Content string `json:"content"`
+		} `json:"delta"`
+	} `json:"choices"`
+	Usage *struct {
+		TotalTokens int64 `json:"total_tokens"`
+	} `json:"usage"`
+}
+
+// ChatStream như Chat nhưng gửi `stream: true` và gọi onChunk(delta) cho mỗi đoạn nội
+// dung mới nhận được từ response Server-Sent Events (R-04), trước khi trả về ChatResult
+// cuối cùng với Content là toàn bộ nội dung đã cộng dồn. onChunk không được gọi với
+// chuỗi rỗng. Nếu onChunk == nil, hành vi đọc stream vẫn như cũ (không phát chunk).
+func ChatStream(conn types.ModelConnection, messages []ChatMessage, onChunk func(delta string)) (ChatResult, error) {
+	baseURL := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
+	if baseURL == "" {
+		return ChatResult{}, errors.New("base URL không được để trống")
+	}
+
+	items := make([]chatRequestItem, 0, len(messages))
+	for _, m := range messages {
+		items = append(items, chatRequestItem(m))
+	}
+	body, err := json.Marshal(chatRequest{Model: conn.DefaultModelID, Messages: items, Stream: true})
+	if err != nil {
+		return ChatResult{}, fmt.Errorf("dựng request chat: %w", err)
+	}
+
+	req, err := http.NewRequest(http.MethodPost, baseURL+"/chat/completions", bytes.NewReader(body))
+	if err != nil {
+		return ChatResult{}, fmt.Errorf("base URL không hợp lệ: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "text/event-stream")
+	if conn.APIKey != "" {
+		if conn.AuthHeader == "x-api-key" {
+			req.Header.Set("x-api-key", conn.APIKey)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+conn.APIKey)
+		}
+	}
+
+	client := &http.Client{Timeout: requestTimeout}
+	resp, err := client.Do(req)
+	if err != nil {
+		if netErr, ok := err.(interface{ Timeout() bool }); ok && netErr.Timeout() {
+			return ChatResult{}, fmt.Errorf("hết thời gian chờ kết nối tới %s", baseURL)
+		}
+		return ChatResult{}, fmt.Errorf("không kết nối được: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return ChatResult{}, fmt.Errorf("server trả về lỗi %d", resp.StatusCode)
+	}
+
+	var contentBuilder strings.Builder
+	usageTokens := int64(0)
+	sawAnyChunk := false
+
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		data, ok := strings.CutPrefix(line, "data:")
+		if !ok {
+			continue
+		}
+		data = strings.TrimSpace(data)
+		if data == "[DONE]" {
+			break
+		}
+
+		var chunk streamChunk
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			return ChatResult{}, fmt.Errorf("không đọc được chunk stream (JSON không hợp lệ): %w", err)
+		}
+		if chunk.Usage != nil {
+			usageTokens = chunk.Usage.TotalTokens
+		}
+		if len(chunk.Choices) == 0 {
+			continue
+		}
+		delta := chunk.Choices[0].Delta.Content
+		if delta == "" {
+			continue
+		}
+		sawAnyChunk = true
+		contentBuilder.WriteString(delta)
+		if onChunk != nil {
+			onChunk(delta)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		return ChatResult{}, fmt.Errorf("lỗi đọc response stream: %w", err)
+	}
+	if !sawAnyChunk {
+		return ChatResult{}, errors.New("model không trả về câu trả lời nào")
+	}
+
+	return ChatResult{Content: contentBuilder.String(), UsageTokens: usageTokens}, nil
 }

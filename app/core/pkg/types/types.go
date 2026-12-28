@@ -83,6 +83,21 @@ type ChatReply struct {
 	ContextUsage ContextUsage `json:"contextUsage"`
 }
 
+// ChatStreamChunkEvent là payload của event ChatStreamChunk (R-04): một đoạn nội dung
+// (Delta) mới nhận được từ model trong lúc SendMessage đang chạy, kèm ConversationID để
+// FE khớp đúng bong bóng chat đang chờ.
+type ChatStreamChunkEvent struct {
+	ConversationID int64  `json:"conversationId"`
+	Delta          string `json:"delta"`
+}
+
+// ChatStreamDoneEvent là payload của event ChatStreamDone (R-04): phát đúng 1 lần ngay
+// trước khi SendMessage trả về thành công, Reply giống hệt giá trị SendMessage trả về.
+type ChatStreamDoneEvent struct {
+	ConversationID int64     `json:"conversationId"`
+	Reply          ChatReply `json:"reply"`
+}
+
 // FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05).
 // FileType là "excel", "docx" hoặc "pdf" — chọn theo đuôi file lúc nạp.
 type FileRecord struct {

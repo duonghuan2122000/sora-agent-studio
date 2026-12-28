@@ -20,3 +20,9 @@ export const FILE_PARSING_DONE = "file:parsing-done";
 
 /** Phát từng mốc xử lý thật trong SendMessage (A-05); chat tự do có tối thiểu 1 bước (R-03). */
 export const CHAT_PROCESSING_STEP = "chat:processing-step";
+
+/** Phát mỗi khi SendMessage nhận được 1 đoạn nội dung mới từ model đang sinh (R-04). */
+export const CHAT_STREAM_CHUNK = "chat:stream-chunk";
+
+/** Phát đúng 1 lần ngay trước khi SendMessage trả về thành công (R-04). */
+export const CHAT_STREAM_DONE = "chat:stream-done";

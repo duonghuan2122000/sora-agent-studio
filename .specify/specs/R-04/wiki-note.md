@@ -1,0 +1,10 @@
+# Wiki note: R-04 Streaming câu trả lời AI
+
+- **Đã làm**: `SendMessage` (M-08) nay gọi model qua streaming (SSE, chuẩn OpenAI `stream: true`) thay vì chờ toàn bộ response. BE phát 2 event mới qua Wails runtime trong lúc xử lý: `chat:stream-chunk` (từng đoạn nội dung) và `chat:stream-done` (1 lần, kèm `ChatReply` cuối). FE (`useChat.ts`) thêm 1 message assistant tạm, nối dần nội dung qua `chat:stream-chunk`, rồi chốt bằng chính giá trị trả về của `SendMessage` (không bắt buộc lắng nghe `chat:stream-done`). Signature IPC `SendMessage` không đổi. Lưu DB/context-usage không đổi hành vi so với luồng cũ.
+- **File code chính**: `app/core/internal/llm/llm.go` (hàm mới `ChatStream`, giữ `Chat` cũ), `app/core/app.go` (`SendMessage` dùng `ChatStream`, 2 hàm emit mới), `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (hằng số `ChatStreamChunk`/`ChatStreamDone`), `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (struct `ChatStreamChunkEvent`/`ChatStreamDoneEvent`), `app/ui/src/composables/useChat.ts` (`doSend` hiển thị dần).
+- **Quyết định/quy tắc mới**:
+  - Không tách `R-04a`/`R-04b` — hạng mục làm trọn trong phạm vi ước tính, không vượt 4 giờ.
+  - FE dùng kết quả trả về của `SendMessage` làm nguồn chốt cuối cùng (message + contextUsage), không bắt buộc xử lý `chat:stream-done` — tránh 2 nguồn sự thật/race-condition; event này vẫn được core phát đủ để hợp đồng đối xứng, dự phòng nhu cầu khác sau này.
+  - Chỉ 1 lượt chat chạy tại 1 thời điểm (do FE chặn gửi mới khi đang chờ) nên FE không bắt buộc so khớp `conversationId` nghiêm ngặt khi hội thoại còn mới (`conversationId.value === 0`).
+  - Toàn bộ test `SendMessage`/`Chat` cũ trong `app_test.go` đã đổi mock response từ JSON thường sang SSE (`stream: true`) — bất kỳ ai thêm test mới cho `SendMessage` cần dùng helper `sseChat()` thay vì JSON thô.
+- **Trang wiki nên cập nhật**: `wiki/pages/kien-truc-ky-thuat.md` (mục event contract: thêm `ChatStreamChunk`/`ChatStreamDone`), `wiki/pages/nghiep-vu-cot-loi.md` (mục Hỏi đáp: ghi nhận câu trả lời giờ hiển thị dần/streaming), `wiki/pages/lo-trinh-va-lan.md` (R-04 chuyển từ chưa làm → đã xong, không tách nhỏ).

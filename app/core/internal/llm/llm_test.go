@@ -103,3 +103,57 @@ func TestChatEmptyBaseURL(t *testing.T) {
 		t.Fatal("expected error khi Base URL rỗng")
 	}
 }
+
+func TestChatStreamSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		lines := []string{
+			`data: {"choices":[{"delta":{"content":"chào"}}]}`,
+			`data: {"choices":[{"delta":{"content":" bạn"}}]}`,
+			`data: {"choices":[{"delta":{}}],"usage":{"total_tokens":7}}`,
+			`data: [DONE]`,
+		}
+		for _, l := range lines {
+			_, _ = w.Write([]byte(l + "\n\n"))
+		}
+	}))
+	defer srv.Close()
+
+	conn := types.ModelConnection{BaseURL: srv.URL, DefaultModelID: "gpt-4o"}
+	var deltas []string
+	reply, err := ChatStream(conn, []ChatMessage{{Role: "user", Content: "chào"}}, func(delta string) {
+		deltas = append(deltas, delta)
+	})
+	if err != nil {
+		t.Fatalf("chatstream: %v", err)
+	}
+	if reply.Content != "chào bạn" {
+		t.Fatalf("unexpected content: %q", reply.Content)
+	}
+	if reply.UsageTokens != 7 {
+		t.Fatalf("unexpected usage: %d", reply.UsageTokens)
+	}
+	if len(deltas) != 2 || deltas[0] != "chào" || deltas[1] != " bạn" {
+		t.Fatalf("unexpected deltas: %#v", deltas)
+	}
+}
+
+func TestChatStreamInvalidChunkJSON(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("data: không phải json\n\n"))
+	}))
+	defer srv.Close()
+
+	conn := types.ModelConnection{BaseURL: srv.URL}
+	_, err := ChatStream(conn, []ChatMessage{{Role: "user", Content: "x"}}, nil)
+	if err == nil {
+		t.Fatal("expected error khi chunk JSON hỏng")
+	}
+}
+
+func TestChatStreamEmptyBaseURL(t *testing.T) {
+	_, err := ChatStream(types.ModelConnection{}, []ChatMessage{{Role: "user", Content: "x"}}, nil)
+	if err == nil {
+		t.Fatal("expected error khi Base URL rỗng")
+	}
+}

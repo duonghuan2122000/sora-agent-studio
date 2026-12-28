@@ -23,3 +23,11 @@ const FileParsingDone = "file:parsing-done"
 // "Đọc nội dung file" → ["Tìm đoạn liên quan" nếu file lớn] → "Soạn câu trả lời". Khi chat
 // tự do (fileID == 0, R-03): tối thiểu bước "Soạn câu trả lời" (doing → done).
 const ChatProcessingStep = "chat:processing-step"
+
+// ChatStreamChunk phát mỗi khi App.SendMessage nhận được 1 đoạn nội dung mới từ model
+// trong lúc model đang sinh câu trả lời (R-04) — payload types.ChatStreamChunkEvent.
+const ChatStreamChunk = "chat:stream-chunk"
+
+// ChatStreamDone phát đúng 1 lần ngay trước khi App.SendMessage trả về thành công (R-04)
+// — payload types.ChatStreamDoneEvent, Reply giống hệt giá trị SendMessage trả về.
+const ChatStreamDone = "chat:stream-done"
