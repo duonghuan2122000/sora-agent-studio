@@ -20,6 +20,9 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - **M-02 — ContextUsageBadge** (`app/ui/src/components/ContextUsageBadge.vue`, mới, chưa prefix `sora-*` vì đặc thù view Hỏi đáp): nhận props `used`/`total`, compose lại `sora-progress` (C-07) thay vì tự vẽ; `%` = `Math.min(100, Math.round(used/total*100))`, `total<=0` → 0%. Gắn vào header `HoiDapView.vue` với mock `{used, total}`, chờ X-01 nối BE thật.
 - **M-05 — SoraChatErrorCard** (`app/ui/src/components/sora-chat-error-card/`): 2 biến thể `network`/`unknown`, props `kind`/`message?`/`errorCode?` (mặc định `ERR_AGENT_0x7F`), emit `retry` + `view-detail` (biến thể `unknown`); component chỉ emit, không tự gọi lại API — nối state lỗi thật thuộc X-02.
 - **S-04 — IPC TestConnection** (`app/core/internal/connections/` + bind `App.TestConnection`): gọi `GET {baseUrl}/models` (cùng endpoint S-05 sẽ dùng) với header xác thực, timeout 5s; nhận nguyên `ModelConnection` (form data FE) thay vì chỉ `id`; không throw Go error cho lỗi mạng/HTTP/timeout — gói vào `ConnectionTestResult{ok, message}` để FE hiển thị trực tiếp dưới nút "Kiểm tra kết nối" (`CaiDatView.vue`).
+- **M-03 — ProcessingSteps** (`app/ui/src/components/ProcessingSteps.vue`, không prefix `sora-*` — component nghiệp vụ khối chat): props `steps: {label, status: 'done'|'doing'|'pending'}[]`, mở/thu gọn khi bấm tiêu đề, mặc định mở; tiêu đề/icon đổi theo còn bước `doing` hay không. Type khai ngay trong component vì `shared/types.ts` lúc đó chưa tồn tại — A-05 cân nhắc chuyển ra dùng chung khi nối luồng thật.
+- **S-05 — IPC ListRemoteModels** (`app/core/internal/connections/`, tách `buildModelsRequest` dùng chung với `TestConnection`): gọi `GET {baseUrl}/models`, parse cả 2 dạng response (OpenAI `data[].id`, Ollama tối giản `models[].name`). Type `RemoteModel{id, displayName}` thêm cuối `types.go`/`types.ts`. FE: nút "Tải danh sách model" cạnh "Kiểm tra kết nối", đổ vào bảng editable, nút "Chọn" set `defaultModelId` của kết nối — chưa lưu nhiều model/kết nối vào bảng riêng (ngoài phạm vi).
+- **S-07 — nối tab Prompt & Instruction** (`app/ui/src/composables/usePromptSettings.ts` mới): load/save `system_prompt`/`user_prompt_default` qua `GetSetting`/`SaveSetting` (S-06, generic theo key, không cần IPC riêng). Nút "Khôi phục mặc định" chỉ reset giá trị trong form về `DEFAULT_SYSTEM_PROMPT` (khớp seed migration), chưa ghi DB — người dùng vẫn phải bấm "Lưu thay đổi".
 
 ## Lưu ý vận hành
 
@@ -27,5 +30,5 @@ Hai hạng mục BE chạy song song (M-07, S-06) cùng chọn số version migr
 
 ## Còn lại
 
-- Làn `M`: M-03 (các bước AI đang xử lý), M-04 (panel chỉ số nổi bật), M-06 (overlay kéo-thả), M-08 (nối LLM thật — phụ thuộc M-07 vừa xong).
-- Làn `S`: S-05 (tải danh sách model — phụ thuộc S-04 vừa xong), S-07 (nối tab Prompt — phụ thuộc S-06 vừa xong).
+- Làn `M`: M-04 (panel chỉ số nổi bật), M-06 (overlay kéo-thả), M-08 (nối LLM thật — phụ thuộc M-07 vừa xong).
+- Làn `S`: không còn hạng mục nào — làn `S` (Cài đặt) đã hoàn tất toàn bộ S-01…S-07.

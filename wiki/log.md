@@ -91,3 +91,11 @@ Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành), `kien
 Theo yêu cầu đối chiếu với tài liệu Wails tại wails.io/features/bindings/methods/ (phát hiện đây là tài liệu Wails v3 — khái niệm "Services", project đang dùng Wails v2.17.4). Kết luận: cơ chế giao tiếp Core↔UI hiện tại **không phải** một lớp IPC tự viết, mà là **method binding gốc của Wails v2** (bind trực tiếp trên struct `App`). Quyết định: giữ nguyên Wails v2, không nâng cấp v3 (đổi mô hình lớn, cần CLI `wails3` không có trong môi trường cloud) — chỉ đính chính thuật ngữ trong docs/wiki.
 
 Cập nhật `docs/cong-nghe.md` mục 2 (tiêu đề + nội dung, có hộp ghi chú đính chính) và mục 6/7/8 (đổi "IPC" → "method binding" ở các chỗ mô tả cơ chế); `docs/lo-trinh.md` mục 1 (thêm ghi chú). Wiki: `kien-truc-ky-thuat.md` (sửa heading + thêm ghi chú đính chính, giải thích khác biệt với Services của Wails v3), `index.md` (mô tả lại mục kien-truc-ky-thuat). Raw đồng bộ `cong-nghe.md`, `lo-trinh.md`.
+
+## [2026-12-28] ingest | Batch M-03, S-05, S-07
+
+Ingest wiki-note của 3 hạng mục: M-03 (ProcessingSteps.vue — khối "các bước AI đang xử lý", mở/thu gọn, icon theo trạng thái), S-05 (IPC ListRemoteModels, parse cả 2 dạng response OpenAI/Ollama, dùng chung `buildModelsRequest` với S-04), S-07 (nối tab Prompt & Instruction qua GetSetting/SaveSetting đã có từ S-06, không cần IPC riêng). Làn `S` (Cài đặt) hoàn tất toàn bộ S-01…S-07.
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành, mục "Còn lại" không còn hạng mục làn S), `kien-truc-ky-thuat` (quy ước component nghiệp vụ không prefix `sora-*` vs UI control dùng chung), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-03`, `✅ S-05`, `✅ S-07`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+Lưu ý phát hiện khi làm S-05 (không thuộc phạm vi batch này, cần theo dõi riêng): `npm run build`/`wails build` đang lỗi từ trước — thiếu SCSS mixin trong `sora-button.scss` — đã xác nhận lỗi tồn tại sẵn trên `master`, không do S-05 gây ra.
