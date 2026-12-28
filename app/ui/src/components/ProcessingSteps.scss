@@ -1,0 +1,81 @@
+@use '../styles/variables' as *;
+
+.processing-steps {
+  background: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-lg;
+  overflow: hidden;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: $space-4 $space-6;
+    cursor: pointer;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    font-size: $font-size-sm;
+    font-weight: 600;
+    color: $color-text-muted;
+  }
+
+  &__icon {
+    color: $color-accent;
+    flex: 0 0 auto;
+  }
+
+  &__icon--spin {
+    animation: processing-steps-spin 0.7s linear infinite;
+  }
+
+  &__chevron {
+    color: $color-text-muted;
+    transition: transform 0.15s ease;
+  }
+
+  &__chevron--open {
+    transform: rotate(180deg);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    padding: $space-3 $space-6 $space-5;
+    border-top: 1px solid $color-border;
+  }
+
+  &__step {
+    display: flex;
+    align-items: center;
+    gap: $space-3;
+    font-size: $font-size-sm;
+    color: $color-text-muted;
+  }
+
+  &__step-icon {
+    flex: 0 0 auto;
+
+    &--done {
+      color: $color-accent;
+    }
+
+    &--doing {
+      color: $color-accent;
+    }
+
+    &--pending {
+      color: $color-text-muted;
+    }
+  }
+}
+
+@keyframes processing-steps-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
