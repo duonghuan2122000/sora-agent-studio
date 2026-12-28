@@ -14,7 +14,7 @@ Giai đoạn MVP phục vụ **một người dùng cá nhân trên máy của h
 ## 4 nhóm năng lực cốt lõi
 
 1. **Hỏi đáp thông tin cơ bản** — chat tự do với LLM (API hoặc model local/Ollama), lưu lịch sử trong SQLite, giao diện chat chuẩn (markdown, code block, bảng). Không bao gồm tìm kiếm web real-time ở giai đoạn đầu.
-2. **Đọc thông tin từ file PDF/Word/Excel** — parser riêng từng định dạng (PDF: text layer, có thể cần OCR cho bản scan; Word: heading/đoạn/bảng/list; Excel: theo sheet, giữ cấu trúc hàng/cột), nạp file qua kéo-thả hoặc chọn file, xử lý file lớn theo trang/chunk để không treo UI.
+2. **Đọc thông tin từ file PDF/Word/Excel** — parser riêng từng định dạng (PDF: text layer, có thể cần OCR cho bản scan; Word: heading/đoạn/bảng/list; Excel: theo sheet, giữ cấu trúc hàng/cột), nạp file qua kéo-thả hoặc chọn file, xử lý file lớn theo trang/chunk để không treo UI. Parser Excel (`ParseExcel`, F-01), Word (`ParseDocx`, F-02) và PDF text layer (`ParsePDF`, F-03) đã có ở `internal/parser/` — xem [[kien-truc-ky-thuat]] cho chi tiết thư viện dùng và giới hạn.
 3. **Chuyển đổi sang `.md`** — mục đích kép: (a) xuất cho người dùng (dễ đọc/lưu/đưa vào hệ thống khác), (b) làm **lớp chuẩn hoá duy nhất** để AI xử lý đồng nhất mọi loại file gốc. Có cache kết quả convert, cho export ra ngoài.
 4. **Phân tích thông tin** — biến tài liệu tĩnh thành insight: tóm tắt, trích xuất số liệu, trả lời câu hỏi theo nội dung file, phát hiện xu hướng dữ liệu Excel. File nhỏ: đẩy thẳng `.md` vào context; file lớn: RAG (chunk + embedding + retrieval). **Phụ thuộc chức năng 2 và 3 đã hoàn chỉnh** — phân tích là lớp nghiệp vụ trên cùng.
 
@@ -46,4 +46,4 @@ UI hợp nhất cả 4 nhóm năng lực vào **một màn hình chat duy nhất
 
 ## Rủi ro cần lưu ý
 
-- PDF dạng ảnh/scan không có text layer → cần OCR riêng, độ chính xác không tuyệt đối. Đánh giá khả thi kỹ thuật ở hạng mục `F-04` (spike OCR, xem [[lo-trinh-va-lan]]) — khi có kết luận, cập nhật lại mục này.
+- PDF dạng ảnh/scan không có text layer → cần OCR riêng, độ chính xác không tuyệt đối. Parser PDF hiện tại (F-03) chỉ đọc text layer, trang scan trả về text rỗng (không coi là lỗi). Đánh giá khả thi kỹ thuật ở hạng mục `F-04` (spike OCR, xem [[lo-trinh-va-lan]]) — khi có kết luận, cập nhật lại mục này.

@@ -51,4 +51,4 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 
 ## Trạng thái tiến độ
 
-Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**, **làn `C` — Component Library (C-01…C-08)** và **làn `S` — Cài đặt (S-01…S-07)** đã ✅ toàn bộ (xem [[component-library]], [[man-hinh-hoi-dap-cai-dat]]). Làn `M` đang tiến triển: **M-01, M-02, M-03, M-05, M-07 đã ✅** — còn lại M-04, M-06, M-08. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).
+Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**, **làn `C` — Component Library (C-01…C-08)** và **làn `S` — Cài đặt (S-01…S-07)** đã ✅ toàn bộ (xem [[component-library]], [[man-hinh-hoi-dap-cai-dat]]). Làn `M` đang tiến triển: **M-01, M-02, M-03, M-05, M-07 đã ✅** — còn lại M-04, M-06, M-08. Làn `F` — Đọc file vừa bắt đầu: **F-01 (Parser Excel), F-02 (Parser Word), F-03 (Parser PDF text layer) đã ✅** — còn lại F-04 (spike OCR), F-05 (IPC `UploadFile`), F-06 (nối FE dropzone). Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công).

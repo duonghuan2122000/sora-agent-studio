@@ -92,6 +92,15 @@ Theo yêu cầu đối chiếu với tài liệu Wails tại wails.io/features/b
 
 Cập nhật `docs/cong-nghe.md` mục 2 (tiêu đề + nội dung, có hộp ghi chú đính chính) và mục 6/7/8 (đổi "IPC" → "method binding" ở các chỗ mô tả cơ chế); `docs/lo-trinh.md` mục 1 (thêm ghi chú). Wiki: `kien-truc-ky-thuat.md` (sửa heading + thêm ghi chú đính chính, giải thích khác biệt với Services của Wails v3), `index.md` (mô tả lại mục kien-truc-ky-thuat). Raw đồng bộ `cong-nghe.md`, `lo-trinh.md`.
 
+## [2026-12-28] ingest | Batch F-01, F-02, F-03 — Parser Excel/Word/PDF (chạy song song, mở đầu làn F)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, tất cả `internal/parser/`, chưa export qua IPC (sẽ nối ở F-05):
+- **F-01** (PR #46, `feature/F-01`): `ParseExcel(path) ([]Sheet, error)` — `.xlsx` qua dependency mới `github.com/xuri/excelize/v2`, `.csv` qua `encoding/csv`. Pad ô trống cuối hàng theo cột dài nhất của sheet.
+- **F-02** (PR #48, `feature/F-02`): `ParseDocx(path) ([]Block, error)` — đọc `.docx` thuần stdlib (`archive/zip` + `encoding/xml`, không thêm dependency), token-by-token giữ đúng thứ tự heading/paragraph/list/table. Heading nhận qua style id khớp `Heading<1-6>`.
+- **F-03** (PR #47, `feature/F-03`): `ParsePDF(path) ([]Page, error)` — dependency mới pure-Go `github.com/ledongthuc/pdf` (không cgo). Chỉ xử lý text layer; trang PDF scan trả `Text: ""`, không coi là lỗi.
+
+Cập nhật `nghiep-vu-cot-loi` (mục 2 — đã có parser Excel/Word/PDF text layer, cập nhật ghi chú rủi ro OCR), `kien-truc-ky-thuat` (thêm mục "Parser file (làn F)" tổng hợp 3 hạng mục), `lo-trinh-va-lan` (làn F bắt đầu, F-01..F-03 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ F-01`, `✅ F-02`, `✅ F-03`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
 ## [2026-12-28] ingest | Batch M-03, S-05, S-07
 
 Ingest wiki-note của 3 hạng mục: M-03 (ProcessingSteps.vue — khối "các bước AI đang xử lý", mở/thu gọn, icon theo trạng thái), S-05 (IPC ListRemoteModels, parse cả 2 dạng response OpenAI/Ollama, dùng chung `buildModelsRequest` với S-04), S-07 (nối tab Prompt & Instruction qua GetSetting/SaveSetting đã có từ S-06, không cần IPC riêng). Làn `S` (Cài đặt) hoàn tất toàn bộ S-01…S-07.
