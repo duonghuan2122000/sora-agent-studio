@@ -59,3 +59,12 @@ Ba hạng mục chạy song song qua `/sora-new-features`, hoàn tất toàn b�
 - **C-08** (PR #25, `feature/C-08`): `sora-modal` — props `open`, emit `close`, slot `header`/`body`/`footer`, đóng qua backdrop/nút X.
 
 Cập nhật `component-library` (đủ 8/8 component, mục "Còn lại" trống), `lo-trinh-va-lan` (làn C hoàn tất, nêu M-01/S-01 là bước kế tiếp đủ điều kiện). `docs/lo-trinh.md`: đánh `✅ C-04`, `✅ C-07`, `✅ C-08`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | M-01, S-01, S-02 — khung view Hỏi đáp/Cài đặt + BE model_connections (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mở đầu làn `M` và `S` song song với một hạng mục BE độc lập:
+- **M-01** (PR #30, `feature/M-01`): `app/ui/src/views/HoiDapView.vue` — sidebar (phiên mới/file/lịch sử/user), header (model select mock), khung chat (`sora-chat-bubble`) + input bar. Quyết định: sidebar view không lặp lại nav đã có ở `AppShell.vue` (N-07).
+- **S-01** (PR #29, `feature/S-01`): `app/ui/src/views/CaiDatView.vue` — 2 tab (`sora-tabs`) Model & Provider / Prompt & Instruction, toàn bộ mock. Quyết định: chưa thêm bảng "Model khả dụng" (thuộc S-05).
+- **S-02** (PR #31, `feature/S-02`): migration `0002_model_connections.sql` + `internal/connections/` (CRUD, unique partial index đảm bảo 1 mặc định) + IPC bind trên `App`. Quyết định bảo mật: `api_key` lưu plaintext (TODO mã hoá tại rest sau).
+
+Tạo page mới `man-hinh-hoi-dap-cai-dat` (làn M/S) tổng hợp 2 view + BE kết nối model. Cập nhật `kien-truc-ky-thuat` (mẫu IPC bind trên `App`, quyết định plaintext api_key), `lo-trinh-va-lan` (trạng thái M-01/S-01/S-02 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ M-01`, `✅ S-01`, `✅ S-02`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.

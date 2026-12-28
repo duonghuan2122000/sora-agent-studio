@@ -71,6 +71,7 @@ Thư viện component `sora-*` (làn C): xem [[component-library]].
 - Một file SQLite duy nhất trên máy người dùng: lịch sử chat, metadata file đã nạp, cache `.md` đã convert, embedding cho RAG...
 - Go truy cập DB trực tiếp từ Core; UI không bao giờ chạm DB.
 - Migration bằng file `.sql` versioned trong `app/core/database/migrations/` (pattern tham khảo từ dự án `sora-restaurant`), áp dụng tuần tự qua migration runner tự viết.
+- IPC method bind **trực tiếp trên struct `App`** (`app/core/app.go`, theo mẫu `Greet` có sẵn từ scaffold Wails) — không có lớp "service" riêng trong `pkg/`; logic thật nằm ở package con của `internal/` (vd `internal/connections/` cho S-02), `App` chỉ gọi xuống. Dữ liệu nhạy cảm (vd `api_key` của `model_connections`) mặc định lưu **plaintext** khi DB hoàn toàn local và chưa có đồng bộ/export — mã hoá tại rest để hạng mục sau nếu yêu cầu bảo mật rõ hơn, ghi TODO ngay tại struct/migration liên quan.
 
 ## Chất lượng code
 
