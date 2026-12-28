@@ -151,8 +151,9 @@ const defaultContextWindow = 8192
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
 // toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
 // đã lưu kèm ContextUsage (số token used/total cộng dồn toàn bộ lịch sử, X-01) (M-08).
-// Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả về error — câu hỏi của người
-// dùng vẫn được giữ lại trong lịch sử.
+// Nếu system_prompt (S-06) khác rỗng, chèn làm message role "system" đầu tiên trong
+// chatHistory gửi lên LLM (M-09). Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả
+// về error — câu hỏi của người dùng vẫn được giữ lại trong lịch sử.
 func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
@@ -168,7 +169,14 @@ func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply
 	if err != nil {
 		return types.ChatReply{}, err
 	}
-	chatHistory := make([]llm.ChatMessage, 0, len(detail.Messages))
+	systemPrompt, err := a.settings.Get("system_prompt")
+	if err != nil {
+		return types.ChatReply{}, err
+	}
+	chatHistory := make([]llm.ChatMessage, 0, len(detail.Messages)+1)
+	if systemPrompt != "" {
+		chatHistory = append(chatHistory, llm.ChatMessage{Role: "system", Content: systemPrompt})
+	}
 	for _, m := range detail.Messages {
 		chatHistory = append(chatHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
 	}

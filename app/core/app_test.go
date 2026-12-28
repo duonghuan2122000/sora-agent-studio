@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/internal/history"
+	"sora-agent-studio/core/internal/settings"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -38,6 +40,7 @@ func newTestApp(t *testing.T) *App {
 		db:          db,
 		connections: connections.New(db, cipher),
 		history:     history.New(db),
+		settings:    settings.New(db),
 	}
 }
 
@@ -100,6 +103,69 @@ func TestSendMessageContextUsageAccumulates(t *testing.T) {
 
 	if second.ContextUsage.Used <= first.ContextUsage.Used {
 		t.Fatalf("expected used cộng dồn tăng: lượt 1=%d, lượt 2=%d", first.ContextUsage.Used, second.ContextUsage.Used)
+	}
+}
+
+func TestSendMessageInsertsSystemPrompt(t *testing.T) {
+	var gotBody map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+	if err := a.settings.Save("system_prompt", "Bạn là trợ lý hữu ích."); err != nil {
+		t.Fatalf("save system_prompt: %v", err)
+	}
+
+	if _, err := a.SendMessage(0, "xin chào"); err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+
+	messages, _ := gotBody["messages"].([]any)
+	if len(messages) == 0 {
+		t.Fatalf("expected messages gửi tới llm.Chat, got %+v", gotBody)
+	}
+	first, _ := messages[0].(map[string]any)
+	if first["role"] != "system" || first["content"] != "Bạn là trợ lý hữu ích." {
+		t.Fatalf("expected message đầu tiên là system prompt, got %+v", first)
+	}
+}
+
+func TestSendMessageEmptySystemPromptNotInserted(t *testing.T) {
+	var gotBody map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"chào bạn"}}]}`))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+	if err := a.settings.Save("system_prompt", ""); err != nil {
+		t.Fatalf("save system_prompt rỗng: %v", err)
+	}
+
+	if _, err := a.SendMessage(0, "xin chào"); err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+
+	messages, _ := gotBody["messages"].([]any)
+	for _, m := range messages {
+		mm, _ := m.(map[string]any)
+		if mm["role"] == "system" {
+			t.Fatalf("không được có message system khi system_prompt rỗng, got %+v", messages)
+		}
 	}
 }
 
