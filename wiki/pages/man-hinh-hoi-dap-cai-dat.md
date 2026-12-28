@@ -28,15 +28,17 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - **S-08 — Mã hoá `api_key` tại rest** (`app/core/internal/crypto/` mới, sửa `internal/connections/`): thay quyết định plaintext tạm thời ở S-02 bằng AES-256-GCM, master key riêng ngoài file DB; migration legacy tự động một lần khi `connections.New()` chạy, không đổi schema DDL (chi tiết ở [[kien-truc-ky-thuat]]).
 - **M-08 — Nối Hỏi đáp tự do với LLM thật** (`app/core/internal/llm/llm.go` mới, `connections.GetDefault`/`ErrNoDefault` mới, `App.SendMessage` mới; FE `app/ui/src/composables/useChat.ts` mới, sửa `HoiDapView.vue`): `SendMessage(conversationId, content)` gọi `{baseUrl}/chat/completions` (chuẩn OpenAI, không streaming) kèm lịch sử hội thoại (M-07), lưu message user trước/assistant sau; lỗi gọi model không mất message user đã gõ, hiện lỗi dưới khung chat. Giới hạn đã biết: chưa streaming theo token, FE chưa tải lại lịch sử hội thoại cũ khi mở lại app (sidebar vẫn mock).
 - **F-06 — Nối IPC `UploadFile` thật vào FE** (`app/ui/src/composables/useSessionFiles.ts` mới, `sora-file-chip` thêm prop `status`, sửa `HoiDapView.vue`): áp dụng cho cả kéo-thả (overlay M-06) lẫn nút "Đính kèm file" (input file ẩn, không nhúng `sora-dropzone` nguyên khối vào thanh nhập liệu). Trạng thái mỗi file ("đang xử lý"/"đã xong"/"lỗi") luôn suy từ event `file:parsing-started`/`file:parsing-done`, khớp theo `file.id` — không suy từ promise resolve, để đúng khi nạp nhiều file song song.
+- **D-05 — Hiển thị markdown + export `.md` thật** (sửa `useChat.ts`, `HoiDapView.vue`, thêm IPC `App.ExportMarkdownFile`): nhận diện ý định "xem file dạng markdown" bằng regex ở FE, lấy nội dung thật qua `GetOrConvert` (D-04) cho file `done` gần nhất (F-06), hiện khối markdown cục bộ trong chat (không lưu DB) kèm nút tải file ra đĩa qua `runtime.SaveFileDialog` (chi tiết ở [[kien-truc-ky-thuat]]).
 
 ## Lưu ý vận hành
 
 - Hai hạng mục BE chạy song song (M-07, S-06) cùng chọn số version migration `0003` (version là khoá chính trong `schema_migrations`, trùng số sẽ lỗi khi migration runner áp dụng tuần tự) — đã đổi migration của M-07 thành `0004_history.sql` khi gộp batch, trước khi merge. Bài học: khi hai hạng mục BE chạy song song cùng thêm migration mới, luôn kiểm tra lại số version sau khi cả hai agent báo xong, trước khi merge.
 - M-08 và F-06 chạy song song cùng sửa `HoiDapView.vue` (một nối chat thật, một nối upload file thật) — xung đột merge thật đã xảy ra, phải resolve thủ công khi gộp PR (không phải lỗi logic, chỉ là cùng đụng file).
-- `wailsjs/go/main/App.{d.ts,js}` phải sửa tay khi thêm IPC method mới (`SendMessage`, `UploadFile`...) vì môi trường cloud không có CLI `wails` để chạy `wails generate module` — luôn ghi chú trong code để không mất khi generate lại thật sau này.
+- `wailsjs/go/main/App.{d.ts,js}` phải sửa tay khi thêm IPC method mới (`SendMessage`, `UploadFile`, `GetOrConvert`, `ExportMarkdownFile`...) vì môi trường cloud trước đó không có CLI `wails` để chạy `wails generate module`. **Cập nhật từ X-03**: CLI `wails` nay đã cài được trong môi trường cloud, và `wails build` thật đã tự regenerate các file này đúng format — ưu tiên generate thật thay vì sửa tay cho các IPC method mới từ nay về sau.
 
 ## Còn lại
 
 - Làn `M`: không còn hạng mục nào — làn `M` (Hỏi đáp) đã hoàn tất toàn bộ M-01…M-08.
 - Làn `S`: không còn hạng mục nào — làn `S` (Cài đặt) đã hoàn tất toàn bộ S-01…S-05, S-07, S-08.
 - Làn `F`: không còn hạng mục nào — làn `F` (Đọc file) đã hoàn tất toàn bộ F-01…F-06.
+- Làn `D`: không còn hạng mục nào — làn `D` (Chuyển đổi `.md`) đã hoàn tất toàn bộ D-01…D-05.
