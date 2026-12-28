@@ -22,4 +22,15 @@ describe('SoraFileChip', () => {
     const wrapper = mount(SoraFileChip, { props: { name: 'a.docx', removable: false } })
     expect(wrapper.find('.sora-file-chip__remove').exists()).toBe(false)
   })
+
+  it('shows "Đang xử lý..." when status is processing, instead of sizeLabel (F-06)', () => {
+    const wrapper = mount(SoraFileChip, { props: { name: 'a.pdf', sizeLabel: '1 MB', status: 'processing' } })
+    expect(wrapper.text()).toContain('Đang xử lý...')
+    expect(wrapper.text()).not.toContain('1 MB')
+  })
+
+  it('shows "Lỗi" when status is error (F-06)', () => {
+    const wrapper = mount(SoraFileChip, { props: { name: 'a.pdf', status: 'error' } })
+    expect(wrapper.find('.sora-file-chip__status--error').text()).toBe('Lỗi')
+  })
 })

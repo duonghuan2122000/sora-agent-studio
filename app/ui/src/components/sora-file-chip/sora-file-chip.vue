@@ -5,11 +5,13 @@ withDefaults(
     sizeLabel?: string
     ext?: string
     removable?: boolean
+    status?: 'processing' | 'done' | 'error'
   }>(),
   {
     sizeLabel: '',
     ext: '',
     removable: true,
+    status: 'done',
   },
 )
 
@@ -25,7 +27,9 @@ const emit = defineEmits<{
     </div>
     <div class="sora-file-chip__info">
       <div class="sora-file-chip__name">{{ name }}</div>
-      <div v-if="sizeLabel" class="sora-file-chip__size">{{ sizeLabel }}</div>
+      <div v-if="status === 'processing'" class="sora-file-chip__status sora-file-chip__status--processing">Đang xử lý...</div>
+      <div v-else-if="status === 'error'" class="sora-file-chip__status sora-file-chip__status--error">Lỗi</div>
+      <div v-else-if="sizeLabel" class="sora-file-chip__size">{{ sizeLabel }}</div>
     </div>
     <button
       v-if="removable"

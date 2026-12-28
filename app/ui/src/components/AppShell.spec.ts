@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import AppShell from './AppShell.vue'
 import HoiDapView from '../views/HoiDapView.vue'
 import CaiDatView from '../views/CaiDatView.vue'
+
+// HoiDapView dùng useSessionFiles (F-06), đăng ký EventsOn ngay trong setup (đồng bộ) — mock để
+// không chạm window.runtime/window.go thật khi chạy test ngoài ứng dụng Wails.
+vi.mock('../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn(() => () => {}) }))
+vi.mock('../../wailsjs/go/main/App', () => ({ UploadFile: vi.fn(async () => ({})) }))
 
 function createTestRouter() {
   return createRouter({

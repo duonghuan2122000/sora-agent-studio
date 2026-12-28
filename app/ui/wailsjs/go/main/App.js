@@ -37,3 +37,8 @@ export function SetDefaultConnection(arg1) {
 export function TestConnection(arg1) {
   return window['go']['main']['App']['TestConnection'](arg1);
 }
+
+// UploadFile — thêm tay ở F-06 (xem App.d.ts)
+export function UploadFile(arg1) {
+  return window['go']['main']['App']['UploadFile'](arg1);
+}
