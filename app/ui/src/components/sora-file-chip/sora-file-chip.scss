@@ -57,6 +57,19 @@
     color: $color-text-muted;
   }
 
+  &__status {
+    font-size: 11.5px;
+    font-weight: 600;
+
+    &--processing {
+      color: $color-text-muted;
+    }
+
+    &--error {
+      color: $color-danger;
+    }
+  }
+
   &__remove {
     display: inline-flex;
     align-items: center;
