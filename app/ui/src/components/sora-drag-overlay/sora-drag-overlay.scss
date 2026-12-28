@@ -1,0 +1,29 @@
+@use '../../styles/variables' as *;
+
+.sora-drag-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-3;
+  text-align: center;
+  font-family: $font-family-base;
+  color: $color-accent;
+  background: $color-accent-soft;
+  border: 2px dashed $color-accent;
+  border-radius: $radius-lg;
+  pointer-events: none;
+
+  &__icon {
+    color: $color-accent;
+  }
+
+  &__text {
+    font-size: $font-size-base;
+    font-weight: 600;
+    color: $color-text;
+  }
+}

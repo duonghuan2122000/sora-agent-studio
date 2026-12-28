@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 // Dữ liệu mock cứng — M-01 chỉ dựng khung tĩnh, chưa nối BE (xem M-07/M-08)
+import { ref } from 'vue'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraSelect from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
@@ -7,9 +8,17 @@ import SoraChatBubble from '../components/sora-chat-bubble/sora-chat-bubble.vue'
 import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
+import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
+import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
+
+// M-06: chỉ lắng nghe kéo-thả thật trên khung chat và phát danh sách file — chưa xử lý nghiệp vụ (xem F-06)
+const lastDroppedFiles = ref<File[]>([])
+const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay((files) => {
+  lastDroppedFiles.value = files
+})
 
 const contextUsage = { used: 24500, total: 100000 }
 
@@ -100,7 +109,14 @@ const messages = [
         />
       </header>
 
-      <div class="sora-hoi-dap__body">
+      <div
+        class="sora-hoi-dap__body"
+        @dragenter="onDragEnter"
+        @dragover="onDragOver"
+        @dragleave="onDragLeave"
+        @drop="onDrop"
+      >
+        <sora-drag-overlay v-if="isDragging" />
         <div class="sora-hoi-dap__chat">
           <sora-chat-bubble v-for="m in messages" :key="m.id" :role="m.role">
             {{ m.text }}
@@ -292,6 +308,7 @@ const messages = [
 }
 
 .sora-hoi-dap__body {
+  position: relative;
   flex: 1;
   display: flex;
   min-height: 0;
