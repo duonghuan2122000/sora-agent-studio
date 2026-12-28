@@ -11,6 +11,7 @@ import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.v
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
+import { useSessionFiles } from '../composables/useSessionFiles'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -28,15 +29,21 @@ function bubbleRole(role: string): 'user' | 'assistant' {
   return role === 'assistant' ? 'assistant' : 'user'
 }
 
-// M-06: chỉ lắng nghe kéo-thả thật trên khung chat và phát danh sách file — chưa xử lý nghiệp vụ (xem F-06)
-const lastDroppedFiles = ref<File[]>([])
-const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay((files) => {
-  lastDroppedFiles.value = files
-})
+// F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
+const { files: sessionFiles, uploadFiles } = useSessionFiles()
+const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
+
+const fileInputRef = ref<HTMLInputElement>()
+function openFilePicker() {
+  fileInputRef.value?.click()
+}
+function onFileInputChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  uploadFiles(Array.from(input.files ?? []))
+  input.value = ''
+}
 
 const contextUsage = { used: 24500, total: 100000 }
-
-const sessionFiles = [{ name: 'bao-cao-q4.xlsx', ext: 'XLS', sizeLabel: '' }]
 
 const historyItems = [
   { id: 1, title: 'Tóm tắt báo cáo Q4', active: true },
@@ -69,9 +76,10 @@ const modelOptions = [
       <div class="sora-hoi-dap__files">
         <sora-file-chip
           v-for="f in sessionFiles"
-          :key="f.name"
+          :key="f.id"
           :name="f.name"
           :ext="f.ext"
+          :status="f.status"
           :removable="false"
         />
       </div>
@@ -184,7 +192,7 @@ const modelOptions = [
           :rows="1"
           @keydown.enter.exact.prevent="submit"
         />
-        <sora-button variant="secondary" icon-only aria-label="Đính kèm file">
+        <sora-button variant="secondary" icon-only aria-label="Đính kèm file" @click="openFilePicker">
           <template #icon>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path
@@ -193,6 +201,13 @@ const modelOptions = [
             </svg>
           </template>
         </sora-button>
+        <input
+          ref="fileInputRef"
+          type="file"
+          multiple
+          class="sora-hoi-dap__file-input"
+          @change="onFileInputChange"
+        />
         <sora-button icon-only aria-label="Gửi" :disabled="sending" @click="submit">
           <template #icon>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -489,5 +504,9 @@ const modelOptions = [
 
 .sora-hoi-dap__input {
   flex: 1;
+}
+
+.sora-hoi-dap__file-input {
+  display: none;
 }
 </style>

@@ -2,12 +2,33 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
+import { FILE_PARSING_STARTED } from '../shared/events'
+
+const { uploadFileMock, listeners } = vi.hoisted(() => ({
+  uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
+  listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
+}))
 
 const sendMessageMock = vi.fn()
 
+vi.mock('../../wailsjs/runtime/runtime', () => ({
+  EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+    listeners[event] = listeners[event] ?? []
+    listeners[event].push(cb)
+    return () => {
+      listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
+    }
+  }),
+}))
+
 vi.mock('../../wailsjs/go/main/App', () => ({
+  UploadFile: uploadFileMock,
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
 }))
+
+function emit(event: string, payload: unknown) {
+  for (const cb of listeners[event] ?? []) cb(payload)
+}
 
 async function askQuestion(wrapper: ReturnType<typeof mount>, text: string) {
   await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue(text)
@@ -17,14 +38,15 @@ async function askQuestion(wrapper: ReturnType<typeof mount>, text: string) {
 
 describe('HoiDapView', () => {
   beforeEach(() => {
-    sendMessageMock.mockReset()
+    vi.clearAllMocks()
+    for (const k of Object.keys(listeners)) delete listeners[k]
   })
 
-  it('renders sidebar (new session, files, history, user), header and input bar', () => {
+  it('renders sidebar (new session, files, history, user), header and chat + input bar — không còn file mock (F-06)', () => {
     const wrapper = mount(HoiDapView)
 
     expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(true)
-    expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('bao-cao-q4.xlsx')
+    expect(wrapper.find('.sora-hoi-dap__files').text()).not.toContain('bao-cao-q4.xlsx')
     expect(wrapper.findAll('.sora-hoi-dap__history-item')).toHaveLength(4)
     expect(wrapper.find('.sora-hoi-dap__user-name').text()).toBe('Dương Huấn')
 
@@ -103,5 +125,31 @@ describe('HoiDapView', () => {
     await body.trigger('drop', { dataTransfer: { files } })
 
     expect(wrapper.find('.sora-drag-overlay').exists()).toBe(false)
+  })
+
+  it('kéo-thả file thật vào khung chat → gọi UploadFile và file lên sidebar với trạng thái từ event (F-06)', async () => {
+    const wrapper = mount(HoiDapView)
+    const body = wrapper.find('.sora-hoi-dap__body')
+    const files = [new File(['x'], 'a.pdf')]
+
+    await body.trigger('drop', { dataTransfer: { files } })
+    expect(uploadFileMock).toHaveBeenCalledWith('a.pdf')
+
+    emit(FILE_PARSING_STARTED, { id: 1, path: 'a.pdf', name: 'a.pdf', fileType: 'pdf', createdAt: '' })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('a.pdf')
+    expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('Đang xử lý...')
+  })
+
+  it('chọn file qua hộp thoại chọn file (nút đính kèm) → cũng gọi UploadFile (F-06)', async () => {
+    const wrapper = mount(HoiDapView)
+    const input = wrapper.find('.sora-hoi-dap__file-input')
+    const file = new File(['x'], 'b.docx')
+
+    Object.defineProperty(input.element, 'files', { value: [file] })
+    await input.trigger('change')
+
+    expect(uploadFileMock).toHaveBeenCalledWith('b.docx')
   })
 })
