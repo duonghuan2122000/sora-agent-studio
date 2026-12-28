@@ -1,0 +1,3 @@
+eslint: no errors
+vue-tsc --noEmit: no errors
+vitest run: 20 files passed, 62 tests passed
