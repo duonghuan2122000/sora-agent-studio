@@ -7,7 +7,7 @@ import SoraSelect, { type SoraSelectOption } from '../components/sora-select/sor
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import { useConnections } from '../composables/useConnections'
 import { usePromptSettings } from '../composables/usePromptSettings'
-import type { ConnectionTestResult, ModelConnection } from '../shared/types'
+import type { ConnectionTestResult, ModelConnection, RemoteModel } from '../shared/types'
 
 const tabs: SoraTabItem[] = [
   { key: 'model', label: 'Model & Provider' },
@@ -15,8 +15,16 @@ const tabs: SoraTabItem[] = [
 ]
 const activeTab = ref('model')
 
-const { connections, error: connectionsError, refresh, save, remove, setDefault, testConnection } =
-  useConnections()
+const {
+  connections,
+  error: connectionsError,
+  refresh,
+  save,
+  remove,
+  setDefault,
+  testConnection,
+  listRemoteModels,
+} = useConnections()
 onMounted(refresh)
 
 const {
@@ -40,6 +48,7 @@ const newConnName = ref('')
 const newConnBaseUrl = ref('')
 const newConnApiKey = ref('')
 const newConnAuthHeader = ref('bearer')
+const newConnDefaultModelId = ref('')
 
 function handleEditConnection(conn: ModelConnection) {
   editingId.value = conn.id
@@ -47,6 +56,8 @@ function handleEditConnection(conn: ModelConnection) {
   newConnBaseUrl.value = conn.baseUrl
   newConnApiKey.value = conn.apiKey
   newConnAuthHeader.value = conn.authHeader || 'bearer'
+  newConnDefaultModelId.value = conn.defaultModelId
+  availableModels.value = []
 }
 
 async function handleSaveNewConnection() {
@@ -57,7 +68,7 @@ async function handleSaveNewConnection() {
     name: newConnName.value,
     baseUrl: newConnBaseUrl.value,
     apiKey: newConnApiKey.value,
-    defaultModelId: existing?.defaultModelId ?? '',
+    defaultModelId: newConnDefaultModelId.value || existing?.defaultModelId || '',
     authHeader: newConnAuthHeader.value,
     isDefault: existing?.isDefault ?? connections.value.length === 0,
   }
@@ -67,6 +78,37 @@ async function handleSaveNewConnection() {
   newConnBaseUrl.value = ''
   newConnApiKey.value = ''
   newConnAuthHeader.value = 'bearer'
+  newConnDefaultModelId.value = ''
+  availableModels.value = []
+}
+
+const loadingModels = ref(false)
+const modelsError = ref<string | null>(null)
+const availableModels = ref<RemoteModel[]>([])
+
+async function handleLoadModels() {
+  loadingModels.value = true
+  modelsError.value = null
+  availableModels.value = []
+  try {
+    availableModels.value = await listRemoteModels({
+      id: editingId.value,
+      name: newConnName.value,
+      baseUrl: newConnBaseUrl.value,
+      apiKey: newConnApiKey.value,
+      defaultModelId: '',
+      authHeader: newConnAuthHeader.value,
+      isDefault: false,
+    })
+  } catch (e) {
+    modelsError.value = e instanceof Error ? e.message : String(e)
+  } finally {
+    loadingModels.value = false
+  }
+}
+
+function handleSelectModel(model: RemoteModel) {
+  newConnDefaultModelId.value = model.displayName || model.id
 }
 
 const testingConnection = ref(false)
@@ -182,9 +224,14 @@ async function handleSavePrompt() {
         </div>
 
         <div class="sora-cai-dat__form-actions">
-          <SoraButton variant="secondary" :disabled="testingConnection" @click="handleTestConnection">
-            {{ testingConnection ? 'Đang kiểm tra...' : 'Kiểm tra kết nối' }}
-          </SoraButton>
+          <div class="sora-cai-dat__form-actions-left">
+            <SoraButton variant="secondary" :disabled="testingConnection" @click="handleTestConnection">
+              {{ testingConnection ? 'Đang kiểm tra...' : 'Kiểm tra kết nối' }}
+            </SoraButton>
+            <SoraButton variant="secondary" :disabled="loadingModels" @click="handleLoadModels">
+              {{ loadingModels ? 'Đang tải...' : 'Tải danh sách model' }}
+            </SoraButton>
+          </div>
           <SoraButton variant="primary" @click="handleSaveNewConnection">Lưu kết nối</SoraButton>
         </div>
         <p
@@ -194,6 +241,31 @@ async function handleSavePrompt() {
         >
           {{ testResult.message }}
         </p>
+        <p v-if="modelsError" class="sora-cai-dat__test-result sora-cai-dat__test-result--error">
+          {{ modelsError }}
+        </p>
+        <p v-if="newConnDefaultModelId" class="sora-cai-dat__model-selected">
+          Model mặc định: <strong>{{ newConnDefaultModelId }}</strong>
+        </p>
+
+        <table v-if="availableModels.length > 0" class="sora-model-table">
+          <thead>
+            <tr>
+              <th>Mã model</th>
+              <th>Tên hiển thị</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="model in availableModels" :key="model.id">
+              <td class="sora-model-table__id">{{ model.id }}</td>
+              <td><SoraInput v-model="model.displayName" /></td>
+              <td>
+                <SoraButton variant="secondary" @click="handleSelectModel(model)">Chọn</SoraButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </section>
     </div>
 
@@ -327,7 +399,43 @@ async function handleSavePrompt() {
       &--end {
         justify-content: flex-end;
       }
+
+      &-left {
+        display: flex;
+        gap: v.$space-3;
+      }
     }
+  }
+
+  &__model-selected {
+    margin: 0;
+    font-size: v.$font-size-sm;
+    color: v.$color-text-muted;
+  }
+}
+
+.sora-model-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: v.$color-text-muted;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 6px 8px;
+  }
+
+  td {
+    padding: 6px 8px;
+    border-top: 1px solid v.$color-border;
+  }
+
+  &__id {
+    font-family: monospace;
+    font-size: v.$font-size-sm;
   }
 }
 

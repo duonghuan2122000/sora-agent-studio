@@ -82,6 +82,12 @@ func (a *App) TestConnection(conn types.ModelConnection) types.ConnectionTestRes
 	return a.connections.TestConnection(conn)
 }
 
+// ListRemoteModels gọi GET {base_url}/models của conn (form data hoặc bản ghi đã lưu) và trả
+// về danh sách model khả dụng để FE đổ vào bảng editable (S-05).
+func (a *App) ListRemoteModels(conn types.ModelConnection) ([]types.RemoteModel, error) {
+	return a.connections.ListRemoteModels(conn)
+}
+
 // ListConversations trả về toàn bộ phiên hội thoại đã lưu, mới nhất trước.
 func (a *App) ListConversations() ([]types.Conversation, error) {
 	return a.history.ListConversations()

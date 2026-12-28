@@ -18,6 +18,10 @@ export function ListConnections() {
   return window['go']['main']['App']['ListConnections']();
 }
 
+export function ListRemoteModels(arg1) {
+  return window['go']['main']['App']['ListRemoteModels'](arg1);
+}
+
 export function SaveConnection(arg1) {
   return window['go']['main']['App']['SaveConnection'](arg1);
 }
