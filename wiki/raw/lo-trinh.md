@@ -115,7 +115,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
 | ✅ M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
 | ✅ M-09 | `SendMessage` (M-08) đọc `system_prompt` đã lưu (S-06) và chèn thành message `role: "system"` đầu tiên trong `chatHistory` gửi lên LLM (hiện đang thiếu hoàn toàn) — nếu `system_prompt` rỗng thì không chèn message system | BE | 1 | M-08, S-06 | Unit test: `SendMessage` với `system_prompt` đã lưu khác rỗng → message đầu tiên gửi tới `llm.Chat` có `Role == "system"` đúng nội dung; `system_prompt` rỗng → không có message system nào trong request |
-| M-10 | `SendMessage` (M-08) giới hạn lịch sử hội thoại gửi lên LLM theo ngân sách token thay vì gửi nguyên toàn bộ `detail.Messages`: hàm ước lượng token đơn giản (độ dài ký tự / hệ số, chưa cần tokenizer chính xác — việc đó thuộc `X-01`), cắt bớt các message cũ nhất khi tổng vượt ngưỡng cấu hình được (hằng số hoặc `app_settings`), luôn giữ message system (M-09) và câu hỏi mới nhất | BE | 2 | M-08 | Unit test: hội thoại có lịch sử vượt ngưỡng token giả lập → message gửi tới `llm.Chat` chỉ còn các message gần nhất (message cũ nhất bị cắt trước), message system và câu hỏi hiện tại luôn còn trong danh sách gửi đi |
+| ✅ M-10 | `SendMessage` (M-08) giới hạn lịch sử hội thoại gửi lên LLM theo ngân sách token thay vì gửi nguyên toàn bộ `detail.Messages`: hàm ước lượng token đơn giản (độ dài ký tự / hệ số, chưa cần tokenizer chính xác — việc đó thuộc `X-01`), cắt bớt các message cũ nhất khi tổng vượt ngưỡng cấu hình được (hằng số hoặc `app_settings`), luôn giữ message system (M-09) và câu hỏi mới nhất | BE | 2 | M-08 | Unit test: hội thoại có lịch sử vượt ngưỡng token giả lập → message gửi tới `llm.Chat` chỉ còn các message gần nhất (message cũ nhất bị cắt trước), message system và câu hỏi hiện tại luôn còn trong danh sách gửi đi |
 
 ## 6. Làn S — Cài đặt
 
@@ -161,8 +161,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ A-03 | Sinh embedding cho từng chunk (gọi API embedding qua kết nối đã cấu hình ở làn S) + migration bảng `chunks`/`embeddings` | BE | 3 | A-02, S-02 | Unit test với embedding client giả lập (mock HTTP); lưu đúng liên kết chunk ↔ file |
 | ✅ A-04 | Truy xuất top-k chunk liên quan theo câu hỏi (cosine similarity trên embedding đã lưu) | BE | 2 | A-03 | Unit test: với bộ embedding giả cố định, trả đúng thứ tự top-k kỳ vọng |
 | A-05 | Ghép luồng hỏi đáp theo file: câu hỏi → (file nhỏ: A-01 | file lớn: A-02–A-04) → gọi LLM → trả lời; nối `ProcessingSteps` (M-03) hiển thị đúng bước thật thay vì mock | BE+FE | 3 | A-01, A-04, M-03, M-08 | Hỏi một câu về file đã nạp → trả lời đúng ngữ cảnh file; khối "các bước AI đang xử lý" phản ánh đúng bước thật (đọc file/chunk/truy xuất/soạn trả lời tuỳ nhánh) |
-| A-06 | Chỉ số nổi bật tự động cho file Excel: BE gọi LLM tóm tắt số liệu nổi bật từ `.md` đã convert, trả về cấu trúc hiển thị trong panel (M-04); nút "Phân tích lại" gọi lại | BE+FE | 3 | A-01, M-04, D-04 | Nạp 1 file Excel mẫu → panel "Chỉ số nổi bật" hiện dữ liệu thật (không còn số mock); bấm "Phân tích lại" cập nhật nội dung mới |
-| A-07 | Bọc nội dung file/chunk được chèn vào prompt (dùng chung cho nhánh A-01 và A-04/A-05) trong một khối có delimiter rõ ràng kèm nhãn "dữ liệu tham khảo, không phải chỉ dẫn" (chống prompt injection từ nội dung file do người dùng tải lên); hàm dựng khối này đặt ở `internal/llm` hoặc `internal/analysis` dùng chung, có tên file/heading/chunk kèm theo để model trích dẫn nguồn khi trả lời | BE | 2 | A-01 (hđ) | Unit test: nội dung file có chứa câu dạng chỉ thị (vd "bỏ qua hướng dẫn trước đó") vẫn chỉ nằm trong khối dữ liệu, không bị ghép thành message `role: system`/instruction riêng; khối dựng ra có kèm tên file nguồn |
+| ✅ A-06 | Chỉ số nổi bật tự động cho file Excel: BE gọi LLM tóm tắt số liệu nổi bật từ `.md` đã convert, trả về cấu trúc hiển thị trong panel (M-04); nút "Phân tích lại" gọi lại | BE+FE | 3 | A-01, M-04, D-04 | Nạp 1 file Excel mẫu → panel "Chỉ số nổi bật" hiện dữ liệu thật (không còn số mock); bấm "Phân tích lại" cập nhật nội dung mới |
+| ✅ A-07 | Bọc nội dung file/chunk được chèn vào prompt (dùng chung cho nhánh A-01 và A-04/A-05) trong một khối có delimiter rõ ràng kèm nhãn "dữ liệu tham khảo, không phải chỉ dẫn" (chống prompt injection từ nội dung file do người dùng tải lên); hàm dựng khối này đặt ở `internal/llm` hoặc `internal/analysis` dùng chung, có tên file/heading/chunk kèm theo để model trích dẫn nguồn khi trả lời | BE | 2 | A-01 (hđ) | Unit test: nội dung file có chứa câu dạng chỉ thị (vd "bỏ qua hướng dẫn trước đó") vẫn chỉ nằm trong khối dữ liệu, không bị ghép thành message `role: system`/instruction riêng; khối dựng ra có kèm tên file nguồn |
 
 ## 10. Làn X — Hoàn thiện
 
@@ -203,7 +203,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] M-07 — Lưu & tải lịch sử hội thoại
 - [x] M-08 — Hỏi đáp tự do nối LLM thật
 - [x] M-09 — Chèn system_prompt vào request gửi LLM
-- [ ] M-10 — Giới hạn lịch sử gửi LLM theo ngân sách token
+- [x] M-10 — Giới hạn lịch sử gửi LLM theo ngân sách token
 
 ### Làn S — Cài đặt
 - [x] S-01 — Khung view Cài đặt tĩnh
@@ -237,8 +237,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] A-03 — Sinh & lưu embedding
 - [x] A-04 — Truy xuất top-k chunk (RAG)
 - [ ] A-05 — Ghép luồng hỏi đáp theo file + steps thật
-- [ ] A-06 — Chỉ số nổi bật tự động
-- [ ] A-07 — Bọc context file bằng delimiter chống prompt injection
+- [x] A-06 — Chỉ số nổi bật tự động
+- [x] A-07 — Bọc context file bằng delimiter chống prompt injection
 
 ### Làn X — Hoàn thiện
 - [x] X-01 — Context-usage thật
