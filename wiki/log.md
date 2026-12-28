@@ -138,3 +138,9 @@ Cập nhật `kien-truc-ky-thuat` (thêm mục "Cache convert + overlay kéo-th�
 Ingest wiki-note của 3 hạng mục: M-08 (nối Hỏi đáp tự do với LLM thật qua package `internal/llm`, IPC `SendMessage`, không streaming — làn M hoàn tất toàn bộ), F-06 (nối IPC `UploadFile` thật vào sidebar "File trong phiên này", trạng thái theo event khớp `file.id` — làn F hoàn tất toàn bộ), A-02 (chunk Markdown theo heading/đoạn, package mới `internal/analysis`).
 
 Cập nhật `kien-truc-ky-thuat` (thêm mục "Hỏi đáp nối LLM thật + nạp file thật", "Chunk nội dung Markdown", ghi nhận xung đột merge thật giữa M-08/F-06 ở `HoiDapView.vue` và fix phụ mixin SCSS từ M-08), `man-hinh-hoi-dap-cai-dat` (3 mục đã hoàn thành, làn M/F hoàn tất), `lo-trinh-va-lan` (trạng thái làn M/F/D/A). `docs/lo-trinh.md`: đánh `✅ M-08`, `✅ F-06`, `✅ A-02`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | Batch D-05, A-03, X-03
+- D-05: FE hiển thị khối markdown thật (nối GetOrConvert, D-04) + export `.md` qua dialog hệ điều hành; message hiển thị cục bộ, không lưu DB.
+- A-03: package `internal/embedding` sinh & lưu embedding cho chunk (A-02) qua API embedding đã cấu hình ở làn S; bảng `chunks`/`embeddings` (migration 0007).
+- X-03: verify đóng gói Linux (`wails build` + `xvfb-run`), cài CLI `wails` trong môi trường cloud — nay có thể generate binding thật thay vì sửa tay.
+- Trang đụng tới: kien-truc-ky-thuat.md, moi-truong-thi-cong.md, man-hinh-hoi-dap-cai-dat.md, lo-trinh-va-lan.md, index.md.
