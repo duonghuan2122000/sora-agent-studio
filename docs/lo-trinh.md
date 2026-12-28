@@ -138,6 +138,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
 | ✅ F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
 | ✅ F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
+| F-07 | `UploadFile` (F-05) sao chép file vào thư mục lưu trữ riêng của app (thư mục user data, đặt tên theo `file_id` + đuôi gốc) thay vì chỉ giữ đường dẫn gốc; các bước đọc/convert sau đó (parser, `GetOrConvert`) dùng bản sao này — tránh mất nội dung khi người dùng xoá/di chuyển file gốc sau khi đã upload | BE | 2 | F-05 | Cột `files` lưu đường dẫn bản sao (không phải đường dẫn gốc); unit test: xoá file gốc ngay sau khi `UploadFile` xong, convert/đọc lại vẫn thành công; file cũ không còn tham chiếu bị dọn khi xoá bản ghi `files` tương ứng |
 
 ## 8. Làn D — Chuyển đổi sang `.md`
 
@@ -216,6 +217,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] F-04 — Spike OCR PDF scan
 - [x] F-05 — IPC UploadFile + event tiến trình
 - [x] F-06 — FE nối nạp file thật
+- [ ] F-07 — Sao chép file upload vào thư mục lưu trữ riêng của app
 
 ### Làn D — Chuyển đổi `.md`
 - [x] D-01 — Converter Excel → Markdown
