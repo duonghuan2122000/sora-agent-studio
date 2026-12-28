@@ -18,13 +18,13 @@ import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
-import { ExportMarkdownFile, ListConversations } from '../../wailsjs/go/main/App'
+import { ExportMarkdownFile, ListConversations, SelectFiles } from '../../wailsjs/go/main/App'
 import type { Conversation } from '../shared/types'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
 // F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
-const { files: sessionFiles, uploadFiles } = useSessionFiles()
+const { files: sessionFiles, uploadFiles, uploadFilePaths } = useSessionFiles()
 
 // A-06: chỉ số nổi bật thật cho file Excel mới nhất đã nạp xong trong phiên, thay số mock
 const { cards: highlightCards, loading: highlightsLoading, error: highlightsError, analyze: analyzeHighlights } =
@@ -135,14 +135,12 @@ watch(
 
 const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
 
-const fileInputRef = ref<HTMLInputElement>()
-function openFilePicker() {
-  fileInputRef.value?.click()
-}
-function onFileInputChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  uploadFiles(Array.from(input.files ?? []))
-  input.value = ''
+// R-14: dialog chọn file native của Wails (runtime.OpenMultipleFilesDialog ở Go) thay
+// cho input HTML type=file — tránh app tự đóng khi hủy hộp thoại trên một số bản
+// WebKitGTK. Hủy/đóng hộp thoại trả về mảng rỗng, không phải lỗi.
+async function openFilePicker() {
+  const paths = await SelectFiles().catch(() => [])
+  if (paths.length) uploadFilePaths(paths)
 }
 
 // R-02: danh sách kết nối thật từ Cài đặt (S-03/S-05), thay 3 model mock cũ.
@@ -341,13 +339,6 @@ function onModelSelect(id: string) {
             </svg>
           </template>
         </sora-button>
-        <input
-          ref="fileInputRef"
-          type="file"
-          multiple
-          class="sora-hoi-dap__file-input"
-          @change="onFileInputChange"
-        />
         <sora-button icon-only aria-label="Gửi" :disabled="sending" @click="submit">
           <template #icon>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -690,7 +681,4 @@ function onModelSelect(id: string) {
   flex: 1;
 }
 
-.sora-hoi-dap__file-input {
-  display: none;
-}
 </style>

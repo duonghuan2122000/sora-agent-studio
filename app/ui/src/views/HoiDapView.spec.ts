@@ -4,8 +4,9 @@ import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
 import { FILE_PARSING_DONE, FILE_PARSING_STARTED, CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
 
-const { uploadFileMock, listeners } = vi.hoisted(() => ({
+const { uploadFileMock, selectFilesMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
+  selectFilesMock: vi.fn(async () => [] as string[]),
   listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
 }))
 
@@ -34,6 +35,7 @@ const getConversationMock = vi.fn(async (id: number) => ({
 
 vi.mock('../../wailsjs/go/main/App', () => ({
   UploadFile: uploadFileMock,
+  SelectFiles: selectFilesMock,
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
   ListConnections: () => listConnectionsMock(),
   SetDefaultConnection: (id: number) => setDefaultConnectionMock(id),
@@ -256,15 +258,27 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('Đang xử lý...')
   })
 
-  it('chọn file qua hộp thoại chọn file (nút đính kèm) → cũng gọi UploadFile (F-06)', async () => {
+  it('bấm icon đính kèm file → mở dialog chọn file native (SelectFiles), chọn xong vẫn gọi UploadFile (F-06)', async () => {
+    selectFilesMock.mockResolvedValueOnce(['/tmp/b.docx'])
     const wrapper = mount(HoiDapView)
-    const input = wrapper.find('.sora-hoi-dap__file-input')
-    const file = new File(['x'], 'b.docx')
 
-    Object.defineProperty(input.element, 'files', { value: [file] })
-    await input.trigger('change')
+    await wrapper.find('[aria-label="Đính kèm file"]').trigger('click')
+    await flushPromises()
 
-    expect(uploadFileMock).toHaveBeenCalledWith('b.docx')
+    expect(selectFilesMock).toHaveBeenCalled()
+    expect(uploadFileMock).toHaveBeenCalledWith('/tmp/b.docx')
+  })
+
+  it('R-14: hủy/đóng hộp thoại chọn file (SelectFiles trả về mảng rỗng) → không gọi UploadFile, không lỗi, app vẫn dùng được', async () => {
+    selectFilesMock.mockResolvedValueOnce([])
+    const wrapper = mount(HoiDapView)
+
+    await wrapper.find('[aria-label="Đính kèm file"]').trigger('click')
+    await flushPromises()
+
+    expect(selectFilesMock).toHaveBeenCalled()
+    expect(uploadFileMock).not.toHaveBeenCalled()
+    expect(wrapper.find('.sora-hoi-dap__input').exists()).toBe(true)
   })
 
   it('chọn file làm ngữ cảnh câu hỏi → SendMessage nhận đúng fileID đã chọn (A-05)', async () => {
