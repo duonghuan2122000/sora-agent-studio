@@ -297,4 +297,26 @@ describe('HoiDapView', () => {
 
     expect(setDefaultConnectionMock).toHaveBeenCalledWith(2)
   })
+
+  it('render markdown thật cho câu trả lời AI, giữ text thuần cho câu hỏi user, và sanitize HTML nguy hiểm (R-08)', async () => {
+    const reply: Message = {
+      id: 2,
+      conversationId: 9,
+      role: 'assistant',
+      content: '**Đậm** và <img src=x onerror="alert(1)">\n\n- mục 1\n- mục 2',
+      createdAt: 'x',
+    }
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, '**Không phải in đậm**')
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    expect(bubbles[0].text()).toContain('**Không phải in đậm**')
+
+    const assistantMarkdown = bubbles[1].find('.sora-hoi-dap__markdown')
+    expect(assistantMarkdown.find('strong').exists()).toBe(true)
+    expect(assistantMarkdown.find('li').exists()).toBe(true)
+    expect(assistantMarkdown.html()).not.toContain('**')
+    expect(assistantMarkdown.html()).not.toContain('onerror')
+  })
 })
