@@ -144,3 +144,12 @@ Cập nhật `kien-truc-ky-thuat` (thêm mục "Hỏi đáp nối LLM thật + n
 - A-03: package `internal/embedding` sinh & lưu embedding cho chunk (A-02) qua API embedding đã cấu hình ở làn S; bảng `chunks`/`embeddings` (migration 0007).
 - X-03: verify đóng gói Linux (`wails build` + `xvfb-run`), cài CLI `wails` trong môi trường cloud — nay có thể generate binding thật thay vì sửa tay.
 - Trang đụng tới: kien-truc-ky-thuat.md, moi-truong-thi-cong.md, man-hinh-hoi-dap-cai-dat.md, lo-trinh-va-lan.md, index.md.
+
+## [2026-12-28] ingest | Batch F-07, A-04, X-04 (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục một worktree/nhánh riêng (chế độ `--batch`, chưa sửa `docs/lo-trinh.md`/`wiki/`):
+- **F-07** (PR #78, `feature/F-07`): khép lại làn F — `UploadFile` nay copy file nguồn vào thư mục user data riêng (`<user-data>/sora-agent-studio/files/YYYY/MM/<file_id>.<ext>`), cột `files.path` trỏ bản sao (không còn đường dẫn gốc); `files.Repository.Delete` mới dọn file vật lý khi xoá bản ghi.
+- **A-04** (PR #77, `feature/A-04`): `(*embedding.Repository).TopKChunks` — truy xuất top-k chunk theo cosine similarity trên embedding đã lưu (A-03), cùng gói `embedding`, tolerant với vector hỏng/norm 0.
+- **X-04** (PR #76, `feature/X-04`, spike 3 giờ): đánh giá 3 phương án mã hoá toàn bộ SQLite tại rest — SQLCipher không khả thi (xung đột CGO với `modernc.org/sqlite`), mã hoá tầng OS không khuyến nghị tự xây, mã hoá riêng cột theo pattern S-08 khả thi/khuyến nghị. Đề xuất `X-04a`/`X-04b` thi công thật sau. Kết luận ghi trực tiếp vào `docs/cong-nghe.md` mục bảo mật dữ liệu (PR riêng #76 cập nhật trực tiếp, ngoại lệ cho phép như F-04 trước đây).
+
+Cập nhật `kien-truc-ky-thuat` (3 mục mới: "Lưu trữ bản sao file upload (F-07)", "Truy xuất top-k chunk theo câu hỏi (A-04)", "Spike mã hoá SQLite tại rest (X-04)"), `nghiep-vu-cot-loi` (mục Phân tích — nêu rõ còn thiếu A-05 để ghép RAG vào luồng hỏi đáp), `lo-trinh-va-lan` (trạng thái làn F hoàn tất toàn bộ, làn A có A-02/A-03/A-04 ✅, làn X có X-03/X-04 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ F-07`, `✅ A-04`, `✅ X-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`, `cong-nghe.md` (mục bảo mật dữ liệu, theo thay đổi của PR #76).
