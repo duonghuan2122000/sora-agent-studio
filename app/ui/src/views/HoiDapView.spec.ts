@@ -17,4 +17,25 @@ describe('HoiDapView', () => {
     expect(wrapper.findAll('.sora-chat-bubble').length).toBeGreaterThan(0)
     expect(wrapper.find('.sora-hoi-dap__input-bar textarea').exists()).toBe(true)
   })
+
+  it('ẩn panel "Chỉ số nổi bật" mặc định và toggle được qua nút header', async () => {
+    const wrapper = mount(HoiDapView)
+
+    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
+
+    const toggle = wrapper.find('.sora-hoi-dap__insight-toggle')
+    await toggle.trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
+
+    await toggle.trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
+  })
+
+  it('hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời', async () => {
+    const wrapper = mount(HoiDapView)
+
+    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
+    await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
+  })
 })
