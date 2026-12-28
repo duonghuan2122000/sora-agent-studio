@@ -17,6 +17,9 @@ Hai view chính của app, mỗi làn sở hữu file view riêng trong `app/ui/
 - **S-03 — nối IPC thật vào tab Model** (`app/ui/src/composables/useConnections.ts` mới + sửa `CaiDatView.vue`): tab "Model & Provider" bỏ mock, gọi `ListConnections`/`SaveConnection`/`DeleteConnection`/`SetDefaultConnection` thật qua composable. Quyết định quan trọng: môi trường cloud không có `wails` CLI nên không chạy được `wails generate module` để tự sinh binding JS — đã bổ sung thủ công 4 khai báo hàm vào `app/ui/wailsjs/go/main/App.d.ts`/`App.js` đúng format `wails generate` sẽ tạo (gọi `window['go']['main']['App']['<Method>']`); chạy generate thật sau này cho kết quả tương đương, không cần đổi composable.
 - **M-07 — BE lưu lịch sử hội thoại** (`app/core/internal/history/`, migration `0004_history.sql` — đổi từ `0003` vì trùng số với migration của S-06 chạy song song): bảng `conversations`/`messages`, IPC `ListConversations`/`GetConversation`/`SaveMessage` bind trên `App`. Type `Conversation`/`Message`/`ConversationDetail` thêm cuối `types.go`/`types.ts`. Quyết định: không có IPC `CreateConversation` riêng (lộ trình không liệt kê) — `SaveMessage` tự tạo conversation mới khi `conversationId == 0` (title lấy 80 ký tự đầu nội dung), để UI chỉ cần gọi một hàm khi bắt đầu hội thoại mới.
 - **S-06 — BE app_settings** (`app/core/internal/settings/`, migration `0003_app_settings.sql`): bảng key/value, IPC `GetSetting`/`SaveSetting` bind trên `App`, seed mặc định `system_prompt` khi DB rỗng. Không thêm type/event dùng chung (chỉ dùng `string` nguyên thuỷ).
+- **M-02 — ContextUsageBadge** (`app/ui/src/components/ContextUsageBadge.vue`, mới, chưa prefix `sora-*` vì đặc thù view Hỏi đáp): nhận props `used`/`total`, compose lại `sora-progress` (C-07) thay vì tự vẽ; `%` = `Math.min(100, Math.round(used/total*100))`, `total<=0` → 0%. Gắn vào header `HoiDapView.vue` với mock `{used, total}`, chờ X-01 nối BE thật.
+- **M-05 — SoraChatErrorCard** (`app/ui/src/components/sora-chat-error-card/`): 2 biến thể `network`/`unknown`, props `kind`/`message?`/`errorCode?` (mặc định `ERR_AGENT_0x7F`), emit `retry` + `view-detail` (biến thể `unknown`); component chỉ emit, không tự gọi lại API — nối state lỗi thật thuộc X-02.
+- **S-04 — IPC TestConnection** (`app/core/internal/connections/` + bind `App.TestConnection`): gọi `GET {baseUrl}/models` (cùng endpoint S-05 sẽ dùng) với header xác thực, timeout 5s; nhận nguyên `ModelConnection` (form data FE) thay vì chỉ `id`; không throw Go error cho lỗi mạng/HTTP/timeout — gói vào `ConnectionTestResult{ok, message}` để FE hiển thị trực tiếp dưới nút "Kiểm tra kết nối" (`CaiDatView.vue`).
 
 ## Lưu ý vận hành
 
@@ -24,5 +27,5 @@ Hai hạng mục BE chạy song song (M-07, S-06) cùng chọn số version migr
 
 ## Còn lại
 
-- Làn `M`: M-02 (context-usage badge), M-03 (các bước AI đang xử lý), M-04 (panel chỉ số nổi bật), M-05 (state lỗi), M-06 (overlay kéo-thả), M-08 (nối LLM thật — phụ thuộc M-07 vừa xong).
-- Làn `S`: S-04 (kiểm tra kết nối), S-05 (tải danh sách model), S-07 (nối tab Prompt — phụ thuộc S-06 vừa xong).
+- Làn `M`: M-03 (các bước AI đang xử lý), M-04 (panel chỉ số nổi bật), M-06 (overlay kéo-thả), M-08 (nối LLM thật — phụ thuộc M-07 vừa xong).
+- Làn `S`: S-05 (tải danh sách model — phụ thuộc S-04 vừa xong), S-07 (nối tab Prompt — phụ thuộc S-06 vừa xong).

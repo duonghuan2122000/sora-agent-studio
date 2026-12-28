@@ -79,3 +79,9 @@ Ba hạng mục chạy song song qua `/sora-new-features`:
 **Lưu ý vận hành phát hiện khi gộp**: M-07 và S-06 (chạy song song, không thấy nhau) đều chọn số version migration `0003` — trùng khoá chính `schema_migrations.version`. Đã đổi migration của M-07 thành `0004_history.sql` ngay trên nhánh `feature/M-07` trước khi merge (không đổi S-06, giữ `0003_app_settings.sql`).
 
 Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 hạng mục + mục "Lưu ý vận hành" về trùng version migration), `kien-truc-ky-thuat` (quy ước composable `app/ui/src/composables/`, giới hạn môi trường không có `wails` CLI), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-07`, `✅ S-03`, `✅ S-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | Batch M-02, M-05, S-04
+
+Ingest wiki-note của 3 hạng mục: M-02 (ContextUsageBadge, compose lại sora-progress), M-05 (SoraChatErrorCard, 2 biến thể network/unknown), S-04 (IPC TestConnection, mẫu kết quả {ok, message} thay vì throw error — dùng chung endpoint GET /models với S-05 sắp tới).
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành), `kien-truc-ky-thuat` (mẫu IPC trả {ok, message} cho lỗi nghiệp vụ), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-02`, `✅ M-05`, `✅ S-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
