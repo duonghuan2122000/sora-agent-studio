@@ -79,3 +79,36 @@ func TestCreate(t *testing.T) {
 		t.Fatalf("expected 1 row in files, got %d", count)
 	}
 }
+
+func TestGetOrConvert_CachesResult(t *testing.T) {
+	repo := newTestRepo(t)
+	rec, err := repo.Create("/tmp/bao-cao.xlsx", "bao-cao.xlsx", "excel")
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	calls := 0
+	convert := func() (string, error) {
+		calls++
+		return "## sheet1\n\n| a |", nil
+	}
+
+	md1, err := repo.GetOrConvert(rec.ID, convert)
+	if err != nil {
+		t.Fatalf("GetOrConvert lần 1: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected converter gọi 1 lần, got %d", calls)
+	}
+
+	md2, err := repo.GetOrConvert(rec.ID, convert)
+	if err != nil {
+		t.Fatalf("GetOrConvert lần 2: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected converter KHÔNG gọi lại ở lần 2 (cache), got %d lần gọi", calls)
+	}
+	if md1 != md2 {
+		t.Fatalf("expected cache trả cùng nội dung, got %q vs %q", md1, md2)
+	}
+}

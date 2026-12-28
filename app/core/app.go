@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"sora-agent-studio/core/internal/connections"
+	"sora-agent-studio/core/internal/converter"
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
@@ -171,6 +172,45 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 		"file": rec,
 	})
 	return rec, nil
+}
+
+// GetOrConvert trả về nội dung Markdown của file fileId, lấy từ cache
+// (bảng file_conversions) nếu đã convert trước đó, convert mới và ghi cache
+// nếu chưa (D-04).
+func (a *App) GetOrConvert(fileID int64) (string, error) {
+	rec, err := a.files.GetByID(fileID)
+	if err != nil {
+		return "", err
+	}
+	return a.files.GetOrConvert(fileID, func() (string, error) {
+		return convertFileToMarkdown(rec.Path, rec.FileType)
+	})
+}
+
+// convertFileToMarkdown parse file theo path/fileType rồi chuyển sang Markdown.
+func convertFileToMarkdown(path, fileType string) (string, error) {
+	switch fileType {
+	case "excel":
+		sheets, err := parser.ParseExcel(path)
+		if err != nil {
+			return "", fmt.Errorf("đọc nội dung file %q: %w", path, err)
+		}
+		return converter.SheetsToMarkdown(sheets), nil
+	case "docx":
+		blocks, err := parser.ParseDocx(path)
+		if err != nil {
+			return "", fmt.Errorf("đọc nội dung file %q: %w", path, err)
+		}
+		return converter.ConvertDocxToMarkdown(blocks), nil
+	case "pdf":
+		pages, err := parser.ParsePDF(path)
+		if err != nil {
+			return "", fmt.Errorf("đọc nội dung file %q: %w", path, err)
+		}
+		return converter.PDFToMarkdown(pages), nil
+	default:
+		return "", fmt.Errorf("định dạng file không được hỗ trợ: %q", fileType)
+	}
 }
 
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng
