@@ -9,6 +9,7 @@ import (
 
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/database"
+	"sora-agent-studio/core/internal/history"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -17,6 +18,7 @@ type App struct {
 	ctx         context.Context
 	db          *sql.DB
 	connections *connections.Repository
+	history     *history.Repository
 }
 
 // NewApp creates a new App application struct
@@ -48,6 +50,7 @@ func (a *App) startup(ctx context.Context) {
 
 	a.db = db
 	a.connections = connections.New(db)
+	a.history = history.New(db)
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -68,6 +71,34 @@ func (a *App) DeleteConnection(id int64) error {
 // SetDefaultConnection đặt kết nối id làm mặc định duy nhất.
 func (a *App) SetDefaultConnection(id int64) error {
 	return a.connections.SetDefault(id)
+}
+
+// ListConversations trả về toàn bộ phiên hội thoại đã lưu, mới nhất trước.
+func (a *App) ListConversations() ([]types.Conversation, error) {
+	return a.history.ListConversations()
+}
+
+// GetConversation trả về một phiên hội thoại cùng toàn bộ message của nó theo id.
+func (a *App) GetConversation(id int64) (types.ConversationDetail, error) {
+	return a.history.GetConversation(id)
+}
+
+// SaveMessage thêm một message vào phiên hội thoại conversationId. Nếu conversationId == 0,
+// tạo mới một phiên hội thoại (title lấy từ content, cắt ngắn) rồi thêm message vào đó.
+// Trả về message đã lưu (bao gồm conversationId thực tế).
+func (a *App) SaveMessage(conversationID int64, role, content string) (types.Message, error) {
+	if conversationID == 0 {
+		title := content
+		if len(title) > 80 {
+			title = title[:80]
+		}
+		conv, err := a.history.CreateConversation(title)
+		if err != nil {
+			return types.Message{}, err
+		}
+		conversationID = conv.ID
+	}
+	return a.history.SaveMessage(conversationID, role, content)
 }
 
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng

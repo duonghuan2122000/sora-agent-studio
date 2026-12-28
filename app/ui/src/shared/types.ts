@@ -25,3 +25,26 @@ export interface ModelConnection {
   authHeader: string;
   isDefault: boolean;
 }
+
+/** Conversation mô tả một phiên hội thoại (bảng conversations). */
+export interface Conversation {
+  id: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Message mô tả một tin nhắn trong một phiên hội thoại (bảng messages). */
+export interface Message {
+  id: number;
+  conversationId: number;
+  role: string;
+  content: string;
+  createdAt: string;
+}
+
+/** ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho GetConversation. */
+export interface ConversationDetail {
+  conversation: Conversation;
+  messages: Message[];
+}

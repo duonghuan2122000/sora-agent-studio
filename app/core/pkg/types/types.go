@@ -26,3 +26,27 @@ type ModelConnection struct {
 	AuthHeader     string `json:"authHeader"`
 	IsDefault      bool   `json:"isDefault"`
 }
+
+// Conversation mô tả một phiên hội thoại (bảng conversations).
+type Conversation struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// Message mô tả một tin nhắn trong một phiên hội thoại (bảng messages).
+type Message struct {
+	ID             int64  `json:"id"`
+	ConversationID int64  `json:"conversationId"`
+	Role           string `json:"role"`
+	Content        string `json:"content"`
+	CreatedAt      string `json:"createdAt"`
+}
+
+// ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho
+// kết quả GetConversation qua IPC.
+type ConversationDetail struct {
+	Conversation Conversation `json:"conversation"`
+	Messages     []Message    `json:"messages"`
+}
