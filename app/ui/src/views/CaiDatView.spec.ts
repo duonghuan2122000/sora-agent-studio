@@ -15,12 +15,18 @@ const sample: ModelConnection[] = [
   },
 ]
 
+const settingsStore: Record<string, string> = { system_prompt: '', user_prompt_default: 'Mặc định của tôi' }
+
 vi.mock('../../wailsjs/go/main/App', () => ({
   ListConnections: vi.fn(async () => sample),
   SaveConnection: vi.fn(async (c: ModelConnection) => ({ ...c, id: c.id || 2 })),
   DeleteConnection: vi.fn(async () => {}),
   SetDefaultConnection: vi.fn(async () => {}),
   TestConnection: vi.fn(async () => ({ ok: true, message: 'Kết nối thành công' })),
+  GetSetting: vi.fn(async (key: string) => settingsStore[key] ?? ''),
+  SaveSetting: vi.fn(async (key: string, value: string) => {
+    settingsStore[key] = value
+  }),
 }))
 
 describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
@@ -72,5 +78,52 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
 
     expect(TestConnection).toHaveBeenCalledWith(expect.objectContaining({ baseUrl: 'https://api.openai.com/v1' }))
     expect(wrapper.find('.sora-cai-dat__test-result').text()).toBe('Kết nối thành công')
+  })
+})
+
+describe('CaiDatView — tab Prompt & Instruction (S-07, IPC thật)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    settingsStore.system_prompt = ''
+    settingsStore.user_prompt_default = 'Mặc định của tôi'
+  })
+
+  async function openPromptTab() {
+    const wrapper = mount(CaiDatView)
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text() === 'Prompt & Instruction')?.trigger('click')
+    await flushPromises()
+    return wrapper
+  }
+
+  it('tải system prompt (mặc định khi DB rỗng) và user prompt mặc định từ IPC', async () => {
+    const wrapper = await openPromptTab()
+
+    const textareas = wrapper.findAll('textarea')
+    expect(textareas[0].element.value).toContain('Sora Agent Studio')
+    expect(textareas[1].element.value).toBe('Mặc định của tôi')
+  })
+
+  it('sửa và lưu gọi SaveSetting cho cả hai key rồi hiển thị "Đã lưu"', async () => {
+    const { SaveSetting } = await import('../../wailsjs/go/main/App')
+    const wrapper = await openPromptTab()
+
+    await wrapper.findAll('textarea')[1].setValue('Hướng dẫn mới')
+    await wrapper.findAll('button').find((b) => b.text() === 'Lưu thay đổi')?.trigger('click')
+    await flushPromises()
+
+    expect(SaveSetting).toHaveBeenCalledWith('system_prompt', expect.any(String))
+    expect(SaveSetting).toHaveBeenCalledWith('user_prompt_default', 'Hướng dẫn mới')
+    expect(wrapper.find('.sora-cai-dat__test-result').text()).toBe('Đã lưu.')
+  })
+
+  it('nút "Khôi phục mặc định" trả system prompt về giá trị gốc', async () => {
+    const wrapper = await openPromptTab()
+
+    await wrapper.findAll('textarea')[0].setValue('Prompt đã sửa')
+    await wrapper.findAll('button').find((b) => b.text() === 'Khôi phục mặc định')?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.findAll('textarea')[0].element.value).toContain('Sora Agent Studio')
   })
 })
