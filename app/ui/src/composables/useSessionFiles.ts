@@ -41,11 +41,16 @@ export function useSessionFiles() {
 
   /** Gọi IPC UploadFile cho mỗi file — lỗi đã được phản ánh qua event nên nuốt reject ở đây. */
   function uploadFiles(fileList: File[]) {
-    for (const file of fileList) {
-      const path = (file as unknown as { path?: string }).path || file.name
+    const paths = fileList.map((file) => (file as unknown as { path?: string }).path || file.name)
+    uploadFilePaths(paths)
+  }
+
+  /** R-14: nạp file trực tiếp từ đường dẫn (dialog chọn file native, không qua input HTML). */
+  function uploadFilePaths(paths: string[]) {
+    for (const path of paths) {
       UploadFile(path).catch(() => {})
     }
   }
 
-  return { files, uploadFiles }
+  return { files, uploadFiles, uploadFilePaths }
 }

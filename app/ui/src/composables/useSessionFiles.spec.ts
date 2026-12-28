@@ -71,4 +71,21 @@ describe('useSessionFiles (F-06)', () => {
     expect(uploadFileMock).toHaveBeenCalledWith('/tmp/e.pdf')
     expect(uploadFileMock).toHaveBeenCalledWith('f.pdf')
   })
+
+  it('R-14: uploadFilePaths gọi UploadFile IPC trực tiếp với đường dẫn từ dialog chọn file native', () => {
+    const { uploadFilePaths } = useSessionFiles()
+
+    uploadFilePaths(['/tmp/g.pdf', '/tmp/h.xlsx'])
+
+    expect(uploadFileMock).toHaveBeenCalledWith('/tmp/g.pdf')
+    expect(uploadFileMock).toHaveBeenCalledWith('/tmp/h.xlsx')
+  })
+
+  it('R-14: uploadFilePaths với mảng rỗng (hủy dialog) không gọi UploadFile', () => {
+    const { uploadFilePaths } = useSessionFiles()
+
+    uploadFilePaths([])
+
+    expect(uploadFileMock).not.toHaveBeenCalled()
+  })
 })
