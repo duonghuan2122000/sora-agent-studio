@@ -345,3 +345,38 @@ func TestTestConnectionEmptyBaseURL(t *testing.T) {
 		t.Fatalf("expected OK=false khi base URL rỗng")
 	}
 }
+
+func TestGetDefaultNoDefault(t *testing.T) {
+	repo := newTestRepo(t)
+
+	_, err := repo.Save(types.ModelConnection{Name: "A", BaseURL: "https://a", APIKey: "k"})
+	if err != nil {
+		t.Fatalf("save: %v", err)
+	}
+
+	_, err = repo.GetDefault()
+	if err != ErrNoDefault {
+		t.Fatalf("expected ErrNoDefault, got %v", err)
+	}
+}
+
+func TestGetDefaultReturnsDefault(t *testing.T) {
+	repo := newTestRepo(t)
+
+	_, err := repo.Save(types.ModelConnection{Name: "A", BaseURL: "https://a", APIKey: "k"})
+	if err != nil {
+		t.Fatalf("save a: %v", err)
+	}
+	saved, err := repo.Save(types.ModelConnection{Name: "B", BaseURL: "https://b", APIKey: "k2", IsDefault: true})
+	if err != nil {
+		t.Fatalf("save b: %v", err)
+	}
+
+	def, err := repo.GetDefault()
+	if err != nil {
+		t.Fatalf("get default: %v", err)
+	}
+	if def.ID != saved.ID || def.Name != "B" {
+		t.Fatalf("unexpected default: %+v", def)
+	}
+}

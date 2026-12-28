@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-// Dữ liệu mock cứng — M-01 chỉ dựng khung tĩnh, chưa nối BE (xem M-07/M-08)
 import { ref } from 'vue'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraSelect from '../components/sora-select/sora-select.vue'
@@ -11,9 +10,24 @@ import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
+import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
+
+// M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
+const { messages, sending, error: chatError, send } = useChat()
+const draft = ref('')
+
+async function submit() {
+  const text = draft.value
+  draft.value = ''
+  await send(text)
+}
+
+function bubbleRole(role: string): 'user' | 'assistant' {
+  return role === 'assistant' ? 'assistant' : 'user'
+}
 
 // F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
 const { files: sessionFiles, uploadFiles } = useSessionFiles()
@@ -44,14 +58,6 @@ const modelOptions = [
   { value: 'llama-3-local', label: 'Llama 3 (local)' },
 ]
 
-const messages = [
-  { id: 1, role: 'user' as const, text: 'Tóm tắt doanh thu và chi phí quý 4 giúp tôi, so với quý 3 tăng hay giảm?' },
-  {
-    id: 2,
-    role: 'assistant' as const,
-    text: 'Doanh thu Q4 đạt 4.82 tỷ, tăng +12.4% so với Q3 (4.29 tỷ). Chi phí vận hành tăng nhẹ +3.1%. Biên lợi nhuận gộp cải thiện từ 31% lên 35%.',
-  },
-]
 </script>
 
 <template>
@@ -126,10 +132,14 @@ const messages = [
       >
         <sora-drag-overlay v-if="isDragging" />
         <div class="sora-hoi-dap__chat">
-          <sora-chat-bubble v-for="m in messages" :key="m.id" :role="m.role">
-            {{ m.text }}
+          <sora-chat-bubble
+            v-for="(m, i) in messages"
+            :key="m.id !== 0 ? m.id : `tmp-${i}`"
+            :role="bubbleRole(m.role)"
+          >
+            {{ m.content }}
             <button
-              v-if="m.id === 2"
+              v-if="m.role === 'assistant' && i === messages.length - 1"
               type="button"
               class="sora-hoi-dap__insight-link"
               @click="showInsight"
@@ -137,6 +147,7 @@ const messages = [
               Xem chỉ số nổi bật →
             </button>
           </sora-chat-bubble>
+          <div v-if="chatError" class="sora-hoi-dap__chat-error">{{ chatError }}</div>
         </div>
 
         <aside v-if="insightVisible" class="sora-hoi-dap__insight">
@@ -174,10 +185,12 @@ const messages = [
 
       <div class="sora-hoi-dap__input-bar">
         <sora-textarea
+          v-model="draft"
           class="sora-hoi-dap__input"
           placeholder="Hỏi bất kỳ điều gì, hoặc đính kèm file để hỏi về nội dung..."
           aria-label="Nhập câu hỏi"
           :rows="1"
+          @keydown.enter.exact.prevent="submit"
         />
         <sora-button variant="secondary" icon-only aria-label="Đính kèm file" @click="openFilePicker">
           <template #icon>
@@ -195,7 +208,7 @@ const messages = [
           class="sora-hoi-dap__file-input"
           @change="onFileInputChange"
         />
-        <sora-button icon-only aria-label="Gửi">
+        <sora-button icon-only aria-label="Gửi" :disabled="sending" @click="submit">
           <template #icon>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M22 2 11 13" />
@@ -336,6 +349,11 @@ const messages = [
   display: flex;
   flex-direction: column;
   gap: v.$space-7;
+}
+
+.sora-hoi-dap__chat-error {
+  color: v.$color-danger;
+  font-size: 13px;
 }
 
 .sora-hoi-dap__insight-toggle {

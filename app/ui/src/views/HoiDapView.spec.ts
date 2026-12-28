@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
+import type { Message } from '../shared/types'
 import { FILE_PARSING_STARTED } from '../shared/events'
 
 const { uploadFileMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
   listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
 }))
+
+const sendMessageMock = vi.fn()
 
 vi.mock('../../wailsjs/runtime/runtime', () => ({
   EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
@@ -20,10 +23,17 @@ vi.mock('../../wailsjs/runtime/runtime', () => ({
 
 vi.mock('../../wailsjs/go/main/App', () => ({
   UploadFile: uploadFileMock,
+  SendMessage: (...args: unknown[]) => sendMessageMock(...args),
 }))
 
 function emit(event: string, payload: unknown) {
   for (const cb of listeners[event] ?? []) cb(payload)
+}
+
+async function askQuestion(wrapper: ReturnType<typeof mount>, text: string) {
+  await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue(text)
+  await wrapper.find('.sora-hoi-dap__input-bar [aria-label="Gửi"]').trigger('click')
+  await flushPromises()
 }
 
 describe('HoiDapView', () => {
@@ -43,8 +53,31 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Tóm tắt báo cáo Q4')
     expect(wrapper.find('.sora-hoi-dap__model-select select').exists()).toBe(true)
 
-    expect(wrapper.findAll('.sora-chat-bubble').length).toBeGreaterThan(0)
     expect(wrapper.find('.sora-hoi-dap__input-bar textarea').exists()).toBe(true)
+  })
+
+  it('gửi câu hỏi qua IPC SendMessage thật và hiển thị câu trả lời (M-08)', async () => {
+    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue(reply)
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'Xin chào')
+
+    expect(sendMessageMock).toHaveBeenCalledWith(0, 'Xin chào')
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    expect(bubbles).toHaveLength(2)
+    expect(bubbles[0].text()).toContain('Xin chào')
+    expect(bubbles[1].text()).toContain('Chào bạn!')
+  })
+
+  it('hiện lỗi và giữ nguyên câu hỏi khi SendMessage thất bại', async () => {
+    sendMessageMock.mockRejectedValue(new Error('gọi model thất bại'))
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'Câu hỏi lỗi')
+
+    expect(wrapper.find('.sora-hoi-dap__chat-error').text()).toBe('gọi model thất bại')
+    expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(1)
   })
 
   it('ẩn panel "Chỉ số nổi bật" mặc định và toggle được qua nút header', async () => {
@@ -61,7 +94,10 @@ describe('HoiDapView', () => {
   })
 
   it('hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời', async () => {
+    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue(reply)
     const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'Xin chào')
 
     expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
     await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')

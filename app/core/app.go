@@ -15,6 +15,7 @@ import (
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/internal/files"
 	"sora-agent-studio/core/internal/history"
+	"sora-agent-studio/core/internal/llm"
 	"sora-agent-studio/core/internal/parser"
 	"sora-agent-studio/core/internal/settings"
 	"sora-agent-studio/core/pkg/events"
@@ -139,6 +140,39 @@ func (a *App) SaveMessage(conversationID int64, role, content string) (types.Mes
 		conversationID = conv.ID
 	}
 	return a.history.SaveMessage(conversationID, role, content)
+}
+
+// SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
+// (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
+// toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
+// đã lưu (M-08). Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả về error — câu hỏi
+// của người dùng vẫn được giữ lại trong lịch sử.
+func (a *App) SendMessage(conversationID int64, content string) (types.Message, error) {
+	userMsg, err := a.SaveMessage(conversationID, "user", content)
+	if err != nil {
+		return types.Message{}, err
+	}
+
+	conn, err := a.connections.GetDefault()
+	if err != nil {
+		return types.Message{}, err
+	}
+
+	detail, err := a.history.GetConversation(userMsg.ConversationID)
+	if err != nil {
+		return types.Message{}, err
+	}
+	chatHistory := make([]llm.ChatMessage, 0, len(detail.Messages))
+	for _, m := range detail.Messages {
+		chatHistory = append(chatHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
+	}
+
+	reply, err := llm.Chat(conn, chatHistory)
+	if err != nil {
+		return types.Message{}, fmt.Errorf("gọi model thất bại: %w", err)
+	}
+
+	return a.history.SaveMessage(userMsg.ConversationID, "assistant", reply)
 }
 
 // GetSetting trả về giá trị của một cài đặt theo key (vd "system_prompt", "user_prompt_default").
