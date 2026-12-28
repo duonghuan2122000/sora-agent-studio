@@ -89,6 +89,14 @@ Mở đầu bằng F-01/F-02/F-03, tất cả nằm trong `app/core/internal/par
 
 Cả 3 struct (`Sheet`, `Block`, `Page`) định nghĩa cục bộ trong `internal/parser`, chưa đưa vào `pkg/types/types.go` vì chưa qua IPC ở các hạng mục này.
 
+## Converter sang Markdown (làn D)
+
+Package mới `app/core/internal/converter/`, song song với `internal/parser/` — mỗi converter nhận trực tiếp struct do parser tương ứng trả về làm input, chưa export qua IPC (chờ `D-04`/`F-05` nối qua `GetOrConvert`):
+
+- **Excel (D-01)**: `SheetsToMarkdown([]parser.Sheet) string` — mỗi sheet thành 1 heading `## <tên sheet>` + 1 bảng Markdown (hàng đầu của `Sheet.Rows` luôn là header), escape `|` và xuống dòng trong ô; sheet rỗng chỉ giữ heading.
+- **Word (D-02)**: `ConvertDocxToMarkdown([]parser.Block) string` — `headingN` → `N` dấu `#`, `paragraph` giữ nguyên text, `list` luôn render `- ` (shortcut: `Block` chưa phân biệt numbered/bullet), `table` → bảng Markdown chuẩn (escape `|` bằng `\|`, bảng rỗng bỏ qua).
+- **PDF (D-03)**: `PDFToMarkdown([]parser.Page) string` — nối text theo trang thành đoạn văn Markdown, tách đoạn qua 2+ dòng trống liên tiếp, gộp khoảng trắng/xuống dòng ngẫu nhiên trong một đoạn, bỏ qua trang rỗng; không đoán heading (để lại cho hạng mục sau nếu cần).
+
 ## Chất lượng code
 
 | | Go (Core) | Vue/TS (UI) |
