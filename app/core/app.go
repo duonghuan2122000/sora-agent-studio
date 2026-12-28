@@ -10,6 +10,7 @@ import (
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/internal/history"
+	"sora-agent-studio/core/internal/settings"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -19,6 +20,7 @@ type App struct {
 	db          *sql.DB
 	connections *connections.Repository
 	history     *history.Repository
+	settings    *settings.Repository
 }
 
 // NewApp creates a new App application struct
@@ -51,6 +53,7 @@ func (a *App) startup(ctx context.Context) {
 	a.db = db
 	a.connections = connections.New(db)
 	a.history = history.New(db)
+	a.settings = settings.New(db)
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -99,6 +102,17 @@ func (a *App) SaveMessage(conversationID int64, role, content string) (types.Mes
 		conversationID = conv.ID
 	}
 	return a.history.SaveMessage(conversationID, role, content)
+}
+
+// GetSetting trả về giá trị của một cài đặt theo key (vd "system_prompt", "user_prompt_default").
+// Trả về chuỗi rỗng nếu key chưa tồn tại.
+func (a *App) GetSetting(key string) (string, error) {
+	return a.settings.Get(key)
+}
+
+// SaveSetting tạo mới hoặc ghi đè giá trị của một cài đặt theo key.
+func (a *App) SaveSetting(key, value string) error {
+	return a.settings.Save(key, value)
 }
 
 // appDBPath trả về đường dẫn file SQLite trong thư mục config của người dùng
