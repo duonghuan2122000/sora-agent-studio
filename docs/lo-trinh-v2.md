@@ -37,15 +37,32 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | P-09 | FE: nối tab Connectors trong `Plugins.vue` với IPC thật (P-03/P-04) — danh sách, thêm/sửa/xoá, bật/tắt, "Thử gọi connector" gọi executor và hiện kết quả | FE | 3 | P-03, P-04, P-08 | Thêm 1 connector mới qua form → lưu DB thật, hiện trong danh sách; bấm "Thử gọi" trả về kết quả thật (hoặc lỗi rõ ràng) |
 | P-10 | FE: nối tab Skills trong `Plugins.vue` với IPC thật (P-06) — danh sách, thêm/sửa/xoá, bật/tắt, upload file `.md` hoặc nhập trực tiếp nội dung `SKILL.md` | FE | 2 | P-06, P-08 | Thêm 1 skill mới (nhập trực tiếp hoặc upload `.md`) → lưu thật, hiện trong danh sách; bật/tắt skill cập nhật đúng trạng thái |
 
-## 3. Làn mới: `U` — Update App (CD build + thông báo phiên bản mới)
+## 3. Làn mới: `W` — Nâng cấp Wails v2 → v3 (tiền đề cho Update App)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `W` — Nâng cấp Wails v3 | Migrate khung ứng dụng từ Wails v2 sang v3 (API `application.New`, CLI `wails3`, binding FE mới) để dùng được package updater chính thức ở làn `U` | https://v3.wails.io/migration/v2-to-v3/ |
+
+**Vì sao cần làn này**: guide `wails.io/guides/updater/` (dùng ở làn `U`) thuộc **Wails v3** (`github.com/wailsapp/wails/v3/pkg/updater`), phụ thuộc API `application.New`/`app.Updater` chỉ có ở v3 — không gắn được vào Wails v2 hiện tại của dự án (xem ghi chú đổi quyết định ở `lo-trinh.md` mục 1, "Ghi chú cơ chế Wails"). Làn `W` migrate khung sang v3 **trước**, để làn `U` dùng thẳng package updater chính thức thay vì tự xây cơ chế tương đương.
+
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails) phải `✅` trước khi bắt đầu `W`. Làn `W` phải `✅` trước khi bắt đầu `U-04`/`U-05` (các hạng mục còn lại của `U` không cần v3, xem cột Phụ thuộc).
+
+**Quy ước khi thi công làn `W`**: vì đây là đổi khung nền tảng (ảnh hưởng mọi làn), chỉ thi công khi đã gom đủ các làn khác đang dang dở về trạng thái ổn định (không có PR đang mở sửa `app/core/app.go`/`app/ui/wailsjs/`), tránh conflict lớn khi rebase. Nên làm trong 1 nhánh riêng, review kỹ trước khi merge.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| W-01 | Cài CLI `wails3` (song song `wails` v2 trong lúc migrate), tạo nhánh thử nghiệm, đối chiếu migration guide v3 để liệt kê checklist thay đổi cần thiết cho `app/core` (chuyển `wails.Run(&options.App{...})` sang `application.New(application.Options{...})` + `app.Run()`, cách bind method/event mới) — chỉ lập checklist, chưa sửa code | N (chuẩn bị) | 2 | N-01 | Checklist migration viết ra đầy đủ, liệt kê từng điểm khác biệt API v2→v3 ảnh hưởng tới `app/core/app.go` và các file bind method hiện có |
+| W-02 | Migrate `app/core/app.go` + entrypoint sang API Wails v3 (`application.New`, đăng ký service/method binding kiểu mới) theo checklist `W-01`; giữ nguyên toàn bộ method/event hiện có (không đổi hợp đồng IPC) | BE | 4 | W-01 | `go build ./...` qua; toàn bộ `go test ./...` hiện có vẫn pass không sửa test; app chạy được qua `wails3 dev` (dùng `xvfb-run` như hướng dẫn môi trường Linux) |
+| W-03 | Cập nhật sinh binding FE: chạy `wails3 generate bindings`, thay thế `app/ui/wailsjs/` cũ bằng binding v3 mới; sửa các import ở `app/ui/src/composables`/`views` nếu đường dẫn/API gọi đổi tên, không đổi logic nghiệp vụ | FE | 3 | W-02 | `vue-tsc --noEmit` + `vitest run` qua; toàn bộ composable gọi IPC (vd `useChat`, `useConnections`) hoạt động đúng như trước (test cũ không cần sửa logic, chỉ sửa import nếu cần) |
+| W-04 | Cập nhật tài liệu: sửa `CLAUDE.md`/`wiki/pages/kien-truc-ky-thuat.md`/`cong-nghe.md` — bỏ ghi chú "giữ nguyên Wails v2", thay bằng hướng dẫn build/dev theo CLI `wails3`; cập nhật script `scripts/` nếu có script gọi `wails` v2 trực tiếp | N (tài liệu) | 1 | W-03 | Review tài liệu không còn chỗ nào nhắc "Wails v2" là quyết định hiện tại; lệnh build/dev ghi trong tài liệu chạy đúng với `wails3` |
+
+## 4. Làn mới: `U` — Update App (CD build + thông báo phiên bản mới)
 
 | Làn | Phạm vi | Dựa theo |
 | --- | --- | --- |
 | `U` — Update App | Luồng CD build/publish app trên GitHub Actions (trigger thủ công), kiểm tra phiên bản mới + thông báo trong app | GitHub Actions, https://wails.io/guides/updater/ |
 
-**Lưu ý quan trọng — khác với guide `wails.io/guides/updater`**: trang đó thuộc **Wails v3** (`github.com/wailsapp/wails/v3/pkg/updater`, phụ thuộc API `application.New`/`app.Updater` chỉ có ở v3). Theo `CLAUDE.md`/`cong-nghe.md`, dự án **giữ nguyên Wails v2** (chưa đủ lý do nâng cấp v3 — xem ghi chú ở `lo-trinh.md` mục 1), nên package updater v3 **không gắn trực tiếp được**. Các hạng mục `U-03`/`U-04` dưới đây tự xây một cơ chế tương đương (provider GitHub Releases + so sánh semver + xác thực chữ ký) lấy cảm hứng từ đúng ý tưởng của guide đó, không import package v3. Nếu sau này dự án nâng cấp hẳn lên Wails v3, có thể thay `U-03`/`U-04` bằng package chính thức.
-
-**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails) phải `✅` trước khi bắt đầu; không phụ thuộc làn `P`.
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails) phải `✅` trước khi bắt đầu `U-01`..`U-03`/`U-06`/`U-07`; **`U-04`/`U-05` phụ thuộc làn `W` đã `✅`** (dùng package updater chính thức của Wails v3 thay vì tự xây). Làn `U` không phụ thuộc làn `P`.
 
 **Quy ước file riêng cho làn `U`**:
 
@@ -61,12 +78,12 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | U-01 | Thêm file `VERSION` ở root (semver, vd `0.1.0`) làm nguồn phiên bản duy nhất; script `scripts/version.sh` đọc file này, dùng trong cả CI lẫn build local (`wails build -ldflags "-X main.version=$(cat VERSION)"`) | N (hạ tầng) | 1 | N-01 | Chạy `wails build` local → binary in ra đúng version từ `VERSION` (qua lệnh `--version` hoặc log khởi động) |
 | U-02 | Workflow GitHub Actions `.github/workflows/release.yml`, trigger `workflow_dispatch` (thủ công — khớp yêu cầu "khi tôi yêu cầu publish app"), input `version` (hoặc đọc từ `VERSION`); job matrix build Wails cho `windows-latest`, `macos-latest`, `ubuntu-latest` | N (CI) | 3 | U-01 | Chạy `workflow_dispatch` trên GitHub (hoặc `act`/dry-run cấu hình YAML hợp lệ qua `actionlint`) → 3 job build chạy, mỗi job tạo ra artifact binary tương ứng OS |
 | U-03 | Job release: sau khi build xong cả 3 OS, tạo GitHub Release với tag `vX.Y.Z` (từ `VERSION`), đính kèm 3 artifact; publish release notes tự động từ commit log (hoặc file `CHANGELOG.md` nếu có) | N (CI) | 2 | U-02 | Chạy workflow → có 1 GitHub Release mới đúng tag, đủ 3 file đính kèm, ở trạng thái "Latest release" |
-| U-04 | Checker phiên bản (`internal/updater`): gọi GitHub API `GET /repos/{owner}/{repo}/releases/latest`, parse tag thành semver, so sánh với version hiện tại của app (từ `U-01`); trả kết quả `có bản mới / không có / lỗi mạng` | BE | 2 | U-03 (hđ) | Unit test: mock response GitHub API với tag mới hơn/cũ hơn/bằng version hiện tại → checker trả đúng 3 trường hợp; lỗi mạng không làm app crash |
-| U-05 | Xác thực nguồn gốc bản phát hành: khi tạo release (U-03), CI ký checksum (SHA256) của từng file đính kèm bằng khoá Ed25519 lưu trong GitHub Secrets, đính kèm file `checksums.txt.sig`; app (`internal/updater`) tải và xác thực chữ ký trước khi hiển thị link tải — không tự thực thi cài đặt tự động, chỉ xác thực để hiển thị "nguồn chính thức" | BE+N (CI) | 3 | U-04 | Unit test: checksum hợp lệ → verify pass; checksum bị sửa (giả lập tấn công) → verify fail, app không coi là bản phát hành hợp lệ |
+| U-04 | Tích hợp package updater chính thức `github.com/wailsapp/wails/v3/pkg/updater` + provider GitHub Releases (theo `W` đã migrate xong v3): cấu hình `app.Updater` trỏ repo GitHub, kiểm tra bản mới dựa trên tag release (từ `U-03`) so với version hiện tại (`U-01`) | BE | 2 | W (✅), U-03 (hđ) | Unit test/tích hợp: mock provider trả về release mới hơn/cũ hơn/bằng version hiện tại → updater báo đúng 3 trường hợp; lỗi mạng không làm app crash |
+| U-05 | Ký bản phát hành: tạo cặp khoá Ed25519 theo đúng hướng dẫn `v3.wails.io/guides/updater` (`ssh-keygen`), lưu private key trong GitHub Secrets để CI ký asset khi publish release (U-03), public key nhúng vào binary lúc build (qua `W-02`); updater (U-04) xác thực chữ ký trước khi coi bản tải về là hợp lệ | BE+N (CI) | 3 | U-04, W (✅) | Unit test/tích hợp: asset có chữ ký hợp lệ → verify pass; asset bị sửa (giả lập tấn công) → verify fail, app không coi là bản phát hành hợp lệ |
 | U-06 | IPC + event: method `CheckForUpdate()` bind cho FE gọi `internal/updater` (U-04), event `UPDATE_AVAILABLE` kèm version mới + link tải khi có bản mới; hợp đồng trong `types.go`/`types.ts`, `events.go`/`events.ts` | N (hợp đồng) + BE | 1 | U-04 | Build Go + `vue-tsc --noEmit` qua; unit test method trả đúng event khi checker báo có bản mới |
 | U-07 | FE: composable `useAppUpdate.ts` gọi `CheckForUpdate` khi mở app (hoặc định kỳ), lắng nghe `UPDATE_AVAILABLE`; banner/toast thông báo "Có bản cập nhật mới vX.Y.Z" kèm nút mở link tải, dùng lại component `sora-*` sẵn có (không tạo component mới nếu đã có mẫu phù hợp trong `Components.dc.html`) | FE | 2 | U-06, C-01..C-08 (hđ) | Mở app với bản mock "có update" → banner hiện đúng version + link; đóng banner không hiện lại trong cùng phiên; `vitest run` qua |
 
-## 4. Checklist tiến độ thi công
+## 5. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
 
@@ -81,12 +98,19 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [ ] P-09 — FE tab Connectors (dữ liệu thật)
 - [ ] P-10 — FE tab Skills (dữ liệu thật)
 
+### Làn W — Nâng cấp Wails v2 → v3
+
+- [ ] W-01 — Checklist migration API v2→v3
+- [ ] W-02 — Migrate `app/core/app.go` sang `application.New`
+- [ ] W-03 — Sinh lại binding FE (`wails3 generate bindings`)
+- [ ] W-04 — Cập nhật tài liệu (CLAUDE.md/wiki/cong-nghe.md)
+
 ### Làn U — Update App
 
 - [ ] U-01 — File `VERSION` + script đọc version
 - [ ] U-02 — Workflow GitHub Actions build matrix (thủ công)
 - [ ] U-03 — Job tạo GitHub Release đính kèm artifact
-- [ ] U-04 — Checker phiên bản mới (gọi GitHub API)
-- [ ] U-05 — Ký + xác thực checksum bản phát hành
+- [ ] U-04 — Tích hợp package updater chính thức Wails v3 + provider GitHub Releases
+- [ ] U-05 — Ký + xác thực chữ ký bản phát hành (Ed25519)
 - [ ] U-06 — IPC/event `CheckForUpdate`/`UPDATE_AVAILABLE`
 - [ ] U-07 — FE banner thông báo bản cập nhật mới
