@@ -9,7 +9,7 @@
 
 ## Trạng thái
 
-Đang trong giai đoạn lập kế hoạch/scaffold — `app/core`, `app/ui`, `docker`, `scripts` hiện chỉ có `.gitkeep`, chưa có code thật. Xem tiến độ thi công chi tiết ở [`docs/lo-trinh.md`](docs/lo-trinh.md).
+Toàn bộ lộ trình gốc (`N`...`X`) và làn phản hồi vòng 2 (`R-01`…`R-15`, phát sinh từ phản hồi người dùng khi chạy thử app thật) đã hoàn tất. Xem tiến độ thi công chi tiết ở [`docs/lo-trinh.md`](docs/lo-trinh.md).
 
 ## Kiến trúc dự kiến
 
