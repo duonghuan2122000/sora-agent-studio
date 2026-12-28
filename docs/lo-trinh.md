@@ -130,9 +130,9 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| F-01 | Parser Excel (`.xlsx`/`.csv`): đọc theo sheet, giữ cấu trúc hàng/cột, trả về struct trung gian (`[]Sheet{Name, Rows [][]string}`) | BE | 3 | N-04 | `internal/parser/excel.go`; unit test với file mẫu nhỏ (nhiều sheet, ô trống, số/ngày) |
-| F-02 | Parser Word (`.docx`): trích heading, đoạn văn, bảng, danh sách → struct trung gian tương tự (`[]Block{Type, Text, TableRows...}`) | BE | 3 | N-04 | `internal/parser/docx.go`; unit test với file mẫu (heading nhiều cấp, bảng, list) |
-| F-03 | Parser PDF (có text layer): trích text theo trang → `[]Page{Number, Text}` | BE | 3 | N-04 | `internal/parser/pdf.go`; unit test với PDF mẫu nhiều trang; ghi rõ giới hạn (chưa xử lý PDF scan) |
+| ✅ F-01 | Parser Excel (`.xlsx`/`.csv`): đọc theo sheet, giữ cấu trúc hàng/cột, trả về struct trung gian (`[]Sheet{Name, Rows [][]string}`) | BE | 3 | N-04 | `internal/parser/excel.go`; unit test với file mẫu nhỏ (nhiều sheet, ô trống, số/ngày) |
+| ✅ F-02 | Parser Word (`.docx`): trích heading, đoạn văn, bảng, danh sách → struct trung gian tương tự (`[]Block{Type, Text, TableRows...}`) | BE | 3 | N-04 | `internal/parser/docx.go`; unit test với file mẫu (heading nhiều cấp, bảng, list) |
+| ✅ F-03 | Parser PDF (có text layer): trích text theo trang → `[]Page{Number, Text}` | BE | 3 | N-04 | `internal/parser/pdf.go`; unit test với PDF mẫu nhiều trang; ghi rõ giới hạn (chưa xử lý PDF scan) |
 | F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
 | F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
 | F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
@@ -206,9 +206,9 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] S-07 — FE nối tab Prompt & Instruction
 
 ### Làn F — Đọc file
-- [ ] F-01 — Parser Excel
-- [ ] F-02 — Parser Word
-- [ ] F-03 — Parser PDF (text layer)
+- [x] F-01 — Parser Excel
+- [x] F-02 — Parser Word
+- [x] F-03 — Parser PDF (text layer)
 - [ ] F-04 — Spike OCR PDF scan
 - [ ] F-05 — IPC UploadFile + event tiến trình
 - [ ] F-06 — FE nối nạp file thật

@@ -79,6 +79,16 @@ Thư viện component `sora-*` (làn C): xem [[component-library]].
 - Phía FE, logic gọi IPC (không phải UI thuần) đặt trong composable ở `app/ui/src/composables/` (xuất hiện lần đầu ở S-03: `useConnections.ts`), view chỉ import composable, không gọi thẳng binding Wails trong `<script setup>`. Môi trường cloud không có `wails` CLI nên không tự sinh được binding JS (`wails generate module`) khi IPC method mới — phải tự bổ sung khai báo vào `app/ui/wailsjs/go/main/App.d.ts`/`App.js` đúng format mà lệnh generate sẽ tạo (`window['go']['main']['App']['<Method>']`), tương đương khi chạy generate thật sau này.
 - **Mẫu IPC trả kết quả dạng `{ok, message}`** (xuất hiện lần đầu ở S-04, `ConnectionTestResult`): khi lỗi là nghiệp vụ (kết nối mạng thất bại, API trả lỗi, timeout) chứ không phải lỗi hệ thống, IPC gói kết quả vào struct `{ok bool, message string}` thay vì `throw`/trả Go `error` — để FE hiển thị trực tiếp dưới dạng thông báo, không phải xử lý exception.
 
+## Parser file (làn F)
+
+Mở đầu bằng F-01/F-02/F-03, tất cả nằm trong `app/core/internal/parser/`, chưa export qua IPC (sẽ được `UploadFile`, F-05, gọi tới):
+
+- **Excel (F-01)**: `ParseExcel(path) ([]Sheet, error)`, `Sheet{Name, Rows [][]string}` — đọc `.xlsx` qua dependency `github.com/xuri/excelize/v2`, `.csv` qua `encoding/csv` chuẩn (coi là 1 sheet, tên = tên file bỏ đuôi). Giá trị ô giữ dạng chuỗi hiển thị, không parse số/ngày riêng; ô trống cuối hàng được pad lại đúng độ dài cột dài nhất.
+- **Word (F-02)**: `ParseDocx(path) ([]Block, error)`, `Block{Type, Text, TableRows}` — đọc `.docx` thuần bằng `archive/zip` + `encoding/xml` (không thêm dependency ngoài), token-by-token qua `xml.Decoder` để giữ đúng thứ tự heading/paragraph/list/table xen kẽ trong `word/document.xml`. `Type` nhận diện qua style id khớp `Heading<1-6>` (không phân biệt hoa/thường); style tuỳ biến khác bị coi là `paragraph` thường — mở rộng regex nếu gặp template công ty đặt tên khác.
+- **PDF (F-03)**: `ParsePDF(path) ([]Page, error)`, `Page{Number, Text}` — dùng dependency pure-Go `github.com/ledongthuc/pdf` (không cgo, phù hợp môi trường cloud không GUI). Chỉ xử lý text layer; PDF scan/ảnh trả `Text: ""` cho trang đó, không coi là lỗi — OCR là phạm vi riêng của `F-04`.
+
+Cả 3 struct (`Sheet`, `Block`, `Page`) định nghĩa cục bộ trong `internal/parser`, chưa đưa vào `pkg/types/types.go` vì chưa qua IPC ở các hạng mục này.
+
 ## Chất lượng code
 
 | | Go (Core) | Vue/TS (UI) |
