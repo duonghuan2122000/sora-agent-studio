@@ -11,3 +11,9 @@ package events
 
 // ExampleEvent là hằng số ví dụ minh hoạ quy ước trên — không dùng trong code thật.
 const ExampleEvent = "example:event"
+
+// FileParsingStarted phát khi App.UploadFile bắt đầu đọc nội dung một file (F-05).
+const FileParsingStarted = "file:parsing-started"
+
+// FileParsingDone phát khi App.UploadFile đọc nội dung file xong (thành công hoặc lỗi, F-05).
+const FileParsingDone = "file:parsing-done"
