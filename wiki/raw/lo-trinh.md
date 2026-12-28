@@ -108,7 +108,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ M-01 | Khung view Hỏi đáp tĩnh: sidebar (nút phiên mới, nav, "File trong phiên này", lịch sử hội thoại mock, user), header (tiêu đề, model `<select>` mock), khung chat + input bar | FE | 3 | N-07, C-01, C-02, C-05, C-06 | Layout khớp `Main.dc.html` (trừ phần context usage/chỉ số nổi bật/steps — làm ở M-02…M-04); dữ liệu mock cứng trong component |
 | ✅ M-02 | Context-usage indicator (icon + progress bar nhỏ + "x/y token") trong header, nhận props từ ngoài (chưa nối BE thật) | FE | 1 | M-01, C-07 | Component riêng `ContextUsageBadge.vue` nhận `used`/`total`; test tính % hiển thị đúng |
 | ✅ M-03 | Khối "các bước AI đang xử lý" — component mở/thu gọn, nhận danh sách bước kèm trạng thái `done/doing/pending` | FE | 2 | M-01, C-07 | Component `ProcessingSteps.vue`; test render 3 trạng thái icon đúng (check xanh / spinner xoay / vòng tròn chấm); khớp 2 biến thể trong prototype (đã xong & đang chạy dở) |
-| M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
+| ✅ M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
 | ✅ M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
 | M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
 | ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
@@ -133,8 +133,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ F-01 | Parser Excel (`.xlsx`/`.csv`): đọc theo sheet, giữ cấu trúc hàng/cột, trả về struct trung gian (`[]Sheet{Name, Rows [][]string}`) | BE | 3 | N-04 | `internal/parser/excel.go`; unit test với file mẫu nhỏ (nhiều sheet, ô trống, số/ngày) |
 | ✅ F-02 | Parser Word (`.docx`): trích heading, đoạn văn, bảng, danh sách → struct trung gian tương tự (`[]Block{Type, Text, TableRows...}`) | BE | 3 | N-04 | `internal/parser/docx.go`; unit test với file mẫu (heading nhiều cấp, bảng, list) |
 | ✅ F-03 | Parser PDF (có text layer): trích text theo trang → `[]Page{Number, Text}` | BE | 3 | N-04 | `internal/parser/pdf.go`; unit test với PDF mẫu nhiều trang; ghi rõ giới hạn (chưa xử lý PDF scan) |
-| F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
-| F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
+| ✅ F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
+| ✅ F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
 | F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
 
 ## 8. Làn D — Chuyển đổi sang `.md`
@@ -190,7 +190,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] M-01 — Khung view Hỏi đáp tĩnh
 - [x] M-02 — Context-usage indicator
 - [x] M-03 — Khối các bước AI đang xử lý
-- [ ] M-04 — Panel chỉ số nổi bật ẩn/hiện
+- [x] M-04 — Panel chỉ số nổi bật ẩn/hiện
 - [x] M-05 — State lỗi (mạng/không xác định)
 - [ ] M-06 — Overlay kéo-thả file
 - [x] M-07 — Lưu & tải lịch sử hội thoại
@@ -209,8 +209,8 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] F-01 — Parser Excel
 - [x] F-02 — Parser Word
 - [x] F-03 — Parser PDF (text layer)
-- [ ] F-04 — Spike OCR PDF scan
-- [ ] F-05 — IPC UploadFile + event tiến trình
+- [x] F-04 — Spike OCR PDF scan
+- [x] F-05 — IPC UploadFile + event tiến trình
 - [ ] F-06 — FE nối nạp file thật
 
 ### Làn D — Chuyển đổi `.md`
