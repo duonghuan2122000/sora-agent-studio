@@ -1,0 +1,10 @@
+=== RUN   TestParseDocx_HeadingParagraphListTable
+--- PASS: TestParseDocx_HeadingParagraphListTable (0.00s)
+=== RUN   TestParseDocx_FileKhongTonTai
+--- PASS: TestParseDocx_FileKhongTonTai (0.00s)
+=== RUN   TestParseDocx_FileKhongPhaiZipHopLe
+--- PASS: TestParseDocx_FileKhongPhaiZipHopLe (0.00s)
+PASS
+ok  	sora-agent-studio/core/internal/parser	(cached)
+---LINT---
+0 issues.
