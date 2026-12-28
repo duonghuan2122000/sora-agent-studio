@@ -1,6 +1,6 @@
 ---
 title: Kiến trúc & quy ước kỹ thuật
-date: 2026-12-27
+date: 2026-12-28
 tags: [kien-truc, wails, quy-uoc]
 sources: [cong-nghe.md]
 ---
@@ -185,3 +185,11 @@ Khi lộ trình ghi "Pinia/composable cục bộ của view" (ví dụ `M-04`), 
 Kiểm tra bắt buộc trước khi merge: `golangci-lint run`, `go test ./...`, `eslint .` + `vue-tsc --noEmit`, `vitest run` — tất cả phải pass không lỗi. Đây cũng là tiêu chí "xong" dùng trong [[lo-trinh-va-lan]].
 
 > **Nối `SoraChatErrorCard` vào state lỗi thật (X-02)**: component `sora-chat-error-card` (tạo từ `M-05`, hai loại `kind: 'network' | 'unknown'`, nút "Thử lại" emit `retry`) tồn tại nhiều vòng nhưng chưa từng được nối vào view nào cho tới `X-02`. Quyết định: phân loại lỗi **thuần ở FE** (`classifyChatError` trong `useChat.ts`, kiểm tra chuỗi con sẵn có trong message lỗi BE trả về — `"hết thời gian chờ"`/`"không kết nối được"` → `network`, còn lại → `unknown`) thay vì đổi `SendMessage` sang kiểu lỗi có cấu trúc — tránh phá vỡ hợp đồng vừa ổn định qua nhiều vòng (`M-09`/`X-01`/`M-10`/`A-05`). `useChat.ts` thêm `errorKind`, `lastFailed` (lưu `{text, fileID}` của lần gửi thất bại gần nhất) và `retry()` — tách thân gửi của `send()` thành `doSend(text, fileID)` dùng chung cho cả gửi mới lẫn gửi lại, để `retry()` không tạo thêm bong bóng câu hỏi trùng. `HoiDapView.vue` thay khối `<div>{{ chatError }}</div>` bằng `<sora-chat-error-card :kind :message @retry>`. Không đổi gì ở BE.
+
+## Làn R — Phản hồi vòng 2 (sau khi `N`...`X` đã ✅ 100%)
+
+Phát sinh từ phản hồi người dùng khi chạy thử app thật (xem ghi chú 2026-12-28 trong `docs/lo-trinh.md` mục 12) — không phải lỗi thiết kế, chỉ là phần nối dữ liệu/mock còn sót qua các vòng trước.
+
+- **R-01**: `useChat.ts` thêm `loadConversation(id)` (gọi `GetConversation` thật, M-07) và `reset()`. `HoiDapView.vue` nạp `historyItems` qua `ListConversations()` trong `onMounted` thay vì mảng mock, nút "Phiên hỏi đáp mới" (trước không có `@click`) nay gọi `reset()`. Quy ước giữ nguyên từ M-08: `conversationId = 0` cho phiên mới, BE tự tạo conversation ở lượt `SendMessage` đầu.
+- **R-02**: `HoiDapView.vue` bỏ mảng `modelOptions` mock, tái dùng composable có sẵn `useConnections` (S-03) cho dropdown model header; chọn 1 kết nối gọi ngay `setDefault(id)` → `SetDefaultConnection` (S-04), vì BE `SendMessage` vẫn luôn dùng `connections.GetDefault()` nội bộ, không nhận tham số chọn kết nối.
+- **R-06**: thêm migration `0008_model_connections_available_models.sql` — cột JSON `available_models` trong `model_connections` (chọn cột JSON thay vì bảng con, vì dữ liệu là danh sách phẳng 1-1 với kết nối). `connections.Repository.List()`/`Save()` đọc/ghi qua `encoding/json`; `ModelConnection.availableModels` thêm vào `types.go`/`types.ts`. `CaiDatView.vue` nạp lại bảng model đã tải khi sửa một kết nối đã lưu, thay vì luôn hiện bảng rỗng (giới hạn đã biết từ S-05).

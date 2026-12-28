@@ -206,3 +206,16 @@ Tóm tắt: khi gửi câu hỏi (`SendMessage`) thất bại, `HoiDapView.vue` 
 Page đã cập nhật: `kien-truc-ky-thuat.md` (ghi chú kỹ thuật X-02), `nghiep-vu-cot-loi.md` (năng lực hỏi đáp: state lỗi nay thật), `lo-trinh-va-lan.md` (làn X đã ✅ toàn bộ — khép lại toàn bộ `docs/lo-trinh.md`), `index.md`.
 
 **X-02 là hạng mục cuối cùng chưa làm trong toàn bộ `docs/lo-trinh.md`. Sau hạng mục này, toàn bộ lộ trình đã hoàn thành 100%** — cần cập nhật `docs/lo-trinh.md`: đánh `✅ X-02`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`.
+
+## [2026-12-28] ingest | R-01, R-02, R-06 — phản hồi vòng 2 người dùng
+
+Nguồn: `.specify/specs/R-01/wiki-note.md`, `.specify/specs/R-02/wiki-note.md`, `.specify/specs/R-06/wiki-note.md` (chạy song song qua `/sora-new-features`, mỗi hạng mục 1 worktree/PR riêng: #94, #93, #95).
+
+Tóm tắt:
+- **R-01**: nối "Lịch sử hội thoại" thật trong sidebar Hỏi đáp (`useChat.ts` thêm `loadConversation`/`reset`, `HoiDapView.vue` nạp `historyItems` qua `ListConversations()` thật) và gắn `@click` còn thiếu cho nút "Phiên hỏi đáp mới".
+- **R-02**: nối dropdown model/kết nối thật ở header Hỏi đáp — tái dùng composable có sẵn `useConnections`, chọn kết nối gọi ngay `SetDefaultConnection`.
+- **R-06**: thêm migration `0008_model_connections_available_models.sql` (cột JSON lưu danh sách model đã tải), `CaiDatView.vue` nạp lại bảng model khi sửa kết nối đã lưu thay vì luôn rỗng.
+
+Cả 3 đều là phần nối dữ liệu/mock còn sót từ các vòng trước (M-07/M-08/S-03/S-04/S-05), không phải lỗi logic mới. R-03 (loading chat tự do), R-04 (streaming), R-05 (rà soát UI) của làn `R` vẫn chưa làm.
+
+Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại"), `kien-truc-ky-thuat.md` (section mới "Làn R — Phản hồi vòng 2"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-01`/`✅ R-02`/`✅ R-06`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`.
