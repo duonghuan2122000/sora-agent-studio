@@ -231,3 +231,15 @@ Tóm tắt:
 Ghi nhận thêm (không sửa trong các PR trên, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước (mock `sendMessageMock` sai hình dạng so với cách `useChat.ts` đọc `reply.message`) — xác nhận lại bằng `git stash`, không liên quan R-07/R-08.
 
 Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại"), `kien-truc-ky-thuat.md` (bổ sung R-07/R-08 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-07`/`✅ R-08`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`.
+
+## [2026-12-28] ingest | R-09, R-10 — khép lại làn R
+
+Nguồn: `.specify/specs/R-09/wiki-note.md`, `.specify/specs/R-10/wiki-note.md` (chạy song song qua `/sora-new-features`, mỗi hạng mục 1 worktree/PR riêng: #106, #105).
+
+Tóm tắt:
+- **R-09**: bug streaming không hiện dần trên app thật — nguyên nhân thật ở FE, không phải BE. BE (`llm.ChatStream`/`App.SendMessage`) emit `chat:stream-chunk` đúng từng dòng SSE. FE `useChat.ts` giữ bong bóng tạm qua biến closure trỏ object thường (`streamingMessage`), mutate trực tiếp không đi qua proxy reactive của `messages.value` nên Vue không track/trigger, DOM chỉ nhảy 1 lần khi resolve. Sửa: đổi sang `streamingIndex` trỏ vào `messages.value[index]`. Quy ước mới: luôn mutate qua chỉ số trong mảng reactive khi cộng dồn dữ liệu streaming, không giữ closure object thường.
+- **R-10**: UI vỡ bố cục khi lịch sử/khung chat dài — nguyên nhân là `AppShell`/`HoiDapView` dùng `min-height` thay vì `height` nên không khoá chiều cao, toàn trang bị đẩy cuộn thay vì chỉ vùng con cuộn riêng. Sửa thuần CSS: khoá `height` + `overflow: hidden` ở container cha, `min-height: 0` cho vùng con cần cuộn. Quy ước mới: container cha của vùng cần cuộn riêng phải khoá `height` (không `min-height`) + `overflow: hidden`.
+
+Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan R-09/R-10 (đã xác nhận lại bằng git stash ở cả 2 agent).
+
+Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại" — làn R nay xong hết), `kien-truc-ky-thuat.md` (bổ sung R-09/R-10 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ — làn R ✅ toàn bộ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-09`/`✅ R-10`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`. Làn `R` nay đã hoàn tất toàn bộ (R-01…R-10).
