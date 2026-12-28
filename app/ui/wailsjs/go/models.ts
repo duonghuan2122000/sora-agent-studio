@@ -198,6 +198,20 @@ export namespace types {
 		}
 	}
 	
+	export class RemoteModel {
+	    id: string;
+	    displayName: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new RemoteModel(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.displayName = source["displayName"];
+	    }
+	}
 	export class ModelConnection {
 	    id: number;
 	    name: string;
@@ -207,11 +221,11 @@ export namespace types {
 	    authHeader: string;
 	    isDefault: boolean;
 	    availableModels: RemoteModel[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ModelConnection(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -223,7 +237,7 @@ export namespace types {
 	        this.isDefault = source["isDefault"];
 	        this.availableModels = this.convertValues(source["availableModels"], RemoteModel);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -241,20 +255,6 @@ export namespace types {
 		    }
 		    return a;
 		}
-	}
-	export class RemoteModel {
-	    id: string;
-	    displayName: string;
-	
-	    static createFrom(source: any = {}) {
-	        return new RemoteModel(source);
-	    }
-	
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.id = source["id"];
-	        this.displayName = source["displayName"];
-	    }
 	}
 
 }
