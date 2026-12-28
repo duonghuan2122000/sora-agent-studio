@@ -1,0 +1,11 @@
+ESLINT_EXIT=0
+TSC_EXIT=0
+
+ RUN  v5.1.2 /home/user/sora-agent-studio/.claude/worktrees/agent-ae99a52eb5f67e35e/app/ui
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  15:09:07
+   Duration  654ms (environment 73%, import 18%, tests 7%, transform 1%, worker 1%)
+
