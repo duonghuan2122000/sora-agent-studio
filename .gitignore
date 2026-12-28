@@ -58,3 +58,6 @@ coverage/
 
 # ---- Wails ----
 package.json.md5
+
+# ---- Claude Code worktrees (agent song song) ----
+.claude/worktrees/

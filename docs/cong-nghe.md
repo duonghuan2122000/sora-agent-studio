@@ -17,13 +17,17 @@
 - Go đảm nhiệm toàn bộ **core logic**: đọc/convert file, xử lý LLM, quản lý DB, business rule.
 - Vue đảm nhiệm toàn bộ **UI**: hiển thị, tương tác người dùng, trình bày dữ liệu.
 
-## 2. Kiến trúc: tách biệt Core (Go) và UI (Vue) qua IPC chuẩn
+## 2. Kiến trúc: tách biệt Core (Go) và UI (Vue) qua cơ chế method binding của Wails
 
 Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không biết gì về cách dữ liệu được hiển thị.
 
-- **Core (Go)** expose một tập hợp method cố định (bounded methods) qua cơ chế binding của Wails — đây chính là **hợp đồng IPC** giữa hai phía.
-- **UI (Vue)** gọi các method này như gọi hàm async bình thường (Wails tự chuyển tiếp qua kênh IPC nội bộ), không gọi trực tiếp DB, filesystem hay LLM API.
-- Mọi kiểu dữ liệu trao đổi qua IPC (request/response) phải được định nghĩa struct rõ ràng ở phía Go và có type tương ứng ở phía TypeScript (sinh tự động bằng Wails binding generator, hoặc định nghĩa thủ công nếu cần kiểm soát chặt).
+> **Đính chính thuật ngữ (2026-12-28)**: trước đây tài liệu gọi cơ chế giao tiếp này là "IPC chuẩn"/"hợp đồng IPC" — dễ hiểu nhầm là một lớp IPC tự viết thêm (kiểu custom RPC/message bus). Thực tế project **không tự tạo lớp IPC nào** — toàn bộ giao tiếp Core↔UI dùng đúng **cơ chế method binding gốc của Wails v2** (xem tham khảo: tài liệu "Bindings" của Wails — lưu ý trang `wails.io/features/bindings/methods/` hiện trỏ tới tài liệu **Wails v3** với khái niệm "Services", project này **chưa và không** nâng cấp lên v3; v2 bind method trực tiếp trên struct `App`, không có khái niệm Service riêng). "IPC" trong các mục còn lại của tài liệu/lộ trình chỉ là cách gọi tắt thông dụng cho "method bind qua Wails", không phải tên một cơ chế riêng.
+>
+> **Hiện trạng áp dụng (từ S-02)**: method bind **trực tiếp trên struct `App`** ở `app/core/app.go` (đúng pattern `Greet` có sẵn từ scaffold Wails) — không có lớp "service" trung gian trong `pkg/`; logic nghiệp vụ thật nằm ở các package con `internal/<domain>/` (vd `internal/connections/`, `internal/history/`, `internal/settings/`), `App` chỉ gọi xuống và expose ra UI. Vì môi trường cloud không cài được `wails` CLI, các khai báo binding TypeScript (`app/ui/wailsjs/go/main/App.d.ts`/`App.js`) đang được **bổ sung thủ công** đúng định dạng `wails generate module` sẽ tạo (`window['go']['main']['App']['<Method>']`) — chạy generate thật sau này (khi có máy có `wails` CLI) sẽ cho kết quả tương đương, không cần đổi code gọi ở composable.
+
+- **Core (Go)** expose một tập hợp method cố định (bounded methods) trực tiếp trên struct `App` qua cơ chế binding của Wails — đây chính là **hợp đồng giao tiếp** giữa hai phía (không phải một lớp IPC tự viết).
+- **UI (Vue)** gọi các method này như gọi hàm async bình thường (Wails tự sinh binding JS/TS gọi qua `window['go']['main']['App']`), không gọi trực tiếp DB, filesystem hay LLM API.
+- Mọi kiểu dữ liệu trao đổi qua method binding (request/response) phải được định nghĩa struct rõ ràng ở phía Go và có type tương ứng ở phía TypeScript (sinh tự động bằng `wails generate module`, hoặc bổ sung thủ công đúng định dạng khi môi trường không có `wails` CLI — xem ghi chú trên).
 - Core không phụ thuộc Vue; về lý thuyết có thể thay UI khác (CLI, web) mà không sửa Core.
 - Sự kiện bất đồng bộ từ Core → UI (ví dụ: tiến trình convert file, streaming câu trả lời LLM) dùng cơ chế **event emit/listen** của Wails (`runtime.EventsEmit` ở Go, `EventsOn` ở Vue), không polling.
 - **Không hard-code tên event dạng chuỗi** (`"file:converted"`, `"chat:message"`...) rải rác trong code. Tên event phải được định nghĩa tập trung trong một file hằng số event riêng, cả hai phía Go và TypeScript cùng tham chiếu tới file này thay vì gõ tay chuỗi:
@@ -37,7 +41,7 @@ Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không bi�
 app/
 ├── core/         # Core: Go (Wails backend)
 │   ├── internal/ # business logic, không export
-│   └── pkg/      # các method bind cho frontend (IPC contract)
+│   └── pkg/      # types/events dùng chung cho method binding (hợp đồng Core↔UI); method bind trực tiếp trên App struct (app/core/app.go), không có lớp service riêng ở đây
 └── ui/           # UI: Vue (Wails frontend)
     ├── src/
     │   ├── components/   # UI controls thuần, tự build
@@ -81,7 +85,7 @@ app/
 ## 6. Định nghĩa dùng chung: const, enum, type, struct
 
 - Mỗi phía (Core và UI) tập trung toàn bộ **const, enum, type/struct dùng chung nhiều nơi** vào một file định nghĩa duy nhất, không rải rác khai báo lặp lại ở từng file nghiệp vụ:
-  - Go: `app/core/pkg/types/types.go` (hoặc tách theo domain nếu file quá lớn, nhưng vẫn trong cùng package `types`) — chứa struct request/response IPC, enum trạng thái (ví dụ loại file, trạng thái convert, role chat...), const nghiệp vụ dùng chung.
+  - Go: `app/core/pkg/types/types.go` (hoặc tách theo domain nếu file quá lớn, nhưng vẫn trong cùng package `types`) — chứa struct request/response của các method bind qua Wails, enum trạng thái (ví dụ loại file, trạng thái convert, role chat...), const nghiệp vụ dùng chung.
   - TypeScript: `app/ui/src/shared/types.ts` — chứa type/interface tương ứng 1-1 với struct Go phía trên, enum/const dùng chung cho UI.
 - Quy tắc: **không định nghĩa lại cùng một khái niệm ở nhiều nơi**. Nếu một struct/type được dùng ở từ 2 chỗ trở lên (kể cả chỉ trong nội bộ Core hoặc nội bộ UI), nó phải chuyển vào file định nghĩa chung này.
 - File định nghĩa event (mục 2) và file định nghĩa type/const/enum/struct (mục này) là hai file tách biệt, không gộp chung, để dễ tra cứu và tránh xung đột khi nhiều người cùng sửa.
@@ -90,7 +94,7 @@ app/
 
 ### Go (Core)
 
-- **Type safety:** tận dụng type hệ thống tĩnh của Go, không dùng `interface{}`/`any` tràn lan; struct rõ ràng cho mọi dữ liệu qua IPC.
+- **Type safety:** tận dụng type hệ thống tĩnh của Go, không dùng `interface{}`/`any` tràn lan; struct rõ ràng cho mọi dữ liệu qua method binding.
 - **Lint:** `golangci-lint` (gộp `govet`, `staticcheck`, `errcheck`, `gosimple`...) chạy trong CI và trước khi commit.
 - **Unit test:** package chuẩn `testing` của Go, coverage cho business logic ở `internal/` (parser, converter, LLM client, DB repository).
 
@@ -115,7 +119,7 @@ app/
 | UI components | Tự build thuần, không dùng UI library |
 | Styling | SCSS, BEM, tiền tố `sora-*` |
 | Database | SQLite (file local) |
-| Giao tiếp Core ↔ UI | IPC qua binding method + event của Wails |
+| Giao tiếp Core ↔ UI | Method binding gốc của Wails v2 (bind trực tiếp trên struct `App`, không có lớp IPC/service tự viết) + event emit/listen của Wails |
 | Tên event | Không hard-code string, định nghĩa tập trung ở file events (Go + TS) |
 | Const/enum/type/struct dùng chung | Định nghĩa tập trung ở một file types riêng mỗi phía (Go + TS) |
 | Type safety | Go struct tĩnh + TypeScript strict mode |

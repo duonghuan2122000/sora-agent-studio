@@ -11,11 +11,14 @@ Nền tảng app: **Wails (Go + Vue)** — Go biên dịch thành binary native,
 
 Mục tiêu sản phẩm là Windows/macOS/Linux, nhưng môi trường thi công/test (cloud) chỉ có Linux — xem [[moi-truong-thi-cong]].
 
-## Tách biệt Core (Go) ↔ UI (Vue) qua IPC chuẩn
+## Tách biệt Core (Go) ↔ UI (Vue) qua method binding của Wails
 
 Nguyên tắc bắt buộc: **UI không chứa business logic**, Core không biết cách dữ liệu được hiển thị.
 
-- Core expose **bounded methods** qua binding của Wails = hợp đồng IPC. UI gọi như hàm async bình thường, không chạm trực tiếp DB/filesystem/LLM API.
+> **Đính chính thuật ngữ (2026-12-28)**: trước đây gọi cơ chế này là "IPC chuẩn" — dễ hiểu nhầm là một lớp IPC/RPC tự viết thêm. Thực tế project **không tự tạo lớp IPC nào**: toàn bộ giao tiếp Core↔UI dùng đúng **cơ chế method binding gốc của Wails v2**, bind trực tiếp method trên struct `App` (`app/core/app.go`, theo pattern `Greet` có sẵn từ scaffold). "IPC" vẫn dùng rải rác trong `docs/lo-trinh.md` như cách gọi tắt quen thuộc cho "method bind qua Wails", không phải tên một cơ chế riêng.
+>
+> Trang `wails.io/features/bindings/methods/` hiện là tài liệu **Wails v3** (còn alpha) với khái niệm **"Services"**: mỗi domain logic là một struct Go riêng, đăng ký qua `application.NewService(...)`, CLI `wails3 generate bindings` sinh binding TypeScript riêng cho từng service — khác hẳn mô hình v2 (một struct `App` duy nhất chứa mọi method bind, như project đang dùng). Project **giữ nguyên Wails v2**, không nâng cấp v3: đổi mô hình này sẽ phải tách lại toàn bộ method đã có (`connections`, `history`, `settings`...) thành Service riêng, và CLI `wails3` không có sẵn trong môi trường cloud này để generate binding — rủi ro/chi phí cao hơn lợi ích ở giai đoạn hiện tại.
+- Core expose **bounded methods** trực tiếp trên struct `App`, qua binding gốc của Wails v2 — đây là hợp đồng giao tiếp chuẩn, không phải một lớp IPC tự viết. UI gọi như hàm async bình thường, không chạm trực tiếp DB/filesystem/LLM API.
 - Kiểu dữ liệu qua IPC phải có struct Go rõ ràng + type TypeScript tương ứng.
 - Event bất đồng bộ Core → UI (tiến trình convert, streaming câu trả lời...) dùng **event emit/listen** của Wails (`runtime.EventsEmit`/`EventsOn`), không polling.
 - **Không hard-code tên event dạng chuỗi.** Định nghĩa tập trung:

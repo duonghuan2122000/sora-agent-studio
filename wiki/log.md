@@ -85,3 +85,9 @@ Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 hạng mục + mục "Lưu ý v
 Ingest wiki-note của 3 hạng mục: M-02 (ContextUsageBadge, compose lại sora-progress), M-05 (SoraChatErrorCard, 2 biến thể network/unknown), S-04 (IPC TestConnection, mẫu kết quả {ok, message} thay vì throw error — dùng chung endpoint GET /models với S-05 sắp tới).
 
 Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành), `kien-truc-ky-thuat` (mẫu IPC trả {ok, message} cho lỗi nghiệp vụ), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-02`, `✅ M-05`, `✅ S-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | Đính chính thuật ngữ: method binding Wails thay cho "IPC"
+
+Theo yêu cầu đối chiếu với tài liệu Wails tại wails.io/features/bindings/methods/ (phát hiện đây là tài liệu Wails v3 — khái niệm "Services", project đang dùng Wails v2.17.4). Kết luận: cơ chế giao tiếp Core↔UI hiện tại **không phải** một lớp IPC tự viết, mà là **method binding gốc của Wails v2** (bind trực tiếp trên struct `App`). Quyết định: giữ nguyên Wails v2, không nâng cấp v3 (đổi mô hình lớn, cần CLI `wails3` không có trong môi trường cloud) — chỉ đính chính thuật ngữ trong docs/wiki.
+
+Cập nhật `docs/cong-nghe.md` mục 2 (tiêu đề + nội dung, có hộp ghi chú đính chính) và mục 6/7/8 (đổi "IPC" → "method binding" ở các chỗ mô tả cơ chế); `docs/lo-trinh.md` mục 1 (thêm ghi chú). Wiki: `kien-truc-ky-thuat.md` (sửa heading + thêm ghi chú đính chính, giải thích khác biệt với Services của Wails v3), `index.md` (mô tả lại mục kien-truc-ky-thuat). Raw đồng bộ `cong-nghe.md`, `lo-trinh.md`.

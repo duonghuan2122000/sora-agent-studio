@@ -6,6 +6,8 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 
 ## 1. Nguyên tắc chia việc
 
+> **Ghi chú cơ chế Wails (2026-12-28)**: "IPC" trong file này chỉ là cách gọi tắt cho **method binding gốc của Wails v2** (bind trực tiếp trên struct `App` ở `app/core/app.go`) — project không tự viết lớp IPC/RPC nào. Trang `wails.io/features/bindings/methods/` hiện thuộc tài liệu **Wails v3** (khái niệm "Services", còn alpha) — project **giữ nguyên Wails v2**, không nâng cấp v3 vì đổi hẳn mô hình (tách Service struct riêng, cần CLI `wails3 generate bindings` không có trong môi trường cloud này). Chi tiết xem `cong-nghe.md` mục 2.
+
 - **Chỉ thi công/test được bằng dòng lệnh trên Linux** (xem `cong-nghe.md` mục 0): mọi "Tiêu chí xong" trong file này chỉ yêu cầu build/test tự động qua được, không yêu cầu mở app bằng mắt trên GUI thật hay build thử Windows/macOS — những việc đó cần máy thật, ngoài phạm vi các phiên Claude Code chạy trong cloud.
 - **Dưới 4 giờ**: ước lượng ở cột "Giờ" đã gồm viết test và tự kiểm tra; phần dư dành cho review/sửa. Thấy sẽ vượt 4 giờ khi đang làm → dừng lại, tách thành `X-nna`, `X-nnb`… và cập nhật file này.
 - **Một hạng mục = một PR nhỏ, hoàn thiện cả thi công lẫn test** cho đúng phần việc ghi ở cột "Phạm vi"/"Tiêu chí xong" — không để lại phần dang dở cho hạng mục sau gánh.
@@ -82,7 +84,6 @@ flowchart LR
 | ✅ N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
 | ✅ N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
 | ✅ N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
-
 ## 4. Làn C — Component Library (`sora-*`)
 
 Mỗi hạng mục: dựng đúng 1 nhóm component trong `prototype/Components.dc.html`, viết `.vue` + `.scss` riêng theo BEM, có Storybook-less demo (dùng ngay trong view) hoặc unit test props/emit.
@@ -175,7 +176,6 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] N-05 — SCSS nền
 - [x] N-06 — Lint/test tooling
 - [x] N-07 — Khung layout app
-
 ### Làn C — Component Library
 - [x] C-01 — sora-button
 - [x] C-02 — sora-input/textarea/select
