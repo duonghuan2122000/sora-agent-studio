@@ -21,7 +21,7 @@ const { files: sessionFiles, uploadFiles } = useSessionFiles()
 
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
 // D-05: nhận sessionFiles để trả lời cục bộ cho ý định "xem markdown" qua GetOrConvert
-const { messages, sending, error: chatError, send } = useChat(sessionFiles)
+const { messages, sending, error: chatError, contextUsage, send } = useChat(sessionFiles)
 const draft = ref('')
 
 function markdownFileName(name: string): string {
@@ -54,8 +54,6 @@ function onFileInputChange(event: Event) {
   uploadFiles(Array.from(input.files ?? []))
   input.value = ''
 }
-
-const contextUsage = { used: 24500, total: 100000 }
 
 const historyItems = [
   { id: 1, title: 'Tóm tắt báo cáo Q4', active: true },

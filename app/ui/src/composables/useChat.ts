@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
 import { SendMessage, GetOrConvert } from '../../wailsjs/go/main/App'
-import type { Message } from '../shared/types'
+import type { Message, ContextUsage } from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
 
 /** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05). */
@@ -20,6 +20,8 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   const messages = ref<ChatMessage[]>([])
   const sending = ref(false)
   const error = ref<string | null>(null)
+  // X-01: used/total token thật nhận từ BE sau mỗi lượt chat (0 trước lượt chat đầu tiên).
+  const contextUsage = ref<ContextUsage>({ used: 0, total: 0 })
 
   async function send(content: string) {
     const text = content.trim()
@@ -41,9 +43,10 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
 
     sending.value = true
     try {
-      const assistantMsg = await SendMessage(conversationId.value, text)
-      conversationId.value = assistantMsg.conversationId
-      messages.value.push(assistantMsg)
+      const reply = await SendMessage(conversationId.value, text)
+      conversationId.value = reply.message.conversationId
+      messages.value.push(reply.message)
+      contextUsage.value = reply.contextUsage
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
     } finally {
@@ -95,5 +98,5 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     }
   }
 
-  return { conversationId, messages, sending, error, send }
+  return { conversationId, messages, sending, error, contextUsage, send }
 }

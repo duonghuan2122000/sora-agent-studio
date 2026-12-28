@@ -57,8 +57,8 @@ describe('HoiDapView', () => {
   })
 
   it('gửi câu hỏi qua IPC SendMessage thật và hiển thị câu trả lời (M-08)', async () => {
-    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
-    sendMessageMock.mockResolvedValue(reply)
+    const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 100, total: 8192 } })
     const wrapper = mount(HoiDapView)
 
     await askQuestion(wrapper, 'Xin chào')

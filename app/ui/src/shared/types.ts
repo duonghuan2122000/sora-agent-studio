@@ -64,6 +64,21 @@ export interface ConversationDetail {
   messages: Message[];
 }
 
+/**
+ * ContextUsage mô tả số token đã dùng/tổng số token khả dụng của model đang chọn,
+ * cộng dồn toàn bộ lịch sử hội thoại tính tới lượt chat vừa gửi (X-01).
+ */
+export interface ContextUsage {
+  used: number;
+  total: number;
+}
+
+/** ChatReply là kết quả trả về của IPC SendMessage: message assistant kèm ContextUsage mới nhất (X-01). */
+export interface ChatReply {
+  message: Message;
+  contextUsage: ContextUsage;
+}
+
 /** FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05). */
 export interface FileRecord {
   id: number;
