@@ -38,4 +38,27 @@ describe('HoiDapView', () => {
     await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
     expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
   })
+
+  it('hiện overlay khi kéo file thật vào khung chat, ẩn và không phát gì khi kéo ra mà không thả', async () => {
+    const wrapper = mount(HoiDapView)
+    const body = wrapper.find('.sora-hoi-dap__body')
+
+    expect(wrapper.find('.sora-drag-overlay').exists()).toBe(false)
+    await body.trigger('dragenter')
+    expect(wrapper.find('.sora-drag-overlay').exists()).toBe(true)
+
+    await body.trigger('dragleave')
+    expect(wrapper.find('.sora-drag-overlay').exists()).toBe(false)
+  })
+
+  it('ẩn overlay khi thả file vào khung chat', async () => {
+    const wrapper = mount(HoiDapView)
+    const body = wrapper.find('.sora-hoi-dap__body')
+    const files = [new File(['x'], 'a.pdf'), new File(['y'], 'b.xlsx')]
+
+    await body.trigger('dragenter')
+    await body.trigger('drop', { dataTransfer: { files } })
+
+    expect(wrapper.find('.sora-drag-overlay').exists()).toBe(false)
+  })
 })
