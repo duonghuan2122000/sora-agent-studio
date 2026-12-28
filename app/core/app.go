@@ -430,6 +430,23 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 	return rec, nil
 }
 
+// SelectFiles mở hộp thoại chọn file native của hệ điều hành (R-14 — thay
+// input HTML type=file để tránh app tự đóng khi hủy hộp thoại trên một số
+// bản WebKitGTK). Trả về danh sách đường dẫn đã chọn, mảng rỗng nếu người
+// dùng hủy/đóng hộp thoại (không phải lỗi).
+func (a *App) SelectFiles() ([]string, error) {
+	paths, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Chọn file đính kèm",
+	})
+	if err != nil {
+		return nil, fmt.Errorf("mở hộp thoại chọn file: %w", err)
+	}
+	if paths == nil {
+		return []string{}, nil
+	}
+	return paths, nil
+}
+
 // GetOrConvert trả về nội dung Markdown của file fileId, lấy từ cache
 // (bảng file_conversions) nếu đã convert trước đó, convert mới và ghi cache
 // nếu chưa (D-04).

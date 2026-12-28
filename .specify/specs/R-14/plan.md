@@ -14,6 +14,10 @@
 4. Kết luận: **không đủ bằng chứng code để xác định gốc rễ hoặc áp fix phòng ngừa có cơ sở**. Theo hướng dẫn task (mục 2d), dừng ở mức điều tra, không đoán mò sửa code, ghi rõ giới hạn môi trường vào wiki-note, đề xuất xác nhận lại trên máy thật.
 5. Không đổi sang `runtime.OpenMultipleFilesDialog` vì chưa xác nhận chắc chắn gốc rễ nằm ở input HTML — đổi dialog lúc này là thay đổi rủi ro không có cơ sở.
 
+## Cập nhật (lần 2)
+
+Build được bằng `-tags webkit2_41` (gói `libwebkit2gtk-4.1-dev` có sẵn trong môi trường cloud). Không tái hiện được bug gốc qua test thật (Xvfb/fluxbox/xdotool), nhưng vẫn thực hiện đổi sang `runtime.OpenMultipleFilesDialog` theo đúng yêu cầu/tiêu chí xong — xem `wiki-note.md` để biết chi tiết file đã sửa và kết quả build/test.
+
 ## Rủi ro / BR liên quan
 
 - BR liên quan: hành vi đính kèm file trong Hỏi đáp (F-06, M-06) — không được đổi khi chưa sửa gì.

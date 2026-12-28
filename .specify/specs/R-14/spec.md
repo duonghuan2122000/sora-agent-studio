@@ -15,10 +15,21 @@ FE (có thể chạm BE nếu phải đổi sang dialog Wails native). Chỉ đ�
 
 Bấm icon đính kèm file → hộp thoại chọn file hiện ra; bấm Hủy/Cancel hoặc đóng hộp thoại (không chọn file nào) → app vẫn mở bình thường, không tự đóng, có thể bấm lại icon để mở hộp thoại lần nữa; chọn file và xác nhận vẫn nạp file đúng như cũ.
 
-## Điều tra (kết quả)
+## Điều tra (kết quả lần 1)
 
-Xem `plan.md` và `wiki-note.md` — **không tái hiện được bug trong môi trường cloud**: `xvfb-run wails build` thất bại ngay ở bước compile vì thiếu gói hệ thống `webkit2gtk-4.0` dev (`pkg-config` không tìm thấy `webkit2gtk-4.0.pc`), nên không có cách build/chạy app Wails thật (có webview WebKitGTK) để tái hiện hành vi dialog. Đây là giới hạn môi trường cloud, không phải lỗi của task.
+`xvfb-run wails build` thất bại ngay ở bước compile vì thiếu gói hệ thống `webkit2gtk-4.0` dev. Đọc code không tìm thấy điểm nghi vấn nào ở `app/core` (không có `OnBeforeClose`/window-close handler); input `<input type="file">` trong `HoiDapView.vue` là HTML thuần. Không áp code fix ở lần này.
 
-Đọc code không tìm thấy điểm nghi vấn nào ở phía `app/core` (Go): `main.go` không set `OnBeforeClose`, không có window-close handler nào trong `App` struct (`app.go`) có thể bắt nhầm sự kiện đóng dialog. Input `<input type="file">` trong `HoiDapView.vue` là HTML thuần, không có xử lý sự kiện đặc biệt nào (`onFileInputChange` chỉ đọc `input.files` rồi reset `input.value`). Không có cơ sở code cụ thể nào để áp fix phòng ngừa — mọi thay đổi thêm `OnBeforeClose`/`event.preventDefault()` lúc này sẽ là đoán mò, không có bằng chứng.
+## Cập nhật (lần 2 — đã fix)
 
-Không áp dụng code fix. Không đánh dấu `✅`/`🚧` trong `docs/lo-trinh.md` (chế độ `--batch`).
+Gói `libwebkit2gtk-4.1-dev` có sẵn trong môi trường cloud; build lại thành công bằng `xvfb-run wails build -tags webkit2_41`. Chạy thử thật qua `Xvfb` + `fluxbox` + `xdotool`: bấm icon đính kèm → dialog GTK hiện ra → Cancel/Escape → **app không tự đóng** với code cũ (input HTML) trong tổ hợp môi trường này — không tái hiện được bug gốc.
+
+Dù vậy, theo đúng yêu cầu người dùng và tiêu chí xong của R-14, đã **chuyển hẳn sang dialog chọn file native của Wails** (`runtime.OpenMultipleFilesDialog`) thay cho `<input type="file">` HTML:
+
+- `app/core/app.go`: thêm `App.SelectFiles() ([]string, error)`.
+- `app/ui/src/composables/useSessionFiles.ts`: thêm `uploadFilePaths(paths: string[])`.
+- `app/ui/src/views/HoiDapView.vue`: `openFilePicker()` gọi `SelectFiles()` IPC, xoá input HTML ẩn.
+- Test cập nhật: `HoiDapView.spec.ts`, `useSessionFiles.spec.ts` (bao gồm case hủy dialog → mảng rỗng, không lỗi).
+
+Build/test pass (`go build`, `go test`, `golangci-lint`, `vue-tsc`, `eslint`, `vitest` — xem chi tiết `wiki-note.md`). Chạy thử tương tác thật qua Xvfb/fluxbox/xdotool xác nhận: bấm icon → dialog native hiện ra, Escape → app không đóng, mở lại được.
+
+Không đánh dấu `✅`/`🚧` trong `docs/lo-trinh.md` (chế độ `--batch`, do `/sora-new-features` gộp).
