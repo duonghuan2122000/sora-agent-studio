@@ -51,6 +51,57 @@ func (r *Repository) Create(path, name, fileType string) (types.FileRecord, erro
 	return r.get(id)
 }
 
+// GetByID trả về metadata file theo id.
+func (r *Repository) GetByID(id int64) (types.FileRecord, error) {
+	return r.get(id)
+}
+
+// GetOrConvert trả về markdown cache của file (file_conversions) nếu có; nếu chưa,
+// gọi convert() để tạo markdown mới, ghi vào cache rồi trả về (D-04).
+func (r *Repository) GetOrConvert(fileID int64, convert func() (string, error)) (string, error) {
+	cached, ok, err := r.getConversion(fileID)
+	if err != nil {
+		return "", err
+	}
+	if ok {
+		return cached, nil
+	}
+
+	md, err := convert()
+	if err != nil {
+		return "", err
+	}
+
+	if err := r.saveConversion(fileID, md); err != nil {
+		return "", err
+	}
+	return md, nil
+}
+
+func (r *Repository) getConversion(fileID int64) (string, bool, error) {
+	var md string
+	err := r.db.QueryRow(`
+		SELECT md_content FROM file_conversions WHERE file_id = ?
+	`, fileID).Scan(&md)
+	if err == sql.ErrNoRows {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("đọc cache convert file id=%d: %w", fileID, err)
+	}
+	return md, true, nil
+}
+
+func (r *Repository) saveConversion(fileID int64, md string) error {
+	_, err := r.db.Exec(`
+		INSERT INTO file_conversions (file_id, md_content) VALUES (?, ?)
+	`, fileID, md)
+	if err != nil {
+		return fmt.Errorf("ghi cache convert file id=%d: %w", fileID, err)
+	}
+	return nil
+}
+
 func (r *Repository) get(id int64) (types.FileRecord, error) {
 	var f types.FileRecord
 	err := r.db.QueryRow(`
