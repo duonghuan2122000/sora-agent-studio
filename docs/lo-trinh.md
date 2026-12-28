@@ -78,27 +78,26 @@ flowchart LR
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ N-01 | Khởi tạo dự án Wails: `wails init` (template vue-ts) | BE+FE | 2 | — | `app/core` (Go module) + `app/ui` (Vue+Vite+TS) tồn tại đúng cấu trúc ở `cong-nghe.md` mục 2; `wails build` (Linux) qua không lỗi; `xvfb-run wails dev` khởi động được và thoát sạch (không crash), log không có lỗi — xem giới hạn môi trường ở `cong-nghe.md` mục 0 |
-| N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
-| N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
-| N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
-| N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
-| N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
-| N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
-
+| ✅ N-02 | Thiết lập SQLite + migration runner (đọc file `.sql` versioned, áp dụng tuần tự) + migration đầu tiên (bảng rỗng `schema_migrations`) | BE | 3 | N-01 | `app/core/database/migrations/0001_init.sql` chạy được khi start app; có unit test cho migration runner |
+| ✅ N-03 | File hợp đồng event khung: `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts` (rỗng, chỉ có 1 hằng số ví dụ + convention comment) | BE+FE | 1 | N-01 | Hai file tồn tại, Go build + `vue-tsc --noEmit` qua; README ngắn trong file giải thích quy ước thêm hằng số mới |
+| ✅ N-04 | File hợp đồng type khung: `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts` (rỗng, 1 struct ví dụ) | BE+FE | 1 | N-01 | Tương tự N-03, cho type/const/enum dùng chung |
+| ✅ N-05 | SCSS nền: `_variables.scss` (màu/spacing/font theo palette prototype), `_mixins.scss`, reset tối thiểu, import vào `main.scss` | FE | 2 | N-01 | Biến SCSS khớp màu/spacing dùng trong `prototype/*.dc.html` (`--bg`, `--surface`, `--accent`...); build Vite qua |
+| ✅ N-06 | Thiết lập lint/test tooling: `golangci-lint` config (Go), ESLint+Prettier+`vue-tsc` (FE), Vitest config, script `make check`/npm script gộp | BE+FE | 3 | N-01 | 4 lệnh ở `cong-nghe.md` mục 7 "Kiểm tra bắt buộc" chạy được (pass trên code rỗng hiện tại) |
+| ✅ N-07 | Khung layout app (`AppShell.vue`): sidebar tĩnh (logo, nav Hỏi đáp/Cài đặt — chưa gạch chân, theo sửa ở prototype) + router 2 route, chưa có nội dung bên trong view | FE | 3 | N-01, N-05 | Router chuyển giữa 2 view trống; sidebar khớp bố cục `prototype/Main.dc.html` phần `<aside>` ngoài cùng; `vitest run` có ít nhất 1 test render |
 ## 4. Làn C — Component Library (`sora-*`)
 
 Mỗi hạng mục: dựng đúng 1 nhóm component trong `prototype/Components.dc.html`, viết `.vue` + `.scss` riêng theo BEM, có Storybook-less demo (dùng ngay trong view) hoặc unit test props/emit.
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| C-01 | `sora-button` (primary/secondary/ghost/danger/disabled/icon-only) | FE | 2 | N-05, N-06 | Props `variant`, `disabled`, slot icon; test Vitest cho từng variant render đúng class; khớp hình `Components.dc.html` phần `sora-button` |
-| C-02 | `sora-input` + `sora-textarea` + `sora-select` (kèm state lỗi) | FE | 3 | N-05, N-06 | Props `label`, `error`, `modelValue` (v-model); test render + emit `update:modelValue`; khớp phần `sora-input / sora-textarea / sora-select` |
-| C-03 | `sora-tag` (default/thành công/cảnh báo/lỗi/trung tính) | FE | 1 | N-05, N-06 | Props `tone`; test render đúng class theo tone |
-| C-04 | `sora-file-chip` + `sora-dropzone` (chỉ UI: hiển thị file, sự kiện `@drop`/`@files-selected`, chưa xử lý nghiệp vụ) | FE | 3 | N-05, N-06 | Test giả lập event `drop`/`change` phát đúng payload; khớp phần `sora-file-chip / sora-dropzone` |
-| C-05 | `sora-tabs` + `sora-nav-item` | FE | 2 | N-05, N-06 | Props `items`, `activeKey`, emit `update:activeKey`; test chuyển tab đổi `activeKey`; khớp phần `sora-tabs / sora-nav-item` |
-| C-06 | `sora-chat-bubble` (role user/assistant) | FE | 1 | N-05, N-06 | Props `role`, slot nội dung; test render đúng class theo role |
-| C-07 | `sora-progress` + `sora-spinner` + `sora-avatar` | FE | 2 | N-05, N-06 | Props tương ứng (`percent`, `label`, `initials`/`src`); test render; `sora-spinner` dùng được cho khối "đang xử lý" ở làn M |
-| C-08 | `sora-modal` (header/body/footer slot, nút đóng, backdrop) | FE | 2 | N-05, N-06 | Props `open`, emit `close`; test mở/đóng qua prop; khớp phần `sora-modal` (ví dụ "Xoá hội thoại này?") |
+| ✅ C-01 | `sora-button` (primary/secondary/ghost/danger/disabled/icon-only) | FE | 2 | N-05, N-06 | Props `variant`, `disabled`, slot icon; test Vitest cho từng variant render đúng class; khớp hình `Components.dc.html` phần `sora-button` |
+| ✅ C-02 | `sora-input` + `sora-textarea` + `sora-select` (kèm state lỗi) | FE | 3 | N-05, N-06 | Props `label`, `error`, `modelValue` (v-model); test render + emit `update:modelValue`; khớp phần `sora-input / sora-textarea / sora-select` |
+| ✅ C-03 | `sora-tag` (default/thành công/cảnh báo/lỗi/trung tính) | FE | 1 | N-05, N-06 | Props `tone`; test render đúng class theo tone |
+| ✅ C-04 | `sora-file-chip` + `sora-dropzone` (chỉ UI: hiển thị file, sự kiện `@drop`/`@files-selected`, chưa xử lý nghiệp vụ) | FE | 3 | N-05, N-06 | Test giả lập event `drop`/`change` phát đúng payload; khớp phần `sora-file-chip / sora-dropzone` |
+| ✅ C-05 | `sora-tabs` + `sora-nav-item` | FE | 2 | N-05, N-06 | Props `items`, `activeKey`, emit `update:activeKey`; test chuyển tab đổi `activeKey`; khớp phần `sora-tabs / sora-nav-item` |
+| ✅ C-06 | `sora-chat-bubble` (role user/assistant) | FE | 1 | N-05, N-06 | Props `role`, slot nội dung; test render đúng class theo role |
+| ✅ C-07 | `sora-progress` + `sora-spinner` + `sora-avatar` | FE | 2 | N-05, N-06 | Props tương ứng (`percent`, `label`, `initials`/`src`); test render; `sora-spinner` dùng được cho khối "đang xử lý" ở làn M |
+| ✅ C-08 | `sora-modal` (header/body/footer slot, nút đóng, backdrop) | FE | 2 | N-05, N-06 | Props `open`, emit `close`; test mở/đóng qua prop; khớp phần `sora-modal` (ví dụ "Xoá hội thoại này?") |
 
 ## 5. Làn M — Hỏi đáp (màn chính)
 
@@ -106,25 +105,25 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| M-01 | Khung view Hỏi đáp tĩnh: sidebar (nút phiên mới, nav, "File trong phiên này", lịch sử hội thoại mock, user), header (tiêu đề, model `<select>` mock), khung chat + input bar | FE | 3 | N-07, C-01, C-02, C-05, C-06 | Layout khớp `Main.dc.html` (trừ phần context usage/chỉ số nổi bật/steps — làm ở M-02…M-04); dữ liệu mock cứng trong component |
-| M-02 | Context-usage indicator (icon + progress bar nhỏ + "x/y token") trong header, nhận props từ ngoài (chưa nối BE thật) | FE | 1 | M-01, C-07 | Component riêng `ContextUsageBadge.vue` nhận `used`/`total`; test tính % hiển thị đúng |
+| ✅ M-01 | Khung view Hỏi đáp tĩnh: sidebar (nút phiên mới, nav, "File trong phiên này", lịch sử hội thoại mock, user), header (tiêu đề, model `<select>` mock), khung chat + input bar | FE | 3 | N-07, C-01, C-02, C-05, C-06 | Layout khớp `Main.dc.html` (trừ phần context usage/chỉ số nổi bật/steps — làm ở M-02…M-04); dữ liệu mock cứng trong component |
+| ✅ M-02 | Context-usage indicator (icon + progress bar nhỏ + "x/y token") trong header, nhận props từ ngoài (chưa nối BE thật) | FE | 1 | M-01, C-07 | Component riêng `ContextUsageBadge.vue` nhận `used`/`total`; test tính % hiển thị đúng |
 | M-03 | Khối "các bước AI đang xử lý" — component mở/thu gọn, nhận danh sách bước kèm trạng thái `done/doing/pending` | FE | 2 | M-01, C-07 | Component `ProcessingSteps.vue`; test render 3 trạng thái icon đúng (check xanh / spinner xoay / vòng tròn chấm); khớp 2 biến thể trong prototype (đã xong & đang chạy dở) |
 | M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
-| M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
+| ✅ M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
 | M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
-| M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
+| ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
 | M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
 
 ## 6. Làn S — Cài đặt
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| S-01 | Khung view Cài đặt tĩnh: tab "Model & Provider" / "Prompt & Instruction", danh sách kết nối + form thêm kết nối (mock), 2 textarea prompt (mock) | FE | 3 | N-07, C-01, C-02, C-05 | Layout khớp `Settings.dc.html`; chuyển tab bằng `sora-tabs` (C-05) |
-| S-02 | BE: migration bảng `model_connections` (tên, base_url, api_key mã hoá/plaintext tuỳ quyết định bảo mật, model_id mặc định, header xác thực, is_default) + IPC `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection` | BE | 3 | N-02, N-03, N-04 | Unit test CRUD + test "chỉ 1 kết nối là mặc định tại một thời điểm" |
-| S-03 | FE: nối danh sách + form "Thêm kết nối mới" của S-01 với IPC thật của S-02, bỏ mock | FE | 3 | S-01, S-02 | Thêm/sửa/xoá/đặt mặc định một kết nối qua UI, phản ánh đúng dữ liệu SQLite (test thủ công + test FE composable) |
-| S-04 | Nút "Kiểm tra kết nối": IPC `TestConnection(id hoặc form data)` — gọi thử 1 request nhẹ tới Base URL, trả `ok` hoặc lỗi kèm thông điệp | BE+FE | 2 | S-02 | Unit test Go với HTTP server giả lập (thành công/lỗi/timeout); FE hiển thị kết quả ngay dưới nút |
+| ✅ S-01 | Khung view Cài đặt tĩnh: tab "Model & Provider" / "Prompt & Instruction", danh sách kết nối + form thêm kết nối (mock), 2 textarea prompt (mock) | FE | 3 | N-07, C-01, C-02, C-05 | Layout khớp `Settings.dc.html`; chuyển tab bằng `sora-tabs` (C-05) |
+| ✅ S-02 | BE: migration bảng `model_connections` (tên, base_url, api_key mã hoá/plaintext tuỳ quyết định bảo mật, model_id mặc định, header xác thực, is_default) + IPC `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection` | BE | 3 | N-02, N-03, N-04 | Unit test CRUD + test "chỉ 1 kết nối là mặc định tại một thời điểm" |
+| ✅ S-03 | FE: nối danh sách + form "Thêm kết nối mới" của S-01 với IPC thật của S-02, bỏ mock | FE | 3 | S-01, S-02 | Thêm/sửa/xoá/đặt mặc định một kết nối qua UI, phản ánh đúng dữ liệu SQLite (test thủ công + test FE composable) |
+| ✅ S-04 | Nút "Kiểm tra kết nối": IPC `TestConnection(id hoặc form data)` — gọi thử 1 request nhẹ tới Base URL, trả `ok` hoặc lỗi kèm thông điệp | BE+FE | 2 | S-02 | Unit test Go với HTTP server giả lập (thành công/lỗi/timeout); FE hiển thị kết quả ngay dưới nút |
 | S-05 | Nút "Tải danh sách model": IPC `ListRemoteModels(connectionDraft)` gọi `GET {base_url}/models` chuẩn OpenAI-compatible, map kết quả vào bảng model khả dụng (FE đã có ở S-01) | BE+FE | 3 | S-04 | Unit test Go parse response mẫu (OpenAI, và 1 response tối giản kiểu Ollama); FE đổ danh sách vào bảng editable, cho sửa tên hiển thị trước khi lưu |
-| S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
+| ✅ S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
 | S-07 | FE: nối tab "Prompt & Instruction" (system prompt, user prompt mặc định, nút "Khôi phục mặc định", "Lưu thay đổi") với S-06 | FE | 2 | S-01, S-06 | Sửa và lưu thật, mở lại app vẫn giữ giá trị; nút khôi phục mặc định trả lại system prompt gốc |
 
 ## 7. Làn F — Đọc file (parser)
@@ -171,40 +170,39 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 
 ### Đợt 0 — Nền tảng
 - [x] N-01 — Khởi tạo dự án Wails
-- [ ] N-02 — SQLite + migration runner
-- [ ] N-03 — Hợp đồng event khung
-- [ ] N-04 — Hợp đồng type khung
-- [ ] N-05 — SCSS nền
-- [ ] N-06 — Lint/test tooling
-- [ ] N-07 — Khung layout app
-
+- [x] N-02 — SQLite + migration runner
+- [x] N-03 — Hợp đồng event khung
+- [x] N-04 — Hợp đồng type khung
+- [x] N-05 — SCSS nền
+- [x] N-06 — Lint/test tooling
+- [x] N-07 — Khung layout app
 ### Làn C — Component Library
-- [ ] C-01 — sora-button
-- [ ] C-02 — sora-input/textarea/select
-- [ ] C-03 — sora-tag
-- [ ] C-04 — sora-file-chip/dropzone
-- [ ] C-05 — sora-tabs/nav-item
-- [ ] C-06 — sora-chat-bubble
-- [ ] C-07 — sora-progress/spinner/avatar
-- [ ] C-08 — sora-modal
+- [x] C-01 — sora-button
+- [x] C-02 — sora-input/textarea/select
+- [x] C-03 — sora-tag
+- [x] C-04 — sora-file-chip/dropzone
+- [x] C-05 — sora-tabs/nav-item
+- [x] C-06 — sora-chat-bubble
+- [x] C-07 — sora-progress/spinner/avatar
+- [x] C-08 — sora-modal
 
 ### Làn M — Hỏi đáp
-- [ ] M-01 — Khung view Hỏi đáp tĩnh
-- [ ] M-02 — Context-usage indicator
+- [x] M-01 — Khung view Hỏi đáp tĩnh
+- [x] M-02 — Context-usage indicator
 - [ ] M-03 — Khối các bước AI đang xử lý
 - [ ] M-04 — Panel chỉ số nổi bật ẩn/hiện
-- [ ] M-05 — State lỗi (mạng/không xác định)
+- [x] M-05 — State lỗi (mạng/không xác định)
 - [ ] M-06 — Overlay kéo-thả file
-- [ ] M-07 — Lưu & tải lịch sử hội thoại
+- [x] M-07 — Lưu & tải lịch sử hội thoại
 - [ ] M-08 — Hỏi đáp tự do nối LLM thật
 
 ### Làn S — Cài đặt
-- [ ] S-01 — Khung view Cài đặt tĩnh
-- [ ] S-02 — BE CRUD kết nối model
-- [ ] S-03 — FE nối CRUD kết nối thật
-- [ ] S-04 — Kiểm tra kết nối
+- [x] S-01 — Khung view Cài đặt tĩnh
+- [x] S-02 — BE CRUD kết nối model
+- [x] S-03 — FE nối CRUD kết nối thật
+- [x] S-04 — Kiểm tra kết nối
 - [ ] S-05 — Tải danh sách model
-- [ ] S-06 — BE app_settings (prompt)
+- [x] S-06 — BE app_settings (prompt)
 - [ ] S-07 — FE nối tab Prompt & Instruction
 
 ### Làn F — Đọc file

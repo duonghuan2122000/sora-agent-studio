@@ -1,0 +1,30 @@
+@use '../../styles/variables' as *;
+
+.sora-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid $color-border;
+  margin-bottom: $space-7;
+
+  &__item {
+    padding: 9px $space-1;
+    margin-right: $space-9;
+    font-size: $font-size-base;
+    font-weight: 500;
+    color: $color-text-muted;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+
+    &:last-child {
+      margin-right: 0;
+    }
+
+    &--active {
+      font-weight: 600;
+      color: $color-accent;
+      border-bottom-color: $color-accent;
+    }
+  }
+}

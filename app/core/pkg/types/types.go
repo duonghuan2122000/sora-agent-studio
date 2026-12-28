@@ -1,0 +1,58 @@
+// Package types định nghĩa các type/const/enum dùng chung giữa core (Go) và ui (Vue)
+// qua IPC. Mỗi type ở đây PHẢI có bản sao tương ứng trong app/ui/src/shared/types.ts.
+//
+// Quy ước thêm type mới:
+//  1. Định nghĩa struct/const ở đây trước, dùng tag `json:"..."` camelCase để khớp
+//     dữ liệu JSON gửi qua IPC.
+//  2. Thêm interface/type tương ứng trong app/ui/src/shared/types.ts, cùng tên field.
+//  3. Không định nghĩa lặp type dùng chung ở nơi khác trong app/core hay app/ui.
+package types
+
+// ExampleContract là struct ví dụ minh hoạ quy ước — xoá khi có type thật đầu tiên.
+type ExampleContract struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// ModelConnection mô tả một kết nối tới model provider (bảng model_connections).
+// Lưu ý bảo mật: ApiKey hiện lưu plaintext trong SQLite local (xem migration
+// 0002_model_connections.sql) — TODO mã hoá tại rest ở hạng mục sau.
+type ModelConnection struct {
+	ID             int64  `json:"id"`
+	Name           string `json:"name"`
+	BaseURL        string `json:"baseUrl"`
+	APIKey         string `json:"apiKey"`
+	DefaultModelID string `json:"defaultModelId"`
+	AuthHeader     string `json:"authHeader"`
+	IsDefault      bool   `json:"isDefault"`
+}
+
+// ConnectionTestResult là kết quả gọi thử một kết nối model qua IPC TestConnection (S-04).
+type ConnectionTestResult struct {
+	OK      bool   `json:"ok"`
+	Message string `json:"message"`
+}
+
+// Conversation mô tả một phiên hội thoại (bảng conversations).
+type Conversation struct {
+	ID        int64  `json:"id"`
+	Title     string `json:"title"`
+	CreatedAt string `json:"createdAt"`
+	UpdatedAt string `json:"updatedAt"`
+}
+
+// Message mô tả một tin nhắn trong một phiên hội thoại (bảng messages).
+type Message struct {
+	ID             int64  `json:"id"`
+	ConversationID int64  `json:"conversationId"`
+	Role           string `json:"role"`
+	Content        string `json:"content"`
+	CreatedAt      string `json:"createdAt"`
+}
+
+// ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho
+// kết quả GetConversation qua IPC.
+type ConversationDetail struct {
+	Conversation Conversation `json:"conversation"`
+	Messages     []Message    `json:"messages"`
+}

@@ -12,6 +12,80 @@ Trạng thái dự án tại thời điểm này: giai đoạn tài liệu/kế 
 
 Hạng mục N-01 hoàn tất: `app/core` (Go module `sora-agent-studio/core`, wails.json, main.go, app.go) và `app/ui` (Vue 3 + Vite + TS strict từ template vue-ts). Build Linux qua với `-tags webkit2_41`; `wails dev` dưới Xvfb thoát sạch với `WAILS_DEV_ALLOWED_HOSTS=wails.localhost`. Quyết định: Vite xuất vào `app/core/frontend/dist` vì `go:embed` không vượt thư mục cha. Cập nhật: `kien-truc-ky-thuat`, `moi-truong-thi-cong`, `lo-trinh-va-lan`; raw đồng bộ `lo-trinh.md`, `cong-nghe.md`.
 
+## [2026-12-27] ingest | N-02, N-03, N-04 — Migration runner + hợp đồng khung (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục một worktree/nhánh riêng:
+- **N-02** (PR #11, `feature/N-02`): SQLite + migration runner tự viết (`app/core/internal/database/migrate.go`), embed `.sql` qua `app/core/database/migrations/embed.go`, migration đầu `0001_init.sql` tạo bảng `schema_migrations`. Driver `modernc.org/sqlite` (pure Go). DB tại `os.UserConfigDir()/sora-agent-studio/app.db`, chạy migrate khi `startup()`.
+- **N-03** (PR #12, `feature/N-03-v2`): `app/core/pkg/events/events.go` + `app/ui/src/shared/events.ts`, hằng số ví dụ + quy ước đặt tên (`"domain:action"`, PascalCase/UPPER_SNAKE_CASE). PR #9 (lần chạy đầu, lỗi do worktree dựa trên nhánh thiếu N-01) đã đóng, không merge.
+- **N-04** (PR #10, `feature/N-04`): `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts`, struct/interface ví dụ `ExampleContract`.
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục migration runner + quy ước event/type khung), `lo-trinh-va-lan` (trạng thái N-01..N-04 ✅). `docs/lo-trinh.md`: đánh `✅ N-02`, `✅ N-03`, `✅ N-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+Lưu ý vận hành: lần chạy đầu của batch này thất bại một phần vì nhánh `master` cục bộ của session điều phối bị cũ (thiếu merge N-01 do PR merge qua GitHub API không tự fetch về local) — 2/3 agent (N-02, N-04) dừng nhầm vì tưởng N-01 chưa xong, 1 agent (N-03) tự tạo file scaffold giả đè lên. Đã sửa bằng cách `git fetch` + cập nhật `master` cục bộ trước khi tạo worktree, rồi chạy lại cả 3.
+
+## [2026-12-27] ingest | N-05, N-06 — SCSS nền + lint/test tooling (chạy song song)
+
+Hai hạng mục chạy song song qua `/sora-new-features` trên worktree dựa trên `master` đã có N-01..N-04:
+- **N-05** (PR #14, `feature/N-05`): `app/ui/src/styles/_variables.scss` + `_mixins.scss` + `_reset.scss` + `main.scss`, giá trị màu/spacing/font trích từ quét `prototype/*.dc.html` (nền `#F7F6F2`, bề mặt `#FFFFFF`, accent `#2F7D5B`...), export qua custom property `:root`. Thêm `sass` làm dev dependency.
+- **N-06** (PR #15, `feature/N-06`): `.golangci.yml` (schema v2), ESLint 9 flat config + Prettier + Vitest cho FE, `Makefile` gộp `make check` (build frontend trước vì `go:embed` cần `frontend/dist`, rồi chạy đủ 4 lệnh kiểm tra bắt buộc). Sửa 3 lỗi `errcheck` thật phát hiện trong `internal/database/migrate.go`/`migrate_test.go`.
+
+N-07 (khung layout app) bị loại khỏi batch vì phụ thuộc N-05 chưa thỏa tại thời điểm chạy song song — sẽ chạy riêng sau khi N-05 merge.
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục SCSS nền + lint/test tooling cụ thể), `lo-trinh-va-lan` (N-01..N-06 ✅, chỉ còn N-07 trong Đợt 0). `docs/lo-trinh.md`: đánh `✅ N-05`, `✅ N-06`, tick checklist. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | N-07, C-01, C-05 — Khung layout app + component sora-button/sora-tabs (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **N-07** (PR #19, `feature/N-07`): `AppShell.vue` (sidebar + router-view), `router/index.ts` (`vue-router@4`, hash history), 2 route `/hoi-dap`/`/cai-dat` rỗng. Xoá `HelloWorld.vue` scaffold.
+- **C-01** (PR #17, `feature/C-01`): `sora-button` — props `variant`/`disabled`/`iconOnly`.
+- **C-05** (PR #18, `feature/C-05`): `sora-tabs` + `sora-nav-item` — props `items`/`activeKey`, emit `update:activeKey`.
+
+Đợt 0 (N-01..N-07) hoàn tất toàn bộ. Tạo page mới `component-library` (làn C) tổng hợp component đã xong + còn lại; cập nhật `kien-truc-ky-thuat` (mục khung layout N-07, link sang component-library), `lo-trinh-va-lan` (trạng thái Đợt 0 xong, làn C bắt đầu), `index.md`. `docs/lo-trinh.md`: đánh `✅ N-07`, `✅ C-01`, `✅ C-05`, tick checklist. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | C-02, C-03, C-06 — component sora-input/textarea/select, sora-tag, sora-chat-bubble (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **C-02** (PR #23, `feature/C-02`): `sora-input` + `sora-textarea` + `sora-select`, mỗi loại một thư mục riêng, props `label`/`error`/`modelValue` (v-model), `sora-select` thêm `options`. Quyết định: không bọc chung một component `sora-field.vue` trừu tượng — mỗi component tự quản DOM gốc, chỉ dùng chung style `sora-field` (copy riêng từng thư mục).
+- **C-03** (PR #22, `feature/C-03`): `sora-tag` — prop `tone` (`default|success|warning|danger|neutral`).
+- **C-06** (PR #21, `feature/C-06`): `sora-chat-bubble` — prop `role: 'user'|'assistant'`, slot nội dung, căn trái/phải theo role.
+
+Cập nhật `component-library` (thêm 3 component vào "Đã hoàn thành", còn lại C-04/C-07/C-08), `lo-trinh-va-lan` (trạng thái làn C: C-01,C-02,C-03,C-05,C-06 ✅). `docs/lo-trinh.md`: đánh `✅ C-02`, `✅ C-03`, `✅ C-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-27] ingest | C-04, C-07, C-08 — sora-file-chip/dropzone, sora-progress/spinner/avatar, sora-modal (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, hoàn tất toàn bộ làn `C`:
+- **C-04** (PR #27, `feature/C-04`): `sora-file-chip` (hiển thị file, nút xoá) + `sora-dropzone` (emit `drop`/`files-selected`, chỉ UI). Sửa chung `app/ui/eslint.config.js` thêm `globals.browser` (thiếu sót từ N-06, cần cho lint pass khi dùng type DOM).
+- **C-07** (PR #26, `feature/C-07`): `sora-progress` (props `percent`/`label`), `sora-spinner` (dùng cho khối "đang xử lý" làn M), `sora-avatar` (props `initials`/`src`).
+- **C-08** (PR #25, `feature/C-08`): `sora-modal` — props `open`, emit `close`, slot `header`/`body`/`footer`, đóng qua backdrop/nút X.
+
+Cập nhật `component-library` (đủ 8/8 component, mục "Còn lại" trống), `lo-trinh-va-lan` (làn C hoàn tất, nêu M-01/S-01 là bước kế tiếp đủ điều kiện). `docs/lo-trinh.md`: đánh `✅ C-04`, `✅ C-07`, `✅ C-08`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | M-01, S-01, S-02 — khung view Hỏi đáp/Cài đặt + BE model_connections (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mở đầu làn `M` và `S` song song với một hạng mục BE độc lập:
+- **M-01** (PR #30, `feature/M-01`): `app/ui/src/views/HoiDapView.vue` — sidebar (phiên mới/file/lịch sử/user), header (model select mock), khung chat (`sora-chat-bubble`) + input bar. Quyết định: sidebar view không lặp lại nav đã có ở `AppShell.vue` (N-07).
+- **S-01** (PR #29, `feature/S-01`): `app/ui/src/views/CaiDatView.vue` — 2 tab (`sora-tabs`) Model & Provider / Prompt & Instruction, toàn bộ mock. Quyết định: chưa thêm bảng "Model khả dụng" (thuộc S-05).
+- **S-02** (PR #31, `feature/S-02`): migration `0002_model_connections.sql` + `internal/connections/` (CRUD, unique partial index đảm bảo 1 mặc định) + IPC bind trên `App`. Quyết định bảo mật: `api_key` lưu plaintext (TODO mã hoá tại rest sau).
+
+Tạo page mới `man-hinh-hoi-dap-cai-dat` (làn M/S) tổng hợp 2 view + BE kết nối model. Cập nhật `kien-truc-ky-thuat` (mẫu IPC bind trên `App`, quyết định plaintext api_key), `lo-trinh-va-lan` (trạng thái M-01/S-01/S-02 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ M-01`, `✅ S-01`, `✅ S-02`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | M-07, S-03, S-06 — BE lưu lịch sử, nối IPC kết nối model, BE app_settings (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **M-07** (PR #34, `feature/M-07`): `app/core/internal/history/` (bảng `conversations`/`messages`, migration `0003_history.sql` lúc thi công). IPC `ListConversations`/`GetConversation`/`SaveMessage` bind trên `App`. Quyết định: `SaveMessage` tự tạo conversation khi `conversationId == 0`, không có IPC `CreateConversation` riêng.
+- **S-03** (PR #35, `feature/S-03`): `app/ui/src/composables/useConnections.ts` (mới) + sửa `CaiDatView.vue` — bỏ mock, gọi IPC thật của S-02. Quyết định: tự bổ sung thủ công binding JS ở `wailsjs/go/main/App.d.ts`/`App.js` vì môi trường cloud không có `wails` CLI để generate.
+- **S-06** (PR #33, `feature/S-06`): `app/core/internal/settings/` (bảng `app_settings`, migration `0003_app_settings.sql`). IPC `GetSetting`/`SaveSetting` bind trên `App`, seed `system_prompt` mặc định (nội dung tự soạn).
+
+**Lưu ý vận hành phát hiện khi gộp**: M-07 và S-06 (chạy song song, không thấy nhau) đều chọn số version migration `0003` — trùng khoá chính `schema_migrations.version`. Đã đổi migration của M-07 thành `0004_history.sql` ngay trên nhánh `feature/M-07` trước khi merge (không đổi S-06, giữ `0003_app_settings.sql`).
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 hạng mục + mục "Lưu ý vận hành" về trùng version migration), `kien-truc-ky-thuat` (quy ước composable `app/ui/src/composables/`, giới hạn môi trường không có `wails` CLI), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-07`, `✅ S-03`, `✅ S-06`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | Batch M-02, M-05, S-04
+
+Ingest wiki-note của 3 hạng mục: M-02 (ContextUsageBadge, compose lại sora-progress), M-05 (SoraChatErrorCard, 2 biến thể network/unknown), S-04 (IPC TestConnection, mẫu kết quả {ok, message} thay vì throw error — dùng chung endpoint GET /models với S-05 sắp tới).
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm 3 mục đã hoàn thành), `kien-truc-ky-thuat` (mẫu IPC trả {ok, message} cho lỗi nghiệp vụ), `lo-trinh-va-lan` (trạng thái làn M/S). `docs/lo-trinh.md`: đánh `✅ M-02`, `✅ M-05`, `✅ S-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
 ## [2026-12-28] ingest | Đính chính thuật ngữ: method binding Wails thay cho "IPC"
 
 Theo yêu cầu đối chiếu với tài liệu Wails tại wails.io/features/bindings/methods/ (phát hiện đây là tài liệu Wails v3 — khái niệm "Services", project đang dùng Wails v2.17.4). Kết luận: cơ chế giao tiếp Core↔UI hiện tại **không phải** một lớp IPC tự viết, mà là **method binding gốc của Wails v2** (bind trực tiếp trên struct `App`). Quyết định: giữ nguyên Wails v2, không nâng cấp v3 (đổi mô hình lớn, cần CLI `wails3` không có trong môi trường cloud) — chỉ đính chính thuật ngữ trong docs/wiki.

@@ -1,0 +1,109 @@
+<script lang="ts" setup></script>
+
+<template>
+  <div class="sora-app-shell">
+    <aside class="sora-app-shell__sidebar">
+      <div class="sora-app-shell__brand">
+        <div class="sora-app-shell__logo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v3M12 19v3M4.2 4.2l2.2 2.2M17.6 17.6l2.2 2.2M2 12h3M19 12h3M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2" />
+          </svg>
+        </div>
+        <span class="sora-app-shell__brand-name">Sora Agent</span>
+      </div>
+
+      <nav class="sora-app-shell__nav">
+        <router-link to="/hoi-dap" class="sora-app-shell__nav-item">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          Hỏi đáp
+        </router-link>
+        <router-link to="/cai-dat" class="sora-app-shell__nav-item">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          Cài đặt
+        </router-link>
+      </nav>
+    </aside>
+
+    <main class="sora-app-shell__content">
+      <router-view />
+    </main>
+  </div>
+</template>
+
+<style lang="scss">
+@use '../styles/variables' as v;
+
+.sora-app-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+
+  &__sidebar {
+    width: 260px;
+    min-width: 220px;
+    flex: 0 0 260px;
+    background: v.$color-surface;
+    border-right: 1px solid v.$color-border;
+    display: flex;
+    flex-direction: column;
+    padding: v.$space-8 v.$space-7;
+  }
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: v.$space-4;
+    padding: 0 v.$space-1 v.$space-8 v.$space-1;
+  }
+
+  &__logo {
+    width: 28px;
+    height: 28px;
+    border-radius: v.$radius-md;
+    background: v.$color-accent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__brand-name {
+    font-weight: 700;
+    font-size: v.$font-size-md;
+  }
+
+  &__nav {
+    display: flex;
+    flex-direction: column;
+  }
+
+  &__nav-item {
+    display: flex;
+    align-items: center;
+    gap: v.$space-4;
+    padding: 9px v.$space-5;
+    border-radius: v.$radius-md;
+    color: v.$color-text-muted;
+    font-size: v.$font-size-base;
+    font-weight: 500;
+    margin-bottom: v.$space-1;
+    text-decoration: none;
+
+    &.router-link-active {
+      background: v.$color-accent-soft;
+      color: v.$color-accent;
+      font-weight: 600;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0;
+  }
+}
+</style>

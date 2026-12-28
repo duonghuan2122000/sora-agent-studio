@@ -49,7 +49,18 @@ app/
     │   └── shared/       # events.ts, types.ts — hợp đồng dùng chung với core
 ```
 
-Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template còn giữ `HelloWorld.vue` làm giao diện mẫu, thay ở N-07.
+Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứa `wails.json`, `main.go`, `app.go`, `build/` (icon, cấu hình nền tảng); `frontend:dir` trỏ `../ui`. `app/ui` là Vue 3 + Vite + TS strict từ template `vue-ts`, bindings Wails sinh vào `app/ui/wailsjs`. Vì `go:embed` không đọc được thư mục cha, Vite xuất bản build vào `app/core/frontend/dist` (đã ignore). Template `HelloWorld.vue` đã bị xoá ở N-07, thay bằng `AppShell.vue`.
+
+Sau N-02/N-03/N-04 (hợp đồng khung + lưu trữ):
+
+- **Migration runner (N-02)**: `app/core/internal/database/migrate.go` tự viết — đọc các file `.sql` nhúng qua `embed.FS` (`app/core/database/migrations/embed.go`), tên file dạng `<version 4 chữ số>_<tên>.sql`, sort theo version rồi chạy tuần tự, mỗi migration một transaction, ghi `schema_migrations(version, name, applied_at)`, bỏ qua migration đã áp dụng. Migration đầu `0001_init.sql` chỉ tạo bảng `schema_migrations`. Driver SQLite: `modernc.org/sqlite` (pure Go, không cần CGO/gcc — tránh phụ thuộc toolchain khi build Linux cloud hoặc cross-build Windows/macOS sau này). DB mặc định tại `os.UserConfigDir()/sora-agent-studio/app.db`, mở + migrate trong `startup()` của `app.go`.
+- **Hợp đồng event khung (N-03)**: `app/core/pkg/events/events.go` (package `events`, const PascalCase, ví dụ `ExampleEvent = "example:event"`) và `app/ui/src/shared/events.ts` (const UPPER_SNAKE_CASE tương ứng). Quy ước ghi ngay trong comment 2 file: giá trị chuỗi dạng `"domain:action"`, không hard-code chuỗi event ở nơi gọi `EventsEmit`/`EventsOn`, thêm hằng số mới phải đồng bộ cả hai phía (cùng giá trị chuỗi).
+- **Hợp đồng type khung (N-04)**: `app/core/pkg/types/types.go` (struct ví dụ `ExampleContract`, tag json camelCase) và `app/ui/src/shared/types.ts` (interface tương ứng). Quy ước giống N-03: mỗi type dùng chung phải có bản sao đồng bộ ở cả hai phía, không định nghĩa lặp nơi khác.
+- **SCSS nền (N-05)**: `app/ui/src/styles/_variables.scss` (biến màu/spacing/font/border-radius, export qua `:root` thành custom property `--bg`/`--surface`/`--accent`...), `_mixins.scss` (`flex-center`, `surface-card`, `truncate`), `_reset.scss`, `main.scss` làm điểm import chung, nối vào `main.ts`. Giá trị màu/spacing lấy từ quét trực tiếp `prototype/*.dc.html` (prototype hard-code giá trị, không có biến sẵn). Dùng `sass` làm Vite dev dependency.
+- **Lint/test tooling (N-06)**: Go dùng `.golangci.yml` schema v2 (bản cài sẵn là golangci-lint v2.14.0, bật `errcheck`/`staticcheck`/`unused`); FE dùng ESLint 9 flat config (`eslint.config.js`, bỏ qua `vite-env.d.ts` do Vite tự sinh) + Prettier + Vitest (`vitest.config.ts`, env `jsdom`). `Makefile` ở gốc repo, target `make check` build frontend trước (bắt buộc vì `main.go` dùng `//go:embed all:frontend/dist`) rồi chạy đủ 4 lệnh kiểm tra bắt buộc.
+- **Khung layout app (N-07)**: `app/ui/src/components/AppShell.vue` (sidebar tĩnh logo + nav Hỏi đáp/Cài đặt, `<main><router-view></main>`), `app/ui/src/router/index.ts` dùng `vue-router@4` với `createWebHashHistory` (phù hợp app desktop Wails, không cần server-side routing), 2 route `/hoi-dap`, `/cai-dat` trỏ 2 view còn rỗng (nội dung thật làm ở M-01+). `App.vue`/`main.ts` gắn router và render `AppShell`.
+
+Thư viện component `sora-*` (làn C): xem [[component-library]].
 
 (Trước đó dùng tên `app/be`/`app/fe` — đã đổi sang `app/core`/`app/ui` vì app chạy hoàn toàn local trong một tiến trình, không có client-server thật; "core"/"ui" phản ánh đúng vai trò hơn.)
 
@@ -63,6 +74,9 @@ Hiện trạng sau N-01: `app/core` là Go module `sora-agent-studio/core` chứ
 - Một file SQLite duy nhất trên máy người dùng: lịch sử chat, metadata file đã nạp, cache `.md` đã convert, embedding cho RAG...
 - Go truy cập DB trực tiếp từ Core; UI không bao giờ chạm DB.
 - Migration bằng file `.sql` versioned trong `app/core/database/migrations/` (pattern tham khảo từ dự án `sora-restaurant`), áp dụng tuần tự qua migration runner tự viết.
+- IPC method bind **trực tiếp trên struct `App`** (`app/core/app.go`, theo mẫu `Greet` có sẵn từ scaffold Wails) — không có lớp "service" riêng trong `pkg/`; logic thật nằm ở package con của `internal/` (vd `internal/connections/` cho S-02, `internal/history/` cho M-07, `internal/settings/` cho S-06), `App` chỉ gọi xuống. Dữ liệu nhạy cảm (vd `api_key` của `model_connections`) mặc định lưu **plaintext** khi DB hoàn toàn local và chưa có đồng bộ/export — mã hoá tại rest để hạng mục sau nếu yêu cầu bảo mật rõ hơn, ghi TODO ngay tại struct/migration liên quan.
+- Phía FE, logic gọi IPC (không phải UI thuần) đặt trong composable ở `app/ui/src/composables/` (xuất hiện lần đầu ở S-03: `useConnections.ts`), view chỉ import composable, không gọi thẳng binding Wails trong `<script setup>`. Môi trường cloud không có `wails` CLI nên không tự sinh được binding JS (`wails generate module`) khi IPC method mới — phải tự bổ sung khai báo vào `app/ui/wailsjs/go/main/App.d.ts`/`App.js` đúng format mà lệnh generate sẽ tạo (`window['go']['main']['App']['<Method>']`), tương đương khi chạy generate thật sau này.
+- **Mẫu IPC trả kết quả dạng `{ok, message}`** (xuất hiện lần đầu ở S-04, `ConnectionTestResult`): khi lỗi là nghiệp vụ (kết nối mạng thất bại, API trả lỗi, timeout) chứ không phải lỗi hệ thống, IPC gói kết quả vào struct `{ok bool, message string}` thay vì `throw`/trả Go `error` — để FE hiển thị trực tiếp dưới dạng thông báo, không phải xử lý exception.
 
 ## Chất lượng code
 
