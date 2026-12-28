@@ -46,4 +46,4 @@ UI hợp nhất cả 4 nhóm năng lực vào **một màn hình chat duy nhất
 
 ## Rủi ro cần lưu ý
 
-- PDF dạng ảnh/scan không có text layer → cần OCR riêng, độ chính xác không tuyệt đối. Parser PDF hiện tại (F-03) chỉ đọc text layer, trang scan trả về text rỗng (không coi là lỗi). Đánh giá khả thi kỹ thuật ở hạng mục `F-04` (spike OCR, xem [[lo-trinh-va-lan]]) — khi có kết luận, cập nhật lại mục này.
+- PDF dạng ảnh/scan không có text layer → cần OCR riêng. Parser PDF hiện tại (F-03) chỉ đọc text layer, trang scan trả về text rỗng (không coi là lỗi). **Kết luận spike OCR (F-04, xem `docs/nghiep-vu.md` mục 3.2 cho chi tiết đầy đủ)**: khả thi, dùng `tesseract-ocr` qua CLI (gọi từ Go bằng `os/exec`, tránh CGO) — nhận dạng đúng 100% trên ảnh text sạch có dấu tiếng Việt, < 1 giây/trang; chưa thử trên ảnh scan thật (nhiễu/nghiêng/mờ) nên cần kiểm thử lại khi thi công thật. Rủi ro còn lại: đóng gói binary `tesseract` cho Windows/macOS (liên quan `X-03`).

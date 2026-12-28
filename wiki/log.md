@@ -110,6 +110,15 @@ Ba hạng mục chạy song song qua `/sora-new-features`, package mới `intern
 
 Cập nhật `kien-truc-ky-thuat` (thêm mục "Converter sang Markdown (làn D)"), `lo-trinh-va-lan` (làn D bắt đầu, D-01..D-03 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ D-01`, `✅ D-02`, `✅ D-03`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
 
+## [2026-12-28] ingest | Batch M-04, F-04, F-05 — panel chỉ số nổi bật, spike OCR, IPC UploadFile (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`:
+- **M-04** (PR #55, `feature/M-04`): panel "Chỉ số nổi bật" ẩn/hiện trong `HoiDapView.vue` (`useInsightPanel.ts` mới, composable `ref` cục bộ — không dùng Pinia vì `app/ui` chưa có dependency này và nhu cầu chỉ 1 boolean). Nút "Phân tích lại" chỉ UI tĩnh, chờ A-06.
+- **F-04** (PR #54, `feature/F-04`, spike 3 giờ): đánh giá OCR cho PDF scan — kết luận **khả thi** với `tesseract-ocr` qua CLI (`os/exec`, tránh CGO), nhận dạng đúng 100% trên ảnh text sạch có dấu tiếng Việt, < 1s/trang; chưa thử ảnh scan thật, rủi ro đóng gói đa nền tảng còn mở (X-03). Kết luận ghi trực tiếp vào `docs/nghiep-vu.md` mục 3.2 (ngoại lệ cho phép theo mô tả hạng mục).
+- **F-05** (PR #56, `feature/F-05`): IPC `App.UploadFile(path)` — `internal/files/` (chọn parser theo đuôi, ghi metadata bảng `files` mới, migration `0005_files.sql`), event `file:parsing-started`/`file:parsing-done`, type `FileRecord`. Chưa giữ nội dung đã parse (D-04 sẽ convert+cache).
+
+Cập nhật `man-hinh-hoi-dap-cai-dat` (thêm M-04 vào "Đã hoàn thành", cập nhật "Còn lại"), `nghiep-vu-cot-loi` (kết luận spike OCR F-04), `kien-truc-ky-thuat` (thêm mục "IPC nạp file (F-05)" và "Quy ước state cục bộ view: composable ref vs Pinia"), `lo-trinh-va-lan` (trạng thái M/F/D), `index.md`. `docs/lo-trinh.md`: đánh `✅ M-04`, `✅ F-04`, `✅ F-05`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`. `docs/nghiep-vu.md` mục 3.2 được PR riêng của F-04 (#54) cập nhật trực tiếp (ngoại lệ cho phép) — `raw/nghiep-vu.md` sẽ đồng bộ ở lần ingest kế tiếp sau khi PR đó merge vào `master`.
+
 ## [2026-12-28] ingest | Batch M-03, S-05, S-07
 
 Ingest wiki-note của 3 hạng mục: M-03 (ProcessingSteps.vue — khối "các bước AI đang xử lý", mở/thu gọn, icon theo trạng thái), S-05 (IPC ListRemoteModels, parse cả 2 dạng response OpenAI/Ollama, dùng chung `buildModelsRequest` với S-04), S-07 (nối tab Prompt & Instruction qua GetSetting/SaveSetting đã có từ S-06, không cần IPC riêng). Làn `S` (Cài đặt) hoàn tất toàn bộ S-01…S-07.

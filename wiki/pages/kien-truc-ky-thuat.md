@@ -97,6 +97,14 @@ Package mới `app/core/internal/converter/`, song song với `internal/parser/`
 - **Word (D-02)**: `ConvertDocxToMarkdown([]parser.Block) string` — `headingN` → `N` dấu `#`, `paragraph` giữ nguyên text, `list` luôn render `- ` (shortcut: `Block` chưa phân biệt numbered/bullet), `table` → bảng Markdown chuẩn (escape `|` bằng `\|`, bảng rỗng bỏ qua).
 - **PDF (D-03)**: `PDFToMarkdown([]parser.Page) string` — nối text theo trang thành đoạn văn Markdown, tách đoạn qua 2+ dòng trống liên tiếp, gộp khoảng trắng/xuống dòng ngẫu nhiên trong một đoạn, bỏ qua trang rỗng; không đoán heading (để lại cho hạng mục sau nếu cần).
 
+## IPC nạp file (F-05)
+
+`app/core/internal/files/` (`SelectParserType(path)` chọn parser theo đuôi file không phân biệt hoa/thường, `Create(...)` ghi metadata) + migration `0005_files.sql` (bảng `files`: id, path, name, file_type, created_at). `App.UploadFile(path)` bind trên `App`: chọn parser → ghi DB → `runtime.EventsEmit` `file:parsing-started` → gọi parser tương ứng → `file:parsing-done` (kèm lỗi nếu có). Hằng số event mới `FileParsingStarted`/`FileParsingDone` (`events.go`/`events.ts`), type `FileRecord` (`types.go`/`types.ts`). Đuôi file không hỗ trợ → lỗi sớm, không insert `files`/không emit event. Chưa giữ lại nội dung đã parse (chỉ xác nhận đọc được) — `D-04` sẽ convert + cache riêng. Khi thêm migration mới, luôn `ls app/core/database/migrations/` kiểm tra version kế tiếp trước khi đặt tên file, tránh trùng số (đã xảy ra ở M-07/S-06).
+
+## Quy ước state cục bộ view: composable `ref` vs Pinia
+
+Khi lộ trình ghi "Pinia/composable cục bộ của view" (ví dụ `M-04`), ưu tiên composable `ref` đơn giản (ví dụ `useInsightPanel.ts`: `{ visible, toggle, show, hide }`) nếu Pinia **chưa** là dependency của `app/ui` và nhu cầu chỉ là 1-2 biến đơn giản trong phạm vi 1 view — tránh thêm dependency không cần thiết. Chỉ cân nhắc Pinia thật khi state cần chia sẻ giữa nhiều view/component không có quan hệ cha-con trực tiếp.
+
 ## Chất lượng code
 
 | | Go (Core) | Vue/TS (UI) |
