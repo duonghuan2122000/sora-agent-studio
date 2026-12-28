@@ -22,6 +22,9 @@ const testHTTPTimeout = 5 * time.Second
 // ErrNotFound trả về khi thao tác trên một id không tồn tại.
 var ErrNotFound = errors.New("không tìm thấy kết nối")
 
+// ErrNoDefault trả về khi chưa có kết nối nào được đặt làm mặc định (dùng cho M-08).
+var ErrNoDefault = errors.New("chưa có kết nối model mặc định")
+
 // Repository bọc *sql.DB để thao tác CRUD bảng model_connections. api_key được
 // mã hoá tại rest (AES-256-GCM) qua cipher trước khi ghi DB, giải mã khi đọc ra.
 type Repository struct {
@@ -109,6 +112,21 @@ func (r *Repository) List() ([]types.ModelConnection, error) {
 		return nil, fmt.Errorf("đọc model_connections: %w", err)
 	}
 	return result, nil
+}
+
+// GetDefault trả về kết nối đang được đặt làm mặc định (dùng để gọi LLM ở M-08).
+// Trả về ErrNoDefault nếu chưa có kết nối nào là mặc định.
+func (r *Repository) GetDefault() (types.ModelConnection, error) {
+	conns, err := r.List()
+	if err != nil {
+		return types.ModelConnection{}, err
+	}
+	for _, c := range conns {
+		if c.IsDefault {
+			return c, nil
+		}
+	}
+	return types.ModelConnection{}, ErrNoDefault
 }
 
 // Save tạo mới (khi conn.ID == 0) hoặc cập nhật (khi conn.ID != 0) một kết nối.
