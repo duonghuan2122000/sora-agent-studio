@@ -16,6 +16,7 @@ Tài liệu này chia công việc của app thành các **hạng mục dưới 
 - **Mỗi làn sở hữu file/thư mục riêng** để giảm xung đột (xem bảng ở mục 2).
 - **Chỉ bắt đầu khi phụ thuộc đã merge** (`✅`), trừ phụ thuộc ghi `(hđ)` — chỉ cần hợp đồng kiểu dữ liệu đã chốt (`🚧` cũng đủ).
 - **Đánh dấu trạng thái ngay trong ô Mã**: `🚧 N-01` khi bắt đầu làm, `✅ N-01` khi đã merge và mọi kiểm tra đều qua. Lệnh `/sora-new-feature` đọc các dấu này để tự chọn hạng mục kế tiếp (hạng mục đầu tiên chưa đánh dấu có mọi phụ thuộc đã `✅`, hoặc `🚧` nếu phụ thuộc đó ghi `(hđ)`).
+- **Dữ liệu nhạy cảm không mặc định lưu plaintext**: API key/secret của kết nối model (`model_connections`) và nói chung bất kỳ cột nào chứa credential phải mã hoá tại rest (xem `S-08`); toàn bộ file SQLite cục bộ (lịch sử chat, nội dung file người dùng đã nạp/convert) cần đánh giá mã hoá tại rest ở mức file/DB (xem `X-04`) trước khi coi app là sẵn sàng phát hành — một hạng mục nền (`N-02`, `S-02`...) ghi TODO mã hoá là tạm chấp nhận được trong giai đoạn khung, nhưng phải có hạng mục theo sau xử lý TODO đó trước mốc hoàn thiện (`X`).
 
 ### Điểm hay xung đột khi làm song song
 
@@ -125,6 +126,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ S-05 | Nút "Tải danh sách model": IPC `ListRemoteModels(connectionDraft)` gọi `GET {base_url}/models` chuẩn OpenAI-compatible, map kết quả vào bảng model khả dụng (FE đã có ở S-01) | BE+FE | 3 | S-04 | Unit test Go parse response mẫu (OpenAI, và 1 response tối giản kiểu Ollama); FE đổ danh sách vào bảng editable, cho sửa tên hiển thị trước khi lưu |
 | ✅ S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
 | ✅ S-07 | FE: nối tab "Prompt & Instruction" (system prompt, user prompt mặc định, nút "Khôi phục mặc định", "Lưu thay đổi") với S-06 | FE | 2 | S-01, S-06 | Sửa và lưu thật, mở lại app vẫn giữ giá trị; nút khôi phục mặc định trả lại system prompt gốc |
+| S-08 | Mã hoá `api_key` tại rest trong `model_connections` (đang lưu plaintext từ S-02): mã hoá đối xứng (AES-256-GCM) trước khi ghi DB, giải mã khi đọc ra phục vụ gọi API/test kết nối; khoá mã hoá (master key) sinh ngẫu nhiên, lưu file riêng trong thư mục user data (quyền file hạn chế, không commit/log ra ngoài), tách biệt khỏi file DB | BE | 3 | S-02 | Migration/script một lần mã hoá lại các `api_key` plaintext đã có (nếu DB không rỗng); unit test round-trip mã hoá/giải mã; test đọc trực tiếp cột `api_key` trong SQLite xác nhận không còn là chuỗi plaintext gốc; `TestConnection`/`ListRemoteModels` (S-04/S-05) vẫn hoạt động đúng sau khi đổi |
 
 ## 7. Làn F — Đọc file (parser)
 
@@ -165,6 +167,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | X-01 | Context-usage thật: BE trả `used`/`total` token theo model đang chọn sau mỗi lượt chat, FE nối vào `ContextUsageBadge` (M-02) thay số mock | BE+FE | 2 | M-08, M-02 | Sau khi chat vài lượt, số token hiển thị tăng đúng thực tế (tối thiểu: cộng dồn token request/response model trả về) |
 | X-02 | Nối state lỗi thật: khi gọi LLM/convert thất bại do mạng hoặc lỗi khác, hiện đúng `ChatErrorCard` (M-05) tương ứng kèm nút "Thử lại" hoạt động thật | BE+FE | 3 | M-05, M-08, D-04 | Giả lập mất mạng (tắt kết nối/đổi Base URL sai) → hiện đúng card lỗi mạng; lỗi khác (ví dụ API trả 500) → hiện card lỗi không xác định; "Thử lại" gửi lại đúng yêu cầu trước đó |
 | X-03 | Spike đóng gói Linux (nền tảng duy nhất verify được trong môi trường cloud, xem `cong-nghe.md` mục 0): `wails build` ra binary Linux, chạy bằng `xvfb-run` kiểm tra khởi động/thoát sạch, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc vào `cong-nghe.md`; ghi rõ build Windows/macOS **chưa** được verify ở đây, cần làm riêng trên máy thật tương ứng |
+| X-04 | Spike mã hoá file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở `S-08`): đánh giá phương án cho toàn bộ DB (lịch sử chat, nội dung file đã nạp/convert) — SQLCipher (cần CGO, xung đột với driver pure-Go `modernc.org/sqlite` đang dùng, xem `cong-nghe.md`), mã hoá tầng file hệ điều hành (ví dụ mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file | BE | 3 | X-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, đánh đổi hiệu năng/độ phức tạp, ảnh hưởng tới driver SQLite đang chọn) vào `cong-nghe.md` mục bảo mật dữ liệu — nếu kết luận khả thi, tách hạng mục thi công thật `X-04a`/`X-04b`… |
 
 ## 11. Checklist tiến độ thi công
 
@@ -204,6 +207,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] S-05 — Tải danh sách model
 - [x] S-06 — BE app_settings (prompt)
 - [x] S-07 — FE nối tab Prompt & Instruction
+- [ ] S-08 — Mã hoá api_key tại rest
 
 ### Làn F — Đọc file
 - [x] F-01 — Parser Excel
@@ -232,3 +236,4 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] X-01 — Context-usage thật
 - [ ] X-02 — State lỗi thật
 - [ ] X-03 — Spike đóng gói build
+- [ ] X-04 — Spike mã hoá SQLite tại rest

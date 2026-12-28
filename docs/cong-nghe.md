@@ -125,3 +125,11 @@ app/
 | Type safety | Go struct tĩnh + TypeScript strict mode |
 | Lint | golangci-lint (Go), ESLint + Prettier (Vue/TS) |
 | Unit test | `go test` (Go), Vitest + Vue Test Utils (Vue/TS) |
+
+## 9. Bảo mật dữ liệu tại rest
+
+> Mục này được bổ sung (2026-12-28) sau khi rà soát `lo-trinh.md` chưa có tiêu chí mã hoá cho dữ liệu nhạy cảm. Hai hạng mục liên quan: `S-08` (mã hoá `api_key`) và `X-04` (spike mã hoá toàn bộ DB SQLite) — xem `lo-trinh.md` mục 6 và 10.
+
+- **Hiện trạng (từ S-02)**: `api_key` trong bảng `model_connections` đang lưu **plaintext** trong file SQLite cục bộ. Đây là lựa chọn tạm thời ở giai đoạn khung CRUD, có ghi TODO ngay tại migration/struct liên quan — `S-08` xử lý TODO này bằng mã hoá đối xứng (AES-256-GCM) trước khi ghi DB, khoá mã hoá (master key) sinh ngẫu nhiên và lưu file riêng (không phải trong chính file DB) ở thư mục user data, quyền file hạn chế.
+- **Driver SQLite đang dùng**: `modernc.org/sqlite` (pure Go, không CGO) — chọn vì tránh phụ thuộc toolchain C khi build Linux cloud và cross-build Windows/macOS sau này (xem mục 5). Driver này **không hỗ trợ sẵn** mã hoá file DB kiểu SQLCipher (SQLCipher là bản fork SQLite3 cần CGO + thư viện OpenSSL/libcrypto). Đổi sang SQLCipher sẽ đánh đổi lại toolchain CGO đã tránh — cần cân nhắc kỹ ở `X-04` trước khi quyết định.
+- **Phạm vi còn mở (X-04, spike, chưa kết luận)**: mã hoá toàn bộ file DB (lịch sử chat, nội dung file đã nạp/convert) tại rest — các phương án cần đánh giá: SQLCipher (đổi driver, có CGO), mã hoá tầng file hệ điều hành (mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc tiếp tục mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file. Kết luận sẽ cập nhật lại mục này.
