@@ -132,3 +132,9 @@ Lưu ý phát hiện khi làm S-05 (không thuộc phạm vi batch này, cần t
 Ingest wiki-note của 3 hạng mục: M-06 (overlay kéo-thả `sora-drag-overlay` + composable `useFileDragOverlay` đếm `dragDepth` tránh nhấp nháy), S-08 (mã hoá `api_key` tại rest bằng AES-256-GCM, package `internal/crypto`, master key riêng ngoài DB, migration legacy tự động một lần), D-04 (cache convert bảng `file_conversions` + IPC `GetOrConvert`, tái dùng converter D-01/D-02/D-03).
 
 Cập nhật `kien-truc-ky-thuat` (thêm mục "Cache convert + overlay kéo-thả", mục "Mã hoá dữ liệu tại rest", sửa câu plaintext đã lỗi thời ở mục SQLite), `man-hinh-hoi-dap-cai-dat` (thêm M-06/S-08 vào "Đã hoàn thành", "Còn lại" chỉ còn M-08), `lo-trinh-va-lan` (trạng thái làn M/S/F/D). `docs/lo-trinh.md`: đánh `✅ M-06`, `✅ S-08`, `✅ D-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
+
+## [2026-12-28] ingest | Batch M-08, F-06, A-02
+
+Ingest wiki-note của 3 hạng mục: M-08 (nối Hỏi đáp tự do với LLM thật qua package `internal/llm`, IPC `SendMessage`, không streaming — làn M hoàn tất toàn bộ), F-06 (nối IPC `UploadFile` thật vào sidebar "File trong phiên này", trạng thái theo event khớp `file.id` — làn F hoàn tất toàn bộ), A-02 (chunk Markdown theo heading/đoạn, package mới `internal/analysis`).
+
+Cập nhật `kien-truc-ky-thuat` (thêm mục "Hỏi đáp nối LLM thật + nạp file thật", "Chunk nội dung Markdown", ghi nhận xung đột merge thật giữa M-08/F-06 ở `HoiDapView.vue` và fix phụ mixin SCSS từ M-08), `man-hinh-hoi-dap-cai-dat` (3 mục đã hoàn thành, làn M/F hoàn tất), `lo-trinh-va-lan` (trạng thái làn M/F/D/A). `docs/lo-trinh.md`: đánh `✅ M-08`, `✅ F-06`, `✅ A-02`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
