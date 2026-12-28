@@ -8,7 +8,6 @@ import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import SoraChatBubble from '../components/sora-chat-bubble/sora-chat-bubble.vue'
 import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraChatErrorCard from '../components/sora-chat-error-card/sora-chat-error-card.vue'
-import SoraAvatar from '../components/sora-avatar/sora-avatar.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
 import ProcessingSteps from '../components/ProcessingSteps.vue'
@@ -18,8 +17,8 @@ import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
-import { ExportMarkdownFile, ListConversations } from '../../wailsjs/go/main/App'
-import type { Conversation } from '../shared/types'
+import { useConversationHistory } from '../composables/useConversationHistory'
+import { ExportMarkdownFile } from '../../wailsjs/go/main/App'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -67,20 +66,27 @@ const {
 } = useChat(sessionFiles)
 const draft = ref('')
 
-// R-01: danh sách hội thoại thật trong sidebar, thay mảng historyItems mock.
-const historyItems = ref<Conversation[]>([])
-async function loadHistory() {
-  historyItems.value = await ListConversations()
-}
+// R-15: "Lịch sử hội thoại" + nút "Phiên hỏi đáp mới" đã chuyển lên AppShell (cấp menu chính);
+// ở đây chỉ còn việc mở đúng hội thoại/reset khi AppShell báo qua state dùng chung.
+const { activeConversationId, pendingConversationId, pendingNonce, newSessionNonce, loadHistory } =
+  useConversationHistory()
 onMounted(loadHistory)
+watch(conversationId, (id) => { activeConversationId.value = id }, { immediate: true })
 
-async function openConversation(id: number) {
+// R-15: AppShell có thể tăng pendingNonce trước khi HoiDapView mount (bấm lịch sử từ màn khác,
+// điều hướng sang mới mount) — nên vừa xử lý khi mount (nếu còn pending), vừa khi nonce đổi lúc
+// đã mount sẵn (đang ở Hỏi đáp, bấm lại 1 mục khác).
+async function consumePendingConversation() {
+  if (pendingConversationId.value === null) return
+  const id = pendingConversationId.value
+  pendingConversationId.value = null
   await loadConversation(id)
 }
-
-function startNewSession() {
+onMounted(consumePendingConversation)
+watch(pendingNonce, consumePendingConversation)
+watch(newSessionNonce, () => {
   resetChat()
-}
+})
 
 // A-05: file đã nạp xong trong phiên, chọn làm ngữ cảnh cho câu hỏi tiếp theo ("" = chat tự do).
 const selectedFileId = ref('')
@@ -166,15 +172,6 @@ function onModelSelect(id: string) {
 <template>
   <div class="sora-view sora-view--hoi-dap">
     <aside class="sora-hoi-dap__sidebar">
-      <sora-button class="sora-hoi-dap__new-session" @click="startNewSession">
-        <template #icon>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </template>
-        Phiên hỏi đáp mới
-      </sora-button>
-
       <div class="sora-hoi-dap__section-label">File trong phiên này</div>
       <div class="sora-hoi-dap__files">
         <sora-file-chip
@@ -185,25 +182,6 @@ function onModelSelect(id: string) {
           :status="f.status"
           :removable="false"
         />
-      </div>
-
-      <div class="sora-hoi-dap__section-label">Lịch sử hội thoại</div>
-      <div class="sora-hoi-dap__history">
-        <button
-          v-for="item in historyItems"
-          :key="item.id"
-          type="button"
-          class="sora-hoi-dap__history-item"
-          :class="{ 'sora-hoi-dap__history-item--active': item.id === conversationId }"
-          @click="openConversation(item.id)"
-        >
-          {{ item.title }}
-        </button>
-      </div>
-
-      <div class="sora-hoi-dap__user">
-        <sora-avatar initials="DH" />
-        <span class="sora-hoi-dap__user-name">Dương Huấn</span>
       </div>
     </aside>
 
@@ -388,11 +366,6 @@ function onModelSelect(id: string) {
   border-right: 1px solid v.$color-border;
 }
 
-.sora-hoi-dap__new-session {
-  width: 100%;
-  margin-bottom: v.$space-8;
-}
-
 .sora-hoi-dap__section-label {
   font-size: 11px;
   font-weight: 600;
@@ -408,47 +381,6 @@ function onModelSelect(id: string) {
   flex-direction: column;
   gap: v.$space-1;
   margin-bottom: v.$space-8;
-}
-
-.sora-hoi-dap__history {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow: auto;
-  flex: 1;
-}
-
-.sora-hoi-dap__history-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 9px v.$space-4;
-  border: none;
-  background: transparent;
-  border-radius: v.$radius-md;
-  font-size: 13.5px;
-  color: v.$color-text-muted;
-  cursor: pointer;
-
-  &--active {
-    background: v.$color-accent-soft;
-    color: v.$color-text;
-    font-weight: 600;
-  }
-}
-
-.sora-hoi-dap__user {
-  display: flex;
-  align-items: center;
-  gap: v.$space-4;
-  padding: v.$space-4 v.$space-1;
-  border-top: 1px solid v.$color-border;
-  margin-top: v.$space-4;
-}
-
-.sora-hoi-dap__user-name {
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .sora-hoi-dap__main {

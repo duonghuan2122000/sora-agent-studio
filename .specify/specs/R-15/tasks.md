@@ -1,0 +1,7 @@
+- [X] T001 Tạo composable singleton `app/ui/src/composables/useConversationHistory.ts` (historyItems, activeConversationId, pendingConversationId, pendingNonce, newSessionNonce, loadHistory, openFromHistory, requestNewSession, resetConversationHistory cho test)
+- [X] T002 Thêm UI "Phiên hỏi đáp mới" + "Lịch sử hội thoại" vào sidebar `app/ui/src/components/AppShell.vue`, dùng composable T001, điều hướng sang `/hoi-dap` khi bấm từ màn khác
+- [X] T003 Bỏ UI "Phiên hỏi đáp mới"/"Lịch sử hội thoại"/user info khỏi `app/ui/src/views/HoiDapView.vue`, nối composable T001 để mở đúng hội thoại/reset khi AppShell báo (giữ nguyên `useChat.ts`)
+- [X] T004 [P] Cập nhật test `app/ui/src/components/AppShell.spec.ts`: hiện lịch sử ở màn Cài đặt, bấm 1 mục/ nút mới → chuyển đúng `/hoi-dap` + mở đúng hội thoại
+- [X] T005 [P] Cập nhật test `app/ui/src/views/HoiDapView.spec.ts`: bỏ assertion sidebar cũ (new-session/history/user không còn trong view này), thêm test mở hội thoại/reset qua state dùng chung, thêm cơ chế unmount tránh rò rỉ singleton giữa các `it()`
+- [X] T006 [P] Cập nhật test `app/ui/src/views/HoiDapView.layout.spec.ts` theo vị trí mới của `.sora-app-shell__history-item`/CSS liên quan (R-10 vẫn phải đúng)
+- [X] T007 Chạy `vitest run`, `eslint .`, `vue-tsc --noEmit`; ghi log tổng kết vào `.specify/specs/R-15/evidence/testcases.md`

@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount as rawMount, flushPromises, type VueWrapper } from '@vue/test-utils'
 import HoiDapView from './HoiDapView.vue'
 import type { Message } from '../shared/types'
 import { FILE_PARSING_DONE, FILE_PARSING_STARTED, CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
+import { resetConversationHistory, useConversationHistory } from '../composables/useConversationHistory'
 
 const { uploadFileMock, listeners } = vi.hoisted(() => ({
   uploadFileMock: vi.fn(async () => ({ id: 1, path: '', name: '', fileType: '', createdAt: '' })),
@@ -45,28 +46,42 @@ function emit(event: string, payload: unknown) {
   for (const cb of listeners[event] ?? []) cb(payload)
 }
 
-async function askQuestion(wrapper: ReturnType<typeof mount>, text: string) {
+async function askQuestion(wrapper: VueWrapper, text: string) {
   await wrapper.find('.sora-hoi-dap__input-bar textarea').setValue(text)
   await wrapper.find('.sora-hoi-dap__input-bar [aria-label="Gửi"]').trigger('click')
   await flushPromises()
 }
 
 describe('HoiDapView', () => {
+  // R-15: useConversationHistory là state singleton (module-level); mount() giữ watcher của mỗi
+  // instance cũ sống đến hết file test nếu không unmount, khiến nhiều instance cùng phản ứng với
+  // 1 lần đổi nonce ở test sau — luôn unmount instance của test trước để tránh rò rỉ.
+  const mountedWrappers: VueWrapper[] = []
+  function mount(...args: Parameters<typeof rawMount>): ReturnType<typeof rawMount> {
+    const wrapper = rawMount(...args)
+    mountedWrappers.push(wrapper)
+    return wrapper
+  }
+
   beforeEach(() => {
     vi.clearAllMocks()
     listConnectionsMock.mockResolvedValue([])
     for (const k of Object.keys(listeners)) delete listeners[k]
+    resetConversationHistory()
   })
 
-  it('renders sidebar (new session, files, history, user), header and chat + input bar — không còn file mock (F-06)', async () => {
+  afterEach(() => {
+    for (const w of mountedWrappers.splice(0)) w.unmount()
+  })
+
+  it('renders file panel, header and chat + input bar — không còn file mock (F-06)', async () => {
     const wrapper = mount(HoiDapView)
     await flushPromises()
 
-    expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(true)
     expect(wrapper.find('.sora-hoi-dap__files').text()).not.toContain('bao-cao-q4.xlsx')
-    expect(listConversationsMock).toHaveBeenCalled()
-    expect(wrapper.findAll('.sora-hoi-dap__history-item')).toHaveLength(2)
-    expect(wrapper.find('.sora-hoi-dap__user-name').text()).toBe('Dương Huấn')
+    // R-15: "Lịch sử hội thoại"/"Phiên hỏi đáp mới" đã chuyển lên AppShell, không còn ở đây.
+    expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(false)
+    expect(wrapper.find('.sora-hoi-dap__history').exists()).toBe(false)
 
     expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Tóm tắt báo cáo Q4')
     expect(wrapper.find('.sora-hoi-dap__model-select select').exists()).toBe(true)
@@ -74,7 +89,7 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.sora-hoi-dap__input-bar textarea').exists()).toBe(true)
   })
 
-  it('bấm 1 mục lịch sử → gọi GetConversation(id) và tải đúng tin nhắn vào khung chat (R-01)', async () => {
+  it('R-15: AppShell báo mở 1 hội thoại (qua state dùng chung) → gọi GetConversation(id) và tải đúng tin nhắn vào khung chat (R-01)', async () => {
     const msg: Message = { id: 5, conversationId: 2, role: 'assistant', content: 'Nội dung cũ', createdAt: 'x' }
     getConversationMock.mockResolvedValueOnce({
       conversation: { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
@@ -83,24 +98,22 @@ describe('HoiDapView', () => {
     const wrapper = mount(HoiDapView)
     await flushPromises()
 
-    await wrapper.findAll('.sora-hoi-dap__history-item')[1].trigger('click')
+    useConversationHistory().openFromHistory(2)
     await flushPromises()
 
     expect(getConversationMock).toHaveBeenCalledWith(2)
     expect(wrapper.find('.sora-chat-bubble').text()).toContain('Nội dung cũ')
-    expect(wrapper.findAll('.sora-hoi-dap__history-item')[1].classes()).toContain(
-      'sora-hoi-dap__history-item--active',
-    )
+    expect(useConversationHistory().activeConversationId.value).toBe(2)
   })
 
-  it('bấm "Phiên hỏi đáp mới" → khung chat về trống, không xoá hội thoại cũ (R-01)', async () => {
+  it('R-15: AppShell báo "Phiên hỏi đáp mới" (qua state dùng chung) → khung chat về trống, không xoá hội thoại cũ (R-01)', async () => {
     const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
     sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 100, total: 8192 } })
     const wrapper = mount(HoiDapView)
     await askQuestion(wrapper, 'Xin chào')
     expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(2)
 
-    await wrapper.find('.sora-hoi-dap__new-session').trigger('click')
+    useConversationHistory().requestNewSession()
     await flushPromises()
 
     expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(0)
