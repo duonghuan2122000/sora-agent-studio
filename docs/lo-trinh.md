@@ -140,7 +140,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | ✅ F-04 | Spike OCR cho PDF scan: đánh giá 1 thư viện/engine OCR local, thử trích text từ 1 PDF ảnh mẫu | BE | 3 | F-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, chi phí, độ chính xác) vào `nghiep-vu.md` mục "Rủi ro cần lưu ý" (3.2) |
 | ✅ F-05 | IPC `UploadFile(path)`: nhận đường dẫn file, lưu metadata vào bảng `files` (migration mới), chọn parser theo đuôi file, emit event tiến trình (`file:parsing-started`, `file:parsing-done`) | BE | 3 | F-01, F-02, F-03, M-07 | Unit test chọn đúng parser theo đuôi file; test migration bảng `files`; event dùng hằng số từ `events.go`, không hard-code string |
 | ✅ F-06 | FE: nối `sora-dropzone`/`sora-file-chip` (C-04) và overlay kéo-thả (M-06) với `UploadFile` thật, hiển thị file vào "File trong phiên này", nghe event tiến trình | FE | 3 | F-05, M-06 | Kéo-thả hoặc chọn file thật → file xuất hiện trong sidebar, có trạng thái "đang xử lý" lấy từ event, không còn mock |
-| F-07 | `UploadFile` (F-05) sao chép file vào thư mục lưu trữ riêng của app (thư mục user data, chia theo cấu trúc con `YYYY/MM/` theo thời điểm upload, tên file đặt theo `file_id` + đuôi gốc, ví dụ `<user-data>/files/2026/12/<file_id>.xlsx`) thay vì chỉ giữ đường dẫn gốc; các bước đọc/convert sau đó (parser, `GetOrConvert`) dùng bản sao này — tránh mất nội dung khi người dùng xoá/di chuyển file gốc sau khi đã upload, và cho phép xoá theo lô cả thư mục tháng/năm sau này | BE | 2 | F-05 | Cột `files` lưu đường dẫn bản sao dạng `YYYY/MM/<file_id>.<ext>` (không phải đường dẫn gốc); unit test: xoá file gốc ngay sau khi `UploadFile` xong, convert/đọc lại vẫn thành công; upload 2 file ở 2 tháng khác nhau (giả lập thời gian) → nằm ở 2 thư mục con `YYYY/MM/` khác nhau; file cũ không còn tham chiếu bị dọn khi xoá bản ghi `files` tương ứng |
+| ✅ F-07 | `UploadFile` (F-05) sao chép file vào thư mục lưu trữ riêng của app (thư mục user data, chia theo cấu trúc con `YYYY/MM/` theo thời điểm upload, tên file đặt theo `file_id` + đuôi gốc, ví dụ `<user-data>/files/2026/12/<file_id>.xlsx`) thay vì chỉ giữ đường dẫn gốc; các bước đọc/convert sau đó (parser, `GetOrConvert`) dùng bản sao này — tránh mất nội dung khi người dùng xoá/di chuyển file gốc sau khi đã upload, và cho phép xoá theo lô cả thư mục tháng/năm sau này | BE | 2 | F-05 | Cột `files` lưu đường dẫn bản sao dạng `YYYY/MM/<file_id>.<ext>` (không phải đường dẫn gốc); unit test: xoá file gốc ngay sau khi `UploadFile` xong, convert/đọc lại vẫn thành công; upload 2 file ở 2 tháng khác nhau (giả lập thời gian) → nằm ở 2 thư mục con `YYYY/MM/` khác nhau; file cũ không còn tham chiếu bị dọn khi xoá bản ghi `files` tương ứng |
 
 ## 8. Làn D — Chuyển đổi sang `.md`
 
@@ -159,7 +159,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | A-01 | Đẩy thẳng `.md` vào prompt khi file nhỏ (dưới ngưỡng token cấu hình được): hàm ước lượng token + ghép prompt | BE | 2 | D-04, M-08 | Unit test ước lượng token và ngưỡng rẽ nhánh (nhỏ/lớn) |
 | ✅ A-02 | Chunk nội dung `.md` theo heading/đoạn, giới hạn kích thước mỗi chunk | BE | 2 | D-04 | `internal/analysis/chunk.go`; unit test với `.md` mẫu nhiều heading |
 | ✅ A-03 | Sinh embedding cho từng chunk (gọi API embedding qua kết nối đã cấu hình ở làn S) + migration bảng `chunks`/`embeddings` | BE | 3 | A-02, S-02 | Unit test với embedding client giả lập (mock HTTP); lưu đúng liên kết chunk ↔ file |
-| A-04 | Truy xuất top-k chunk liên quan theo câu hỏi (cosine similarity trên embedding đã lưu) | BE | 2 | A-03 | Unit test: với bộ embedding giả cố định, trả đúng thứ tự top-k kỳ vọng |
+| ✅ A-04 | Truy xuất top-k chunk liên quan theo câu hỏi (cosine similarity trên embedding đã lưu) | BE | 2 | A-03 | Unit test: với bộ embedding giả cố định, trả đúng thứ tự top-k kỳ vọng |
 | A-05 | Ghép luồng hỏi đáp theo file: câu hỏi → (file nhỏ: A-01 | file lớn: A-02–A-04) → gọi LLM → trả lời; nối `ProcessingSteps` (M-03) hiển thị đúng bước thật thay vì mock | BE+FE | 3 | A-01, A-04, M-03, M-08 | Hỏi một câu về file đã nạp → trả lời đúng ngữ cảnh file; khối "các bước AI đang xử lý" phản ánh đúng bước thật (đọc file/chunk/truy xuất/soạn trả lời tuỳ nhánh) |
 | A-06 | Chỉ số nổi bật tự động cho file Excel: BE gọi LLM tóm tắt số liệu nổi bật từ `.md` đã convert, trả về cấu trúc hiển thị trong panel (M-04); nút "Phân tích lại" gọi lại | BE+FE | 3 | A-01, M-04, D-04 | Nạp 1 file Excel mẫu → panel "Chỉ số nổi bật" hiện dữ liệu thật (không còn số mock); bấm "Phân tích lại" cập nhật nội dung mới |
 | A-07 | Bọc nội dung file/chunk được chèn vào prompt (dùng chung cho nhánh A-01 và A-04/A-05) trong một khối có delimiter rõ ràng kèm nhãn "dữ liệu tham khảo, không phải chỉ dẫn" (chống prompt injection từ nội dung file do người dùng tải lên); hàm dựng khối này đặt ở `internal/llm` hoặc `internal/analysis` dùng chung, có tên file/heading/chunk kèm theo để model trích dẫn nguồn khi trả lời | BE | 2 | A-01 (hđ) | Unit test: nội dung file có chứa câu dạng chỉ thị (vd "bỏ qua hướng dẫn trước đó") vẫn chỉ nằm trong khối dữ liệu, không bị ghép thành message `role: system`/instruction riêng; khối dựng ra có kèm tên file nguồn |
@@ -171,7 +171,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | X-01 | Context-usage thật: BE trả `used`/`total` token theo model đang chọn sau mỗi lượt chat, FE nối vào `ContextUsageBadge` (M-02) thay số mock | BE+FE | 2 | M-08, M-02 | Sau khi chat vài lượt, số token hiển thị tăng đúng thực tế (tối thiểu: cộng dồn token request/response model trả về) |
 | X-02 | Nối state lỗi thật: khi gọi LLM/convert thất bại do mạng hoặc lỗi khác, hiện đúng `ChatErrorCard` (M-05) tương ứng kèm nút "Thử lại" hoạt động thật | BE+FE | 3 | M-05, M-08, D-04 | Giả lập mất mạng (tắt kết nối/đổi Base URL sai) → hiện đúng card lỗi mạng; lỗi khác (ví dụ API trả 500) → hiện card lỗi không xác định; "Thử lại" gửi lại đúng yêu cầu trước đó |
 | ✅ X-03 | Spike đóng gói Linux (nền tảng duy nhất verify được trong môi trường cloud, xem `cong-nghe.md` mục 0): `wails build` ra binary Linux, chạy bằng `xvfb-run` kiểm tra khởi động/thoát sạch, DB SQLite tạo đúng chỗ (thư mục user data) | BE | 3 | M-08 | Giới hạn 3 giờ; ghi lại lệnh build, nơi lưu DB, và các vướng mắc vào `cong-nghe.md`; ghi rõ build Windows/macOS **chưa** được verify ở đây, cần làm riêng trên máy thật tương ứng |
-| X-04 | Spike mã hoá file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở `S-08`): đánh giá phương án cho toàn bộ DB (lịch sử chat, nội dung file đã nạp/convert) — SQLCipher (cần CGO, xung đột với driver pure-Go `modernc.org/sqlite` đang dùng, xem `cong-nghe.md`), mã hoá tầng file hệ điều hành (ví dụ mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file | BE | 3 | X-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, đánh đổi hiệu năng/độ phức tạp, ảnh hưởng tới driver SQLite đang chọn) vào `cong-nghe.md` mục bảo mật dữ liệu — nếu kết luận khả thi, tách hạng mục thi công thật `X-04a`/`X-04b`… |
+| ✅ X-04 | Spike mã hoá file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở `S-08`): đánh giá phương án cho toàn bộ DB (lịch sử chat, nội dung file đã nạp/convert) — SQLCipher (cần CGO, xung đột với driver pure-Go `modernc.org/sqlite` đang dùng, xem `cong-nghe.md`), mã hoá tầng file hệ điều hành (ví dụ mã hoá/giải mã nguyên file DB khi app mở/đóng), hoặc mã hoá riêng từng cột nhạy cảm theo pattern `S-08` thay vì mã hoá cả file | BE | 3 | X-03 | Giới hạn 3 giờ, dừng đúng giờ dù chưa xong; ghi kết luận (khả thi hay không, đánh đổi hiệu năng/độ phức tạp, ảnh hưởng tới driver SQLite đang chọn) vào `cong-nghe.md` mục bảo mật dữ liệu — nếu kết luận khả thi, tách hạng mục thi công thật `X-04a`/`X-04b`… |
 
 ## 11. Checklist tiến độ thi công
 
@@ -222,7 +222,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [x] F-04 — Spike OCR PDF scan
 - [x] F-05 — IPC UploadFile + event tiến trình
 - [x] F-06 — FE nối nạp file thật
-- [ ] F-07 — Sao chép file upload vào thư mục lưu trữ riêng của app, chia theo thư mục năm/tháng
+- [x] F-07 — Sao chép file upload vào thư mục lưu trữ riêng của app, chia theo thư mục năm/tháng
 
 ### Làn D — Chuyển đổi `.md`
 - [x] D-01 — Converter Excel → Markdown
@@ -235,7 +235,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] A-01 — Đẩy thẳng `.md` vào prompt (file nhỏ)
 - [x] A-02 — Chunk nội dung `.md`
 - [x] A-03 — Sinh & lưu embedding
-- [ ] A-04 — Truy xuất top-k chunk (RAG)
+- [x] A-04 — Truy xuất top-k chunk (RAG)
 - [ ] A-05 — Ghép luồng hỏi đáp theo file + steps thật
 - [ ] A-06 — Chỉ số nổi bật tự động
 - [ ] A-07 — Bọc context file bằng delimiter chống prompt injection
@@ -244,4 +244,4 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] X-01 — Context-usage thật
 - [ ] X-02 — State lỗi thật
 - [x] X-03 — Spike đóng gói build
-- [ ] X-04 — Spike mã hoá SQLite tại rest
+- [x] X-04 — Spike mã hoá SQLite tại rest

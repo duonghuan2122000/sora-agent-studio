@@ -110,6 +110,10 @@ Package mới `app/core/internal/converter/`, song song với `internal/parser/`
 
 Package mới `app/core/internal/crypto/` (AES-256-GCM): `LoadOrCreateMasterKey()` sinh/đọc khoá 32 byte tại `~/.config/sora-agent-studio/master.key` (quyền `0600`, tách biệt khỏi file DB SQLite); `Cipher.Encrypt`/`Decrypt`, `IsEncrypted`. `internal/connections.Repository` mã hoá `api_key` trước khi `Save`, giải mã khi `List`; giá trị rỗng không mã hoá; ciphertext base64 mang prefix `v1:` để phân biệt với `api_key` plaintext cũ từ S-02 — giá trị không có prefix được `Decrypt` trả nguyên văn và `encryptLegacyPlaintextKeys()` tự mã hoá lại một lần khi `connections.New()` chạy lần đầu (không cần migration/script riêng, không đổi schema DDL của `0002_model_connections.sql`). Đây là bước đầu cho hạng mục bảo mật rộng hơn: mã hoá toàn bộ file SQLite (lịch sử chat, nội dung file đã convert) vẫn là spike mở ở `X-04` (xem `docs/cong-nghe.md` mục 9).
 
+## Lưu trữ bản sao file upload (F-07)
+
+`internal/files` thêm `appStorageDir()` (ở `app.go`) trả về thư mục user data base (`<user-data>/sora-agent-studio/`). `files.Repository.Create(srcPath, name, fileType, storageDir)` copy file nguồn vào `<storageDir>/files/YYYY/MM/<file_id>.<ext>` (thư mục con theo thời điểm upload) rồi ghi cột `files.path` trỏ tới **bản sao** này — không còn là đường dẫn gốc người dùng chọn. Parser và `GetOrConvert` (D-04) đọc `rec.Path` nên vẫn hoạt động đúng kể cả khi người dùng xoá/di chuyển file gốc sau khi đã upload. `files.Repository.Delete(id)` mới dọn luôn file vật lý khi xoá bản ghi (chưa có IPC `DeleteFile` tương ứng — chỉ chuẩn bị sẵn tầng repository cho hạng mục xoá file sau này). Không đổi schema bảng `files`, chỉ đổi ngữ nghĩa cột `path`.
+
 ## Hỏi đáp nối LLM thật + nạp file thật (M-08, F-06)
 
 - **M-08**: package mới `app/core/internal/llm/` — `Chat(conn, history, newMessage) (string, error)` gọi `{baseUrl}/chat/completions` (chuẩn OpenAI, không streaming), dùng cùng quy ước header xác thực với `connections.buildModelsRequest` (`Authorization: Bearer` hoặc `x-api-key`). `connections.GetDefault()`/`ErrNoDefault` mới để `App.SendMessage` lấy kết nối mặc định. Lỗi gọi model không lưu message assistant nhưng message user đã lưu (qua `history`, M-07) vẫn giữ nguyên — không mất câu hỏi khi lỗi mạng.
@@ -128,6 +132,19 @@ Package mới `app/core/internal/analysis/` — `ChunkMarkdown(content string, m
 ## Sinh embedding cho chunk (A-03)
 
 Package mới `app/core/internal/embedding/` — `Repository.SaveChunks` lưu các `Chunk` (A-02) gắn `file_id` vào bảng `chunks` (migration `0007_chunks_embeddings.sql`); `GenerateAndSave`/`FetchEmbeddings` gọi `POST {baseUrl}/embeddings` kiểu OpenAI-compatible qua `types.ModelConnection` đã cấu hình (làn S), dùng chung cách set header xác thực với `connections.buildModelsRequest`, map embedding theo field `index` trong response (không giả định thứ tự response trùng thứ tự input). Bảng `embeddings` lưu `chunk_id` (FK UNIQUE), `model_id`, `vector` dạng TEXT JSON mảng float64 — chọn JSON text thay vì extension vector SQLite để tránh thêm phụ thuộc ngoài; `A-04` (truy xuất top-k) sẽ đọc lại và tính cosine similarity trong Go. Chưa có IPC — đây là package nội bộ, hạng mục tích hợp sau gọi trực tiếp.
+
+## Truy xuất top-k chunk theo câu hỏi (A-04)
+
+Cùng gói `embedding` (không tách gói riêng cho RAG, dùng chung `Repository.db`): `(*Repository).TopKChunks(fileID, queryVector, k) ([]ScoredChunk, error)` đọc chunk+embedding của 1 file, tính `cosineSimilarity`, trả top-k giảm dần theo `Score`. Vector hỏng/độ dài khác nhau/norm = 0 bị loại khỏi kết quả (tolerant) thay vì làm lỗi toàn bộ truy vấn. Không tự sinh embedding câu hỏi ở đây — nhận `queryVector` đã tính sẵn (tái dùng `FetchEmbeddings` có sẵn từ A-03), giữ A-04 thuần truy xuất. `A-05` (ghép luồng hỏi đáp RAG, chưa làm) sẽ là nơi gọi `TopKChunks` này.
+
+## Spike mã hoá SQLite tại rest (X-04)
+
+Spike (không code nghiệp vụ) đánh giá 3 phương án mã hoá **toàn bộ** file SQLite tại rest (ngoài phạm vi cột `api_key` đã xử lý ở S-08) — kết luận đầy đủ ghi ở `docs/cong-nghe.md` mục bảo mật dữ liệu (xem mục "Mã hoá dữ liệu tại rest (S-08)" phía trên trong file đó):
+
+- **SQLCipher**: không khả thi — cần CGO + OpenSSL/libcrypto, xung đột trực tiếp với driver pure-Go `modernc.org/sqlite` đang dùng, kéo lại CGO cross-compile toolchain mà `X-03` đã né.
+- **Mã hoá tầng file hệ điều hành** (mã hoá/giải mã nguyên file DB khi app mở/đóng): không khuyến nghị tự xây — DB mở liên tục trong phiên chạy Wails nên không bảo vệ được lúc crash/mất điện, trùng lặp OS disk encryption (BitLocker/FileVault/LUKS) người dùng desktop thường đã bật.
+- **Mã hoá riêng từng cột nhạy cảm theo pattern `S-08`** (tái dùng `internal/crypto`, AES-256-GCM, master key đã có): **khuyến nghị, khả thi** — không đổi driver/toolchain build, đánh đổi mất `LIKE`/full-text search trực tiếp trên cột đã mã hoá (chấp nhận được ở quy mô một người dùng desktop).
+- Đề xuất tách hạng mục thi công thật sau này: `X-04a` (mã hoá nội dung tin nhắn chat), `X-04b` (mã hoá nội dung file đã nạp/convert) — chưa tạo trong spike này.
 
 ## Binding `wailsjs` tay vs generate thật (ghi chú từ X-03)
 
