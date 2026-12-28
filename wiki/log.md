@@ -256,3 +256,15 @@ Tóm tắt:
 Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan 3 hạng mục trên (đã xác nhận lại bằng git stash ở từng agent).
 
 Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại" — làn R chỉ còn R-14, R-15), `kien-truc-ky-thuat.md` (bổ sung R-11/R-12/R-13 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-11`/`✅ R-12`/`✅ R-13`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`.
+
+## [2026-12-28] ingest | R-14, R-15 — khép lại toàn bộ làn R
+
+Nguồn: `.specify/specs/R-14/wiki-note.md`, `.specify/specs/R-15/wiki-note.md`. Chạy song song qua `/sora-new-features`, mỗi hạng mục 1 worktree/PR riêng: #112 (R-14), #113 (R-15). PR #113 bị conflict với #112 (cả hai cùng sửa `HoiDapView.vue`) khi merge — đã resolve bằng merge `master` vào nhánh `feature/R-15` (giữ cả `useConversationHistory` của R-15 lẫn `SelectFiles` của R-14), verify lại `vue-tsc`/`vitest` sạch trước khi merge tiếp.
+
+Tóm tắt:
+- **R-14**: app tự đóng khi hủy hộp thoại chọn file đính kèm — chuyển hẳn từ `<input type="file">` HTML sang dialog chọn file native của Wails (`App.SelectFiles()` gọi `runtime.OpenMultipleFilesDialog`, theo https://wails.io/features/dialogs/file/). Không tái hiện được bug gốc trong môi trường cloud (Xvfb+fluxbox+webkit2gtk-4.1: hủy dialog không làm app đóng, cả trước và sau khi sửa) — vẫn áp dụng fix theo đúng hướng tiêu chí xong, khuyến nghị người dùng xác nhận lại trên máy thật. Phát hiện thêm: có thể test tương tác GUI thật (không chỉ ảnh tĩnh) qua Xvfb + fluxbox + xdotool/wmctrl.
+- **R-15**: gom UI "Lịch sử hội thoại" + nút "Phiên hỏi đáp mới" từ `HoiDapView.vue` lên `AppShell.vue` (cấp menu chính), dùng composable singleton `useConversationHistory.ts` (dự án chưa có Pinia) + cơ chế "nonce" để đảm bảo `watch` luôn bắn đúng khi điều hướng từ màn khác.
+
+Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan R-14/R-15 (đã xác nhận lại bằng git stash ở từng agent, và lại một lần nữa khi resolve conflict).
+
+Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" — làn R nay xong hết 100%, R-01…R-15), `kien-truc-ky-thuat.md` (bổ sung R-14/R-15 + quy ước composable singleton dùng chung AppShell/view con), `lo-trinh-va-lan.md` (trạng thái tiến độ), `moi-truong-thi-cong.md` (bổ sung năng lực test tương tác GUI thật qua Xvfb+fluxbox+xdotool). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-14`/`✅ R-15`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`. **Làn `R` nay đã hoàn tất toàn bộ (R-01…R-15).**
