@@ -35,6 +35,10 @@ Xây dựng app desktop "agent hỗ trợ công việc văn phòng" với 4 nhó
   - Giao diện kéo-thả (drag & drop) hoặc chọn file để nạp tài liệu vào phiên làm việc.
   - Xử lý file lớn: đọc theo trang/chunk, tránh treo UI.
 - **Rủi ro cần lưu ý:** file PDF scan không có text layer (ảnh thuần) cần OCR riêng, độ chính xác không tuyệt đối.
+  - **Kết luận spike OCR (F-04):** khả thi. Engine `tesseract-ocr` (CLI, gói Ubuntu/Debian `tesseract-ocr` + data ngôn ngữ `tesseract-ocr-vie`) chạy tốt trên môi trường Linux cloud, không cần CGO/build phức tạp — Go core có thể gọi qua `os/exec` (`tesseract <ảnh> - -l vie+eng`) hoặc binding Go (ví dụ `gosseract`, cũng cần `libtesseract` cài sẵn qua CGO). Quy trình: convert PDF ảnh → PNG (dùng `poppler-utils`/`pdftoppm`, khuyến nghị 300 DPI) → tesseract OCR ảnh đó.
+  - **Chi phí:** `tesseract-ocr` + `tesseract-ocr-vie` + `poppler-utils` ~9MB tải về qua `apt`, không cần mạng ngoài lúc chạy (model ngôn ngữ cài sẵn offline), license mở (Apache 2.0), tốc độ OCR 1 trang < 1 giây trên máy cloud thường.
+  - **Độ chính xác:** thử trên 1 ảnh mẫu text rõ, font chuẩn, có dấu tiếng Việt (hoá đơn giả lập) — nhận dạng đúng 100% ký tự kể cả dấu thanh/dấu mũ tiếng Việt. Lưu ý: mẫu thử là ảnh text sạch (không nhiễu/nghiêng/mờ như ảnh scan thật); cần thử thêm với ảnh scan thật (có nhiễu, nghiêng, độ phân giải thấp) trước khi đưa vào production để đánh giá lại độ chính xác thực tế.
+  - **Đề xuất:** dùng `tesseract` qua CLI (`os/exec`) thay vì binding CGO để tránh phụ thuộc build phức tạp khi đóng gói Wails đa nền tảng; cần đóng gói/cài kèm binary `tesseract` + traineddata ngôn ngữ cho từng OS khi thi công thật (Windows/macOS cần tải bản cài riêng, không có sẵn như Linux apt).
 
 ### 3.3. Chuyển đổi file PDF/Word/Excel sang `.md`
 
