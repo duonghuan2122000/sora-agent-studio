@@ -2,7 +2,10 @@ package connections
 
 import (
 	"database/sql"
+	"net/http"
+	"net/http/httptest"
 	"testing"
+	"time"
 
 	"sora-agent-studio/core/internal/database"
 	"sora-agent-studio/core/pkg/types"
@@ -149,5 +152,59 @@ func TestDelete(t *testing.T) {
 
 	if err := repo.Delete(saved.ID); err != ErrNotFound {
 		t.Fatalf("expected ErrNotFound khi xoá lại, got %v", err)
+	}
+}
+
+func TestTestConnectionSuccess(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/models" {
+			t.Fatalf("expected path /models, got %s", r.URL.Path)
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	result := testConnectionWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if !result.OK {
+		t.Fatalf("expected OK=true, got %+v", result)
+	}
+}
+
+func TestTestConnectionHTTPError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	result := testConnectionWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if result.OK {
+		t.Fatalf("expected OK=false cho status 401, got %+v", result)
+	}
+	if result.Message == "" {
+		t.Fatalf("expected message mô tả lỗi")
+	}
+}
+
+func TestTestConnectionTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(50 * time.Millisecond)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	client := &http.Client{Timeout: 5 * time.Millisecond}
+	result := testConnectionWithClient(types.ModelConnection{BaseURL: srv.URL}, client)
+	if result.OK {
+		t.Fatalf("expected OK=false khi timeout, got %+v", result)
+	}
+	if result.Message == "" {
+		t.Fatalf("expected message mô tả timeout")
+	}
+}
+
+func TestTestConnectionEmptyBaseURL(t *testing.T) {
+	result := testConnectionWithClient(types.ModelConnection{}, http.DefaultClient)
+	if result.OK {
+		t.Fatalf("expected OK=false khi base URL rỗng")
 	}
 }

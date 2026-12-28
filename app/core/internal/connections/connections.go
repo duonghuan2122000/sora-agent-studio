@@ -7,9 +7,15 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/http"
+	"strings"
+	"time"
 
 	"sora-agent-studio/core/pkg/types"
 )
+
+// testHTTPTimeout là thời gian chờ tối đa khi gọi thử kết nối (TestConnection).
+const testHTTPTimeout = 5 * time.Second
 
 // ErrNotFound trả về khi thao tác trên một id không tồn tại.
 var ErrNotFound = errors.New("không tìm thấy kết nối")
@@ -117,6 +123,46 @@ func (r *Repository) Delete(id int64) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// TestConnection gọi thử 1 request nhẹ (GET {baseUrl}/models) tới conn (từ form data hoặc
+// bản ghi đã lưu) để kiểm tra kết nối sống. Không trả error Go cho lỗi mạng/HTTP — mọi lỗi
+// kết nối được gói vào ConnectionTestResult.Message để FE hiển thị trực tiếp.
+func (r *Repository) TestConnection(conn types.ModelConnection) types.ConnectionTestResult {
+	return testConnectionWithClient(conn, &http.Client{Timeout: testHTTPTimeout})
+}
+
+func testConnectionWithClient(conn types.ModelConnection, client *http.Client) types.ConnectionTestResult {
+	baseURL := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
+	if baseURL == "" {
+		return types.ConnectionTestResult{Message: "Base URL không được để trống"}
+	}
+
+	req, err := http.NewRequest(http.MethodGet, baseURL+"/models", nil)
+	if err != nil {
+		return types.ConnectionTestResult{Message: "Base URL không hợp lệ: " + err.Error()}
+	}
+	if conn.APIKey != "" {
+		if conn.AuthHeader == "x-api-key" {
+			req.Header.Set("x-api-key", conn.APIKey)
+		} else {
+			req.Header.Set("Authorization", "Bearer "+conn.APIKey)
+		}
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		if netErr, ok := err.(interface{ Timeout() bool }); ok && netErr.Timeout() {
+			return types.ConnectionTestResult{Message: "Hết thời gian chờ kết nối tới " + baseURL}
+		}
+		return types.ConnectionTestResult{Message: "Không kết nối được: " + err.Error()}
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		return types.ConnectionTestResult{OK: true, Message: "Kết nối thành công"}
+	}
+	return types.ConnectionTestResult{Message: fmt.Sprintf("Server trả về lỗi %d", resp.StatusCode)}
 }
 
 // SetDefault đặt kết nối id làm mặc định duy nhất, bỏ cờ mặc định của mọi kết nối khác.

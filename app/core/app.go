@@ -76,6 +76,12 @@ func (a *App) SetDefaultConnection(id int64) error {
 	return a.connections.SetDefault(id)
 }
 
+// TestConnection gọi thử 1 request nhẹ tới Base URL của conn (form data hoặc bản ghi đã lưu),
+// trả ok hoặc lỗi kèm thông điệp để FE hiển thị ngay dưới nút "Kiểm tra kết nối".
+func (a *App) TestConnection(conn types.ModelConnection) types.ConnectionTestResult {
+	return a.connections.TestConnection(conn)
+}
+
 // ListConversations trả về toàn bộ phiên hội thoại đã lưu, mới nhất trước.
 func (a *App) ListConversations() ([]types.Conversation, error) {
 	return a.history.ListConversations()
