@@ -153,3 +153,14 @@ Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục m�
 - **X-04** (PR #76, `feature/X-04`, spike 3 giờ): đánh giá 3 phương án mã hoá toàn bộ SQLite tại rest — SQLCipher không khả thi (xung đột CGO với `modernc.org/sqlite`), mã hoá tầng OS không khuyến nghị tự xây, mã hoá riêng cột theo pattern S-08 khả thi/khuyến nghị. Đề xuất `X-04a`/`X-04b` thi công thật sau. Kết luận ghi trực tiếp vào `docs/cong-nghe.md` mục bảo mật dữ liệu (PR riêng #76 cập nhật trực tiếp, ngoại lệ cho phép như F-04 trước đây).
 
 Cập nhật `kien-truc-ky-thuat` (3 mục mới: "Lưu trữ bản sao file upload (F-07)", "Truy xuất top-k chunk theo câu hỏi (A-04)", "Spike mã hoá SQLite tại rest (X-04)"), `nghiep-vu-cot-loi` (mục Phân tích — nêu rõ còn thiếu A-05 để ghép RAG vào luồng hỏi đáp), `lo-trinh-va-lan` (trạng thái làn F hoàn tất toàn bộ, làn A có A-02/A-03/A-04 ✅, làn X có X-03/X-04 ✅), `index.md`. `docs/lo-trinh.md`: đánh `✅ F-07`, `✅ A-04`, `✅ X-04`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`, `cong-nghe.md` (mục bảo mật dữ liệu, theo thay đổi của PR #76).
+
+## [2026-12-28] ingest | Batch A-01, M-09, X-01 (chạy song song)
+
+Ba hạng mục chạy song song qua `/sora-new-features`, mỗi hạng mục một worktree/nhánh riêng (chế độ `--batch`, chưa sửa `docs/lo-trinh.md`/`wiki/`):
+- **A-01** (PR #80, `feature/A-01`): package `internal/analysis` thêm `prompt.go` — `EstimateTokens` (~4 ký tự/token), `IsSmallFile` (ngưỡng mặc định 4000 token), `BuildDirectPrompt` (ghép `.md` đã convert + câu hỏi thành prompt). Chưa gọi từ `App.SendMessage` — để `A-05` ghép sau.
+- **M-09** (PR #81, `feature/M-09`): `App.SendMessage` đọc `system_prompt` (S-06) qua `settings.Repository.Get`, chèn thành message `role: "system"` đầu `chatHistory` khi khác rỗng. Làn M hoàn tất toàn bộ (chỉ còn `M-10`).
+- **X-01** (PR #82, `feature/X-01`): `App.SendMessage` đổi kiểu trả về sang `types.ChatReply{Message, ContextUsage{Used, Total}}`; `llm.Chat` trả thêm `UsageTokens` (đọc `usage.total_tokens` nếu provider trả, fallback `llm.EstimateTokens`); `total` tạm cố định `defaultContextWindow = 8192`. FE `useChat.ts`/`HoiDapView.vue` nối `ContextUsageBadge` (M-02) với số thật.
+
+**Xung đột cần resolve thủ công lúc merge**: M-09 và X-01 cùng sửa thân hàm `App.SendMessage` trong `app/core/app.go` (M-09 chèn đoạn `system_prompt`; X-01 đổi toàn bộ chữ ký + return thành `ChatReply`) — PR #81 và #82 sẽ conflict khi merge PR thứ hai; giữ cả 2 phần khi resolve. Không tự merge trong lượt `/sora-new-features` này.
+
+Cập nhật `kien-truc-ky-thuat` (ghi chú cập nhật hợp đồng `SendMessage` cho M-09+X-01, mục mới "Hàm ước lượng token + ghép prompt file nhỏ (A-01)"), `nghiep-vu-cot-loi` (system_prompt chèn thật, context-usage là số thật), `lo-trinh-va-lan` (làn M hoàn tất trừ M-10, làn A có thêm A-01 nên A-05 đủ điều kiện, làn X có thêm X-01, ghi chú xung đột M-09/X-01), `index.md`. `docs/lo-trinh.md`: đánh `✅ A-01`, `✅ M-09`, `✅ X-01`, tick checklist mục 11. Raw đồng bộ `lo-trinh.md`.
