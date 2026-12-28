@@ -83,7 +83,58 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | U-06 | IPC + event: method `CheckForUpdate()` bind cho FE gọi `internal/updater` (U-04), event `UPDATE_AVAILABLE` kèm version mới + link tải khi có bản mới; hợp đồng trong `types.go`/`types.ts`, `events.go`/`events.ts` | N (hợp đồng) + BE | 1 | U-04 | Build Go + `vue-tsc --noEmit` qua; unit test method trả đúng event khi checker báo có bản mới |
 | U-07 | FE: composable `useAppUpdate.ts` gọi `CheckForUpdate` khi mở app (hoặc định kỳ), lắng nghe `UPDATE_AVAILABLE`; banner/toast thông báo "Có bản cập nhật mới vX.Y.Z" kèm nút mở link tải, dùng lại component `sora-*` sẵn có (không tạo component mới nếu đã có mẫu phù hợp trong `Components.dc.html`) | FE | 2 | U-06, C-01..C-08 (hđ) | Mở app với bản mock "có update" → banner hiện đúng version + link; đóng banner không hiện lại trong cùng phiên; `vitest run` qua |
 
-## 5. Checklist tiến độ thi công
+## 5. Làn mới: `R` — Preview Markdown trong khung chat
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `R` — Preview Markdown | Render nội dung `.md` (đã convert ở làn `D`) thành HTML có định dạng thật (heading, bảng, bold, list...) ngay trong khung chat Hỏi đáp, thay vì chỉ hiện text thô | `prototype/Main.dc.html` (lượt 2), `D-05` |
+
+**Vì sao cần làn này**: `D-05` (đã `✅`) mới hiện nội dung `.md` dạng text thô trong khối `<pre>` (đúng như prototype gốc lúc đó). Làn `R` nâng cấp khối đó thành preview render thật, giữ nguyên nút "Tải file .md" đã có.
+
+**Phụ thuộc vào lộ trình v1**: `D-05` (✅) phải xong trước khi bắt đầu `R`.
+
+**Quy ước file riêng cho làn `R`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/ui/src/components/sora-markdown-preview/` (mới) | Component riêng, không sửa các component `sora-*` khác |
+| `app/ui/src/views/HoiDapView.vue`, `useChat.ts` | Chỉ thay phần render khối markdown đã có (D-05), không sửa logic chat/IPC khác |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| R-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
+| R-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (R-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | R-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
+| R-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (R-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | R-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
+
+## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `T` — Tray & Notification | Bấm nút X thu nhỏ app xuống system tray thay vì thoát; khi đang ở tray và một phiên hỏi đáp nhận đủ câu trả lời → gửi OS notification; click notification → khôi phục cửa sổ và mở đúng phiên đó | Yêu cầu nghiệp vụ mới |
+
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails), `M-08` (gọi LLM, có `conversationID`) phải `✅` trước khi bắt đầu.
+
+**Lưu ý môi trường**: icon tray thật và popup OS notification thật **không kiểm chứng được bằng mắt** trong môi trường cloud Linux không GUI (xem `cong-nghe.md` mục 0, giống ghi chú ở `X-03`) — mỗi hạng mục dưới đây vẫn yêu cầu build/test tự động qua được; phần hiển thị thật trên Windows/macOS/Linux desktop cần verify thủ công trên máy thật trước khi đánh dấu `✅` cuối cùng của cả làn.
+
+**Quy ước file riêng cho làn `T`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/internal/tray/` (mới) | Package riêng cho systray + override đóng cửa sổ, không sửa `internal/llm`/`internal/history` ngoài điểm móc sự kiện ở `SendMessage` |
+| `app/core/internal/notify/` (mới) | Package riêng cho gửi OS notification + xử lý click |
+| `app/ui/src/composables/useFocusConversation.ts` (mới) | Composable riêng lắng nghe event focus phiên, không sửa `useChat.ts` ngoài 1 điểm gọi |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Thêm thư viện systray cross-platform (vd `github.com/energye/systray`, hỗ trợ Windows/macOS/Linux, phổ biến với Wails v2) vào `internal/tray`; khởi tạo icon tray khi app start, menu gồm "Hiện ứng dụng" và "Thoát hẳn" | BE | 3 | N-01 | `go build ./...` qua; unit test callback menu dùng mock/interface (không cần icon thật hiện ra) — "Thoát hẳn" gọi đúng hàm thoát, "Hiện ứng dụng" gọi đúng hàm khôi phục cửa sổ (verify thật icon tray để riêng, ghi chú cần máy thật) |
+| T-02 | Override sự kiện đóng cửa sổ: cấu hình `OnBeforeClose` trong `options.App` (`app/core/app.go`) — khi người dùng bấm nút X, gọi `runtime.WindowHide` thay vì để Wails thoát app mặc định; app chỉ thoát thật khi chọn "Thoát hẳn" từ tray (T-01) gọi `runtime.Quit` | BE | 2 | T-01 | Unit test: giả lập callback `OnBeforeClose` → trả về giá trị chặn đóng cửa sổ mặc định + gọi đúng hàm ẩn cửa sổ; gọi hành động "Thoát hẳn" → đúng hàm `Quit` được gọi (không gọi `WindowHide`) |
+| T-03 | Click "Hiện ứng dụng" trên tray (T-01) hoặc double-click icon → gọi `runtime.WindowShow` + `WindowUnminimise` khôi phục đúng cửa sổ đang ẩn | BE | 1 | T-01, T-02 | Unit test: gọi hàm xử lý click tray → đúng 2 hàm runtime được gọi theo thứ tự hợp lý, không lỗi khi cửa sổ đã đang hiện sẵn (gọi lại không crash) |
+| T-04 | Theo dõi trạng thái ẩn/hiện cửa sổ (field trong `App` struct hoặc package `internal/tray`) + móc vào cuối luồng `SendMessage` (M-08, và cả nhánh tool-calling `P-05` nếu làn `P` đã xong): khi trả lời đã hoàn tất hẳn (không phải đang stream dở) **và** cửa sổ đang ở trạng thái ẩn → phát sự kiện nội bộ kèm `conversationID` + đoạn preview nội dung trả lời (cắt ngắn, không lộ toàn bộ nội dung nhạy cảm trong thông báo) | BE | 3 | T-02, M-08 | Unit test: `SendMessage` hoàn tất khi cửa sổ đang ẩn → sự kiện nội bộ được phát đúng 1 lần kèm đúng `conversationID`/preview; khi cửa sổ đang hiện → không phát sự kiện (tránh thông báo thừa khi người dùng đang nhìn thấy câu trả lời) |
+| T-05 | Gửi OS notification: thêm thư viện thông báo gốc cross-platform (vd `gen2brain/beeep`) trong `internal/notify`, lắng nghe sự kiện từ `T-04` để hiển thị tiêu đề (tên phiên) + preview; xử lý callback khi người dùng click vào notification → gọi `runtime.WindowShow`/`WindowUnminimise` (tái dùng T-03) rồi phát event IPC `FOCUS_CONVERSATION` (hợp đồng mới trong `events.go`/`events.ts`) kèm `conversationID` cho FE | BE | 3 | T-04, T-03 | `go build ./...` qua; `vue-tsc --noEmit` qua (hợp đồng event mới); unit test: nhận sự kiện nội bộ → gọi đúng hàm hiển thị notification với đúng nội dung; giả lập click notification → đúng thứ tự gọi khôi phục cửa sổ rồi phát event `FOCUS_CONVERSATION` |
+| T-06 | FE: composable `useFocusConversation.ts` lắng nghe event `FOCUS_CONVERSATION` (T-05), tự động chuyển route/active conversation đúng phiên trong `HoiDapView.vue`/`useChat.ts` khi nhận được | FE | 2 | T-05 (hđ) | Unit test (`vitest`): phát event `FOCUS_CONVERSATION` với `conversationID` mẫu → state active conversation của `useChat` chuyển đúng sang phiên đó |
+| T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
+
+## 7. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
 
@@ -114,3 +165,19 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [ ] U-05 — Ký + xác thực chữ ký bản phát hành (Ed25519)
 - [ ] U-06 — IPC/event `CheckForUpdate`/`UPDATE_AVAILABLE`
 - [ ] U-07 — FE banner thông báo bản cập nhật mới
+
+### Làn R — Preview Markdown trong khung chat
+
+- [ ] R-01 — Component `sora-markdown-preview` (marked + dompurify)
+- [ ] R-02 — Nối vào khối markdown trong `HoiDapView.vue`
+- [ ] R-03 — Toggle Xem preview / Xem mã nguồn
+
+### Làn T — Thu gọn Tray & Thông báo
+
+- [ ] T-01 — Systray + menu Hiện ứng dụng/Thoát hẳn
+- [ ] T-02 — Override đóng cửa sổ → ẩn xuống tray
+- [ ] T-03 — Khôi phục cửa sổ từ tray
+- [ ] T-04 — Theo dõi trạng thái ẩn/hiện + phát sự kiện khi trả lời xong
+- [ ] T-05 — Gửi OS notification + xử lý click
+- [ ] T-06 — FE focus đúng phiên khi click notification
+- [ ] T-07 — Tuỳ chọn bật/tắt thông báo trong Cài đặt
