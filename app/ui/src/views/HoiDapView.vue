@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import SoraButton from '../components/sora-button/sora-button.vue'
 import SoraSelect from '../components/sora-select/sora-select.vue'
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
@@ -15,6 +15,7 @@ import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
+import { useConnections } from '../composables/useConnections'
 import { ExportMarkdownFile } from '../../wailsjs/go/main/App'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
@@ -107,11 +108,21 @@ const historyItems = [
   { id: 4, title: 'Convert hợp đồng sang .md', active: false },
 ]
 
-const modelOptions = [
-  { value: 'claude-sonnet', label: 'Claude Sonnet' },
-  { value: 'gpt-4o-mini', label: 'GPT-4o mini' },
-  { value: 'llama-3-local', label: 'Llama 3 (local)' },
-]
+// R-02: danh sách kết nối thật từ Cài đặt (S-03/S-05), thay 3 model mock cũ.
+const { connections, refresh: refreshConnections, setDefault: setDefaultConnection } = useConnections()
+onMounted(() => {
+  refreshConnections()
+})
+const modelOptions = computed(() =>
+  connections.value.map((c) => ({ value: String(c.id), label: c.name })),
+)
+const defaultConnectionId = computed(() => {
+  const def = connections.value.find((c) => c.isDefault)
+  return def ? String(def.id) : ''
+})
+function onModelSelect(id: string) {
+  if (id) setDefaultConnection(Number(id))
+}
 
 </script>
 
@@ -173,8 +184,9 @@ const modelOptions = [
         <sora-select
           class="sora-hoi-dap__model-select"
           aria-label="Chọn model AI"
-          model-value="claude-sonnet"
+          :model-value="defaultConnectionId"
           :options="modelOptions"
+          @update:model-value="onModelSelect"
         />
       </header>
 
