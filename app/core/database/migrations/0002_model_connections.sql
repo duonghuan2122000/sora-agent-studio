@@ -1,8 +1,8 @@
 -- 0002_model_connections.sql
 -- Bảng lưu các kết nối tới model provider (base URL, API key, model mặc định...).
--- QUYẾT ĐỊNH BẢO MẬT: api_key lưu plaintext trong SQLite local (DB chỉ nằm trên máy
--- người dùng, chưa có cơ chế đồng bộ). TODO (hạng mục sau): mã hoá api_key tại rest
--- (vd AES-GCM với key lưu OS keychain) trước khi phát hành bản chính thức.
+-- QUYẾT ĐỊNH BẢO MẬT: api_key được mã hoá tại rest (AES-256-GCM, xem S-08 và
+-- app/core/internal/crypto) trước khi ghi vào cột này; cột vẫn khai báo TEXT vì
+-- giá trị lưu là ciphertext dạng base64.
 CREATE TABLE IF NOT EXISTS model_connections (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
     name              TEXT NOT NULL,

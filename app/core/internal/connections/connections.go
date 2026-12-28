@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"sora-agent-studio/core/internal/crypto"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -21,14 +22,60 @@ const testHTTPTimeout = 5 * time.Second
 // ErrNotFound trả về khi thao tác trên một id không tồn tại.
 var ErrNotFound = errors.New("không tìm thấy kết nối")
 
-// Repository bọc *sql.DB để thao tác CRUD bảng model_connections.
+// Repository bọc *sql.DB để thao tác CRUD bảng model_connections. api_key được
+// mã hoá tại rest (AES-256-GCM) qua cipher trước khi ghi DB, giải mã khi đọc ra.
 type Repository struct {
-	db *sql.DB
+	db     *sql.DB
+	cipher *crypto.Cipher
 }
 
-// New tạo Repository từ db đã mở và migrate.
-func New(db *sql.DB) *Repository {
-	return &Repository{db: db}
+// New tạo Repository từ db đã mở và migrate, cipher dùng để mã hoá/giải mã api_key.
+// Tự động mã hoá lại một lần các api_key còn ở dạng plaintext cũ (từ S-02) nếu có.
+func New(db *sql.DB, cipher *crypto.Cipher) *Repository {
+	r := &Repository{db: db, cipher: cipher}
+	if err := r.encryptLegacyPlaintextKeys(); err != nil {
+		println("Cảnh báo: migration mã hoá api_key thất bại:", err.Error())
+	}
+	return r
+}
+
+// encryptLegacyPlaintextKeys quét toàn bộ model_connections, mã hoá lại (một lần)
+// mọi api_key còn ở dạng plaintext (chưa có prefix "v1:" do crypto.Encrypt tạo ra).
+func (r *Repository) encryptLegacyPlaintextKeys() error {
+	rows, err := r.db.Query(`SELECT id, api_key FROM model_connections WHERE api_key != ''`)
+	if err != nil {
+		return fmt.Errorf("quét api_key cũ: %w", err)
+	}
+	type pending struct {
+		id  int64
+		key string
+	}
+	var toEncrypt []pending
+	for rows.Next() {
+		var p pending
+		if err := rows.Scan(&p.id, &p.key); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("scan api_key cũ: %w", err)
+		}
+		if !crypto.IsEncrypted(p.key) {
+			toEncrypt = append(toEncrypt, p)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	_ = rows.Close()
+
+	for _, p := range toEncrypt {
+		encrypted, err := r.cipher.Encrypt(p.key)
+		if err != nil {
+			return fmt.Errorf("mã hoá api_key id %d: %w", p.id, err)
+		}
+		if _, err := r.db.Exec(`UPDATE model_connections SET api_key = ? WHERE id = ?`, encrypted, p.id); err != nil {
+			return fmt.Errorf("ghi api_key đã mã hoá id %d: %w", p.id, err)
+		}
+	}
+	return nil
 }
 
 // List trả về toàn bộ kết nối, sắp xếp theo id tăng dần.
@@ -51,6 +98,11 @@ func (r *Repository) List() ([]types.ModelConnection, error) {
 			return nil, fmt.Errorf("scan model_connections: %w", err)
 		}
 		c.IsDefault = isDefault != 0
+		decrypted, err := r.cipher.Decrypt(c.APIKey)
+		if err != nil {
+			return nil, fmt.Errorf("giải mã api_key id %d: %w", c.ID, err)
+		}
+		c.APIKey = decrypted
 		result = append(result, c)
 	}
 	if err := rows.Err(); err != nil {
@@ -80,11 +132,16 @@ func (r *Repository) Save(conn types.ModelConnection) (types.ModelConnection, er
 		isDefault = 1
 	}
 
+	encryptedKey, err := r.cipher.Encrypt(conn.APIKey)
+	if err != nil {
+		return types.ModelConnection{}, fmt.Errorf("mã hoá api_key: %w", err)
+	}
+
 	if conn.ID == 0 {
 		res, err := tx.Exec(`
 			INSERT INTO model_connections (name, base_url, api_key, default_model_id, auth_header, is_default, updated_at)
 			VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
-		`, conn.Name, conn.BaseURL, conn.APIKey, conn.DefaultModelID, conn.AuthHeader, isDefault)
+		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault)
 		if err != nil {
 			return types.ModelConnection{}, fmt.Errorf("thêm kết nối: %w", err)
 		}
@@ -98,7 +155,7 @@ func (r *Repository) Save(conn types.ModelConnection) (types.ModelConnection, er
 			UPDATE model_connections
 			SET name = ?, base_url = ?, api_key = ?, default_model_id = ?, auth_header = ?, is_default = ?, updated_at = datetime('now')
 			WHERE id = ?
-		`, conn.Name, conn.BaseURL, conn.APIKey, conn.DefaultModelID, conn.AuthHeader, isDefault, conn.ID)
+		`, conn.Name, conn.BaseURL, encryptedKey, conn.DefaultModelID, conn.AuthHeader, isDefault, conn.ID)
 		if err != nil {
 			return types.ModelConnection{}, fmt.Errorf("cập nhật kết nối %d: %w", conn.ID, err)
 		}
