@@ -5,10 +5,18 @@ package files
 import (
 	"database/sql"
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"sora-agent-studio/core/pkg/types"
 )
+
+// nowFunc trả về thời điểm hiện tại, tách riêng để unit test giả lập thời gian
+// khác nhau giữa các lần upload (F-07).
+var nowFunc = time.Now
 
 // Repository bọc *sql.DB để thao tác bảng files.
 type Repository struct {
@@ -36,11 +44,14 @@ func SelectParserType(path string) (string, error) {
 	}
 }
 
-// Create ghi một bản ghi metadata file mới vào bảng files, trả về bản ghi đã lưu.
-func (r *Repository) Create(path, name, fileType string) (types.FileRecord, error) {
+// Create sao chép file ở srcPath vào thư mục lưu trữ riêng của app
+// (storageDir/files/YYYY/MM/<file_id>.<ext>, theo thời điểm upload) rồi ghi bản
+// ghi metadata trỏ tới bản sao đó — không giữ đường dẫn gốc, tránh mất nội dung
+// nếu người dùng xoá/di chuyển file gốc sau khi upload (F-07).
+func (r *Repository) Create(srcPath, name, fileType, storageDir string) (types.FileRecord, error) {
 	res, err := r.db.Exec(`
 		INSERT INTO files (path, name, file_type) VALUES (?, ?, ?)
-	`, path, name, fileType)
+	`, srcPath, name, fileType)
 	if err != nil {
 		return types.FileRecord{}, fmt.Errorf("ghi metadata file: %w", err)
 	}
@@ -48,7 +59,65 @@ func (r *Repository) Create(path, name, fileType string) (types.FileRecord, erro
 	if err != nil {
 		return types.FileRecord{}, fmt.Errorf("lấy id file vừa tạo: %w", err)
 	}
+
+	destPath := storagePath(storageDir, id, srcPath)
+	if err := copyFile(srcPath, destPath); err != nil {
+		return types.FileRecord{}, fmt.Errorf("sao chép file vào kho lưu trữ: %w", err)
+	}
+
+	if _, err := r.db.Exec(`UPDATE files SET path = ? WHERE id = ?`, destPath, id); err != nil {
+		return types.FileRecord{}, fmt.Errorf("cập nhật đường dẫn bản sao: %w", err)
+	}
 	return r.get(id)
+}
+
+// Delete xoá bản ghi files theo id và dọn luôn bản sao vật lý tương ứng trong
+// thư mục lưu trữ (F-07). Không lỗi nếu file vật lý đã không còn tồn tại.
+func (r *Repository) Delete(id int64) error {
+	rec, err := r.get(id)
+	if err != nil {
+		return err
+	}
+	if _, err := r.db.Exec(`DELETE FROM files WHERE id = ?`, id); err != nil {
+		return fmt.Errorf("xoá bản ghi file id=%d: %w", id, err)
+	}
+	if err := os.Remove(rec.Path); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("xoá bản sao %q: %w", rec.Path, err)
+	}
+	return nil
+}
+
+// storagePath tính đường dẫn bản sao storageDir/files/YYYY/MM/<id>.<ext>, chia
+// thư mục con theo thời điểm upload hiện tại (nowFunc) để cho phép xoá theo lô
+// cả thư mục tháng/năm sau này.
+func storagePath(storageDir string, id int64, srcPath string) string {
+	now := nowFunc()
+	ext := filepath.Ext(srcPath)
+	return filepath.Join(storageDir, "files", now.Format("2006"), now.Format("01"), fmt.Sprintf("%d%s", id, ext))
+}
+
+// copyFile sao chép nội dung src sang dst, tạo thư mục cha của dst nếu chưa có.
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return fmt.Errorf("mở file nguồn %q: %w", src, err)
+	}
+	defer in.Close()
+
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return fmt.Errorf("tạo thư mục %q: %w", filepath.Dir(dst), err)
+	}
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return fmt.Errorf("tạo file đích %q: %w", dst, err)
+	}
+	defer out.Close()
+
+	if _, err := io.Copy(out, in); err != nil {
+		return fmt.Errorf("sao chép nội dung sang %q: %w", dst, err)
+	}
+	return nil
 }
 
 // GetByID trả về metadata file theo id.
