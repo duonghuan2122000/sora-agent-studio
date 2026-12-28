@@ -33,6 +33,14 @@ type ConnectionTestResult struct {
 	Message string `json:"message"`
 }
 
+// RemoteModel mô tả một model lấy được từ IPC ListRemoteModels (S-05) — kết quả gọi
+// GET {base_url}/models của provider. ID là mã model gốc, DisplayName là tên hiển thị
+// (mặc định = ID, FE cho sửa trước khi lưu làm defaultModelId của kết nối).
+type RemoteModel struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"displayName"`
+}
+
 // Conversation mô tả một phiên hội thoại (bảng conversations).
 type Conversation struct {
 	ID        int64  `json:"id"`

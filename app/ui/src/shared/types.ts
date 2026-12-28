@@ -32,6 +32,15 @@ export interface ConnectionTestResult {
   message: string;
 }
 
+/**
+ * RemoteModel mô tả một model lấy được từ IPC ListRemoteModels (S-05) — kết quả gọi
+ * GET {base_url}/models của provider. displayName mặc định = id, cho sửa trước khi lưu.
+ */
+export interface RemoteModel {
+  id: string;
+  displayName: string;
+}
+
 /** Conversation mô tả một phiên hội thoại (bảng conversations). */
 export interface Conversation {
   id: number;

@@ -5,6 +5,7 @@ package connections
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -132,15 +133,17 @@ func (r *Repository) TestConnection(conn types.ModelConnection) types.Connection
 	return testConnectionWithClient(conn, &http.Client{Timeout: testHTTPTimeout})
 }
 
-func testConnectionWithClient(conn types.ModelConnection, client *http.Client) types.ConnectionTestResult {
+// buildModelsRequest dựng request GET {baseUrl}/models kèm header xác thực của conn, dùng
+// chung giữa TestConnection và ListRemoteModels. Trả error nếu baseUrl rỗng/không hợp lệ.
+func buildModelsRequest(conn types.ModelConnection) (*http.Request, string, error) {
 	baseURL := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
 	if baseURL == "" {
-		return types.ConnectionTestResult{Message: "Base URL không được để trống"}
+		return nil, baseURL, errors.New("Base URL không được để trống")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, baseURL+"/models", nil)
 	if err != nil {
-		return types.ConnectionTestResult{Message: "Base URL không hợp lệ: " + err.Error()}
+		return nil, baseURL, fmt.Errorf("Base URL không hợp lệ: %w", err)
 	}
 	if conn.APIKey != "" {
 		if conn.AuthHeader == "x-api-key" {
@@ -148,6 +151,14 @@ func testConnectionWithClient(conn types.ModelConnection, client *http.Client) t
 		} else {
 			req.Header.Set("Authorization", "Bearer "+conn.APIKey)
 		}
+	}
+	return req, baseURL, nil
+}
+
+func testConnectionWithClient(conn types.ModelConnection, client *http.Client) types.ConnectionTestResult {
+	req, baseURL, err := buildModelsRequest(conn)
+	if err != nil {
+		return types.ConnectionTestResult{Message: err.Error()}
 	}
 
 	resp, err := client.Do(req)
@@ -163,6 +174,66 @@ func testConnectionWithClient(conn types.ModelConnection, client *http.Client) t
 		return types.ConnectionTestResult{OK: true, Message: "Kết nối thành công"}
 	}
 	return types.ConnectionTestResult{Message: fmt.Sprintf("Server trả về lỗi %d", resp.StatusCode)}
+}
+
+// remoteModelsResponse decode được cả 2 dạng response /models: chuẩn OpenAI (data[].id)
+// và dạng tối giản kiểu Ollama (models[].name).
+type remoteModelsResponse struct {
+	Data []struct {
+		ID string `json:"id"`
+	} `json:"data"`
+	Models []struct {
+		Name string `json:"name"`
+	} `json:"models"`
+}
+
+// ListRemoteModels gọi GET {baseUrl}/models của conn (form data hoặc bản ghi đã lưu) và map
+// kết quả vào danh sách model khả dụng, DisplayName mặc định = ID.
+func (r *Repository) ListRemoteModels(conn types.ModelConnection) ([]types.RemoteModel, error) {
+	return listRemoteModelsWithClient(conn, &http.Client{Timeout: testHTTPTimeout})
+}
+
+func listRemoteModelsWithClient(conn types.ModelConnection, client *http.Client) ([]types.RemoteModel, error) {
+	req, baseURL, err := buildModelsRequest(conn)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		if netErr, ok := err.(interface{ Timeout() bool }); ok && netErr.Timeout() {
+			return nil, fmt.Errorf("hết thời gian chờ kết nối tới %s", baseURL)
+		}
+		return nil, fmt.Errorf("không kết nối được: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("server trả về lỗi %d", resp.StatusCode)
+	}
+
+	var parsed remoteModelsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {
+		return nil, fmt.Errorf("không đọc được response /models (JSON không hợp lệ): %w", err)
+	}
+
+	models := make([]types.RemoteModel, 0, len(parsed.Data)+len(parsed.Models))
+	for _, d := range parsed.Data {
+		if d.ID == "" {
+			continue
+		}
+		models = append(models, types.RemoteModel{ID: d.ID, DisplayName: d.ID})
+	}
+	if len(models) == 0 {
+		for _, m := range parsed.Models {
+			if m.Name == "" {
+				continue
+			}
+			models = append(models, types.RemoteModel{ID: m.Name, DisplayName: m.Name})
+		}
+	}
+
+	return models, nil
 }
 
 // SetDefault đặt kết nối id làm mặc định duy nhất, bỏ cờ mặc định của mọi kết nối khác.

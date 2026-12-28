@@ -202,6 +202,60 @@ func TestTestConnectionTimeout(t *testing.T) {
 	}
 }
 
+func TestListRemoteModelsOpenAIFormat(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":[{"id":"gpt-4o"},{"id":"gpt-4o-mini"}]}`))
+	}))
+	defer srv.Close()
+
+	models, err := listRemoteModelsWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if len(models) != 2 || models[0].ID != "gpt-4o" || models[0].DisplayName != "gpt-4o" {
+		t.Fatalf("unexpected models: %+v", models)
+	}
+}
+
+func TestListRemoteModelsOllamaFormat(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"models":[{"name":"llama3"}]}`))
+	}))
+	defer srv.Close()
+
+	models, err := listRemoteModelsWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if len(models) != 1 || models[0].ID != "llama3" {
+		t.Fatalf("unexpected models: %+v", models)
+	}
+}
+
+func TestListRemoteModelsHTTPError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	defer srv.Close()
+
+	_, err := listRemoteModelsWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if err == nil {
+		t.Fatalf("expected error cho status 401")
+	}
+}
+
+func TestListRemoteModelsInvalidJSON(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`not json`))
+	}))
+	defer srv.Close()
+
+	_, err := listRemoteModelsWithClient(types.ModelConnection{BaseURL: srv.URL}, srv.Client())
+	if err == nil {
+		t.Fatalf("expected error cho JSON không hợp lệ")
+	}
+}
+
 func TestTestConnectionEmptyBaseURL(t *testing.T) {
 	result := testConnectionWithClient(types.ModelConnection{}, http.DefaultClient)
 	if result.OK {

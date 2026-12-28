@@ -2,11 +2,12 @@ import { ref } from 'vue'
 import {
   DeleteConnection,
   ListConnections,
+  ListRemoteModels,
   SaveConnection,
   SetDefaultConnection,
   TestConnection,
 } from '../../wailsjs/go/main/App'
-import type { ConnectionTestResult, ModelConnection } from '../shared/types'
+import type { ConnectionTestResult, ModelConnection, RemoteModel } from '../shared/types'
 
 /**
  * Composable quản lý CRUD kết nối model/provider qua IPC thật (S-02).
@@ -49,5 +50,19 @@ export function useConnections() {
     return TestConnection(conn)
   }
 
-  return { connections, loading, error, refresh, save, remove, setDefault, testConnection }
+  async function listRemoteModels(conn: ModelConnection): Promise<RemoteModel[]> {
+    return ListRemoteModels(conn)
+  }
+
+  return {
+    connections,
+    loading,
+    error,
+    refresh,
+    save,
+    remove,
+    setDefault,
+    testConnection,
+    listRemoteModels,
+  }
 }
