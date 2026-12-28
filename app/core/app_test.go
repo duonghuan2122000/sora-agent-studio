@@ -54,12 +54,16 @@ func TestSendMessageSuccess(t *testing.T) {
 		t.Fatalf("save connection: %v", err)
 	}
 
-	msg, err := a.SendMessage(0, "xin chào")
+	reply, err := a.SendMessage(0, "xin chào")
 	if err != nil {
 		t.Fatalf("send message: %v", err)
 	}
+	msg := reply.Message
 	if msg.Role != "assistant" || msg.Content != "chào bạn" {
 		t.Fatalf("unexpected message: %+v", msg)
+	}
+	if reply.ContextUsage.Used <= 0 || reply.ContextUsage.Total <= 0 {
+		t.Fatalf("expected ContextUsage dương, got %+v", reply.ContextUsage)
 	}
 
 	detail, err := a.history.GetConversation(msg.ConversationID)
@@ -68,6 +72,34 @@ func TestSendMessageSuccess(t *testing.T) {
 	}
 	if len(detail.Messages) != 2 || detail.Messages[0].Role != "user" || detail.Messages[0].Content != "xin chào" {
 		t.Fatalf("unexpected messages đã lưu: %+v", detail.Messages)
+	}
+}
+
+func TestSendMessageContextUsageAccumulates(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"câu trả lời dài hơn chút để tăng token"}}]}`))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	first, err := a.SendMessage(0, "câu hỏi đầu tiên")
+	if err != nil {
+		t.Fatalf("send message 1: %v", err)
+	}
+
+	second, err := a.SendMessage(first.Message.ConversationID, "câu hỏi thứ hai")
+	if err != nil {
+		t.Fatalf("send message 2: %v", err)
+	}
+
+	if second.ContextUsage.Used <= first.ContextUsage.Used {
+		t.Fatalf("expected used cộng dồn tăng: lượt 1=%d, lượt 2=%d", first.ContextUsage.Used, second.ContextUsage.Used)
 	}
 }
 

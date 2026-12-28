@@ -19,8 +19,8 @@ describe('useChat', () => {
 
   it('thêm message user ngay lập tức rồi message assistant khi IPC trả về', async () => {
     const { useChat } = await import('./useChat')
-    const reply: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'chào bạn', createdAt: 'x' }
-    sendMessageMock.mockResolvedValue(reply)
+    const message: Message = { id: 2, conversationId: 7, role: 'assistant', content: 'chào bạn', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 42, total: 8192 } })
 
     const chat = useChat()
     await chat.send('xin chào')
@@ -28,9 +28,10 @@ describe('useChat', () => {
     expect(sendMessageMock).toHaveBeenCalledWith(0, 'xin chào')
     expect(chat.messages.value).toHaveLength(2)
     expect(chat.messages.value[0].role).toBe('user')
-    expect(chat.messages.value[1]).toEqual(reply)
+    expect(chat.messages.value[1]).toEqual(message)
     expect(chat.conversationId.value).toBe(7)
     expect(chat.error.value).toBeNull()
+    expect(chat.contextUsage.value).toEqual({ used: 42, total: 8192 })
   })
 
   it('giữ nguyên câu hỏi đã gửi và báo lỗi khi IPC thất bại', async () => {

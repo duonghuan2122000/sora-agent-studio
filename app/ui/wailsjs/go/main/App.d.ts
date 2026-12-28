@@ -24,7 +24,7 @@ export function SaveMessage(arg1:number,arg2:string,arg3:string):Promise<types.M
 
 export function SaveSetting(arg1:string,arg2:string):Promise<void>;
 
-export function SendMessage(arg1:number,arg2:string):Promise<types.Message>;
+export function SendMessage(arg1:number,arg2:string):Promise<types.ChatReply>;
 
 export function SetDefaultConnection(arg1:number):Promise<void>;
 

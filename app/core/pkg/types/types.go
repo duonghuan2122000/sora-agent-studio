@@ -66,6 +66,20 @@ type ConversationDetail struct {
 	Messages     []Message    `json:"messages"`
 }
 
+// ContextUsage mô tả số token đã dùng/tổng số token khả dụng của model đang chọn,
+// cộng dồn toàn bộ lịch sử hội thoại tính tới lượt chat vừa gửi (X-01).
+type ContextUsage struct {
+	Used  int64 `json:"used"`
+	Total int64 `json:"total"`
+}
+
+// ChatReply là kết quả trả về của SendMessage: message assistant đã lưu kèm
+// ContextUsage mới nhất của phiên hội thoại (X-01).
+type ChatReply struct {
+	Message      Message      `json:"message"`
+	ContextUsage ContextUsage `json:"contextUsage"`
+}
+
 // FileRecord mô tả metadata một file đã nạp vào phiên làm việc (bảng files, F-05).
 // FileType là "excel", "docx" hoặc "pdf" — chọn theo đuôi file lúc nạp.
 type FileRecord struct {

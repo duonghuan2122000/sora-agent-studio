@@ -142,37 +142,59 @@ func (a *App) SaveMessage(conversationID int64, role, content string) (types.Mes
 	return a.history.SaveMessage(conversationID, role, content)
 }
 
+// defaultContextWindow là tổng token mặc định dùng cho ContextUsage.Total khi chưa có
+// metadata context window thật theo từng model (X-01, xem spec phần Giả định — nâng cấp
+// khi làn S lưu được kích thước context window theo kết nối/model).
+const defaultContextWindow = 8192
+
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
 // toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
-// đã lưu (M-08). Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả về error — câu hỏi
-// của người dùng vẫn được giữ lại trong lịch sử.
-func (a *App) SendMessage(conversationID int64, content string) (types.Message, error) {
+// đã lưu kèm ContextUsage (số token used/total cộng dồn toàn bộ lịch sử, X-01) (M-08).
+// Nếu chưa có kết nối mặc định hoặc gọi model lỗi, trả về error — câu hỏi của người
+// dùng vẫn được giữ lại trong lịch sử.
+func (a *App) SendMessage(conversationID int64, content string) (types.ChatReply, error) {
 	userMsg, err := a.SaveMessage(conversationID, "user", content)
 	if err != nil {
-		return types.Message{}, err
+		return types.ChatReply{}, err
 	}
 
 	conn, err := a.connections.GetDefault()
 	if err != nil {
-		return types.Message{}, err
+		return types.ChatReply{}, err
 	}
 
 	detail, err := a.history.GetConversation(userMsg.ConversationID)
 	if err != nil {
-		return types.Message{}, err
+		return types.ChatReply{}, err
 	}
 	chatHistory := make([]llm.ChatMessage, 0, len(detail.Messages))
 	for _, m := range detail.Messages {
 		chatHistory = append(chatHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
 	}
 
-	reply, err := llm.Chat(conn, chatHistory)
+	result, err := llm.Chat(conn, chatHistory)
 	if err != nil {
-		return types.Message{}, fmt.Errorf("gọi model thất bại: %w", err)
+		return types.ChatReply{}, fmt.Errorf("gọi model thất bại: %w", err)
 	}
 
-	return a.history.SaveMessage(userMsg.ConversationID, "assistant", reply)
+	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
+	if err != nil {
+		return types.ChatReply{}, err
+	}
+
+	used := result.UsageTokens
+	if used == 0 {
+		for _, m := range chatHistory {
+			used += llm.EstimateTokens(m.Content)
+		}
+		used += llm.EstimateTokens(result.Content)
+	}
+
+	return types.ChatReply{
+		Message:      assistantMsg,
+		ContextUsage: types.ContextUsage{Used: used, Total: defaultContextWindow},
+	}, nil
 }
 
 // GetSetting trả về giá trị của một cài đặt theo key (vd "system_prompt", "user_prompt_default").

@@ -22,8 +22,52 @@ func TestChatSuccess(t *testing.T) {
 	if err != nil {
 		t.Fatalf("chat: %v", err)
 	}
-	if reply != "chào bạn" {
-		t.Fatalf("unexpected reply: %q", reply)
+	if reply.Content != "chào bạn" {
+		t.Fatalf("unexpected reply: %q", reply.Content)
+	}
+}
+
+func TestChatUsageFromResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}],"usage":{"total_tokens":42}}`))
+	}))
+	defer srv.Close()
+
+	conn := types.ModelConnection{BaseURL: srv.URL}
+	reply, err := Chat(conn, []ChatMessage{{Role: "user", Content: "chào"}})
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	if reply.UsageTokens != 42 {
+		t.Fatalf("expected UsageTokens=42, got %d", reply.UsageTokens)
+	}
+}
+
+func TestChatNoUsageInResponse(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer srv.Close()
+
+	conn := types.ModelConnection{BaseURL: srv.URL}
+	reply, err := Chat(conn, []ChatMessage{{Role: "user", Content: "chào"}})
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	if reply.UsageTokens != 0 {
+		t.Fatalf("expected UsageTokens=0 khi response không có usage, got %d", reply.UsageTokens)
+	}
+}
+
+func TestEstimateTokens(t *testing.T) {
+	if got := EstimateTokens(""); got != 0 {
+		t.Fatalf("expected 0 cho chuỗi rỗng, got %d", got)
+	}
+	if got := EstimateTokens("abcd"); got != 1 {
+		t.Fatalf("expected 1 cho 4 ký tự, got %d", got)
+	}
+	if got := EstimateTokens("abcde"); got != 2 {
+		t.Fatalf("expected 2 cho 5 ký tự, got %d", got)
 	}
 }
 
