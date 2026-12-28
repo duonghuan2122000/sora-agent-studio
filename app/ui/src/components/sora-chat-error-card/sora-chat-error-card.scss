@@ -1,0 +1,62 @@
+@use '../../styles/variables' as *;
+
+.sora-chat-error-card {
+  display: flex;
+  gap: $space-4;
+  align-items: flex-start;
+  background: $color-danger-soft;
+  border: 1px solid $color-danger;
+  border-radius: $radius-lg;
+  padding: $space-5 $space-6;
+
+  &__icon {
+    flex: 0 0 17px;
+    margin-top: 1px;
+    color: $color-danger;
+  }
+
+  &__title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: $color-danger;
+  }
+
+  &__message {
+    font-size: $font-size-sm;
+    color: $color-text;
+    margin-top: 3px;
+    line-height: 1.5;
+  }
+
+  &__actions {
+    display: flex;
+    gap: $space-3;
+    margin-top: $space-4;
+  }
+
+  &__retry {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding: $space-2 $space-5;
+    border: 1px solid $color-border;
+    border-radius: $radius-md;
+    background: #fff;
+    font-family: $font-family-base;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  &__detail {
+    padding: $space-2 $space-5;
+    border: none;
+    background: transparent;
+    color: $color-text-muted;
+    font-family: $font-family-base;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+}
