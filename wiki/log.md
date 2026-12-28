@@ -243,3 +243,16 @@ Tóm tắt:
 Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan R-09/R-10 (đã xác nhận lại bằng git stash ở cả 2 agent).
 
 Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại" — làn R nay xong hết), `kien-truc-ky-thuat.md` (bổ sung R-09/R-10 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ — làn R ✅ toàn bộ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-09`/`✅ R-10`, tick checklist mục 11 (Làn R), sync `wiki/raw/lo-trinh.md`. Làn `R` nay đã hoàn tất toàn bộ (R-01…R-10).
+
+## [2026-12-28] ingest | R-11, R-12, R-13 — tiếp tục phản hồi người dùng
+
+Nguồn: `.specify/specs/R-12/wiki-note.md`, `.specify/specs/R-13/wiki-note.md` (do agent ghi); `.specify/specs/R-11/wiki-note.md` (ghi bổ sung khi gộp batch, agent R-11 không tạo file do thi công trực tiếp không qua pipeline spec/plan/task). Chạy song song qua `/sora-new-features`, mỗi hạng mục 1 worktree/PR riêng: #108 (R-11), #109 (R-13), #110 (R-12).
+
+Tóm tắt:
+- **R-11**: text câu trả lời AI căn giữa thay vì căn trái — root cause ở `app/ui/src/style.css` (file template scaffold Vite/Wails còn sót `text-align: center` trên `html`/`#app`, cascade xuống mọi text con), không phải ở component. Xoá hẳn 2 dòng rule.
+- **R-12**: khung chat không tự cuộn khi AI đang trả lời stream — thêm `watch` trên tin nhắn đang cộng dồn, chỉ tự cuộn khi người dùng đang ở gần đáy (`< 80px`), không ghi đè khi người dùng chủ động cuộn lên xem tin cũ.
+- **R-13**: bỏ lựa chọn "Không dùng file (chat tự do)" tường minh khỏi dropdown chọn file ngữ cảnh — ẩn hẳn dropdown khi chưa có file `done` nào; hành vi logic chat tự do (`selectedFileId === ''`) giữ nguyên.
+
+Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan 3 hạng mục trên (đã xác nhận lại bằng git stash ở từng agent).
+
+Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" + "Còn lại" — làn R chỉ còn R-14, R-15), `kien-truc-ky-thuat.md` (bổ sung R-11/R-12/R-13 vào section "Làn R"), `lo-trinh-va-lan.md` (trạng thái tiến độ). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-11`/`✅ R-12`/`✅ R-13`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`.
