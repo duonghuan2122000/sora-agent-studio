@@ -84,12 +84,12 @@ function startNewSession() {
 
 // A-05: file đã nạp xong trong phiên, chọn làm ngữ cảnh cho câu hỏi tiếp theo ("" = chat tự do).
 const selectedFileId = ref('')
-const fileContextOptions = computed(() => [
-  { value: '', label: 'Không dùng file (chat tự do)' },
-  ...sessionFiles.value
-    .filter((f) => f.status === 'done')
-    .map((f) => ({ value: String(f.id), label: f.name })),
-])
+const doneFiles = computed(() => sessionFiles.value.filter((f) => f.status === 'done'))
+// R-13: không còn mục "Không dùng file (chat tự do)" tường minh; dropdown chỉ hiện khi có file,
+// hành vi chat tự do giữ nguyên qua selectedFileId mặc định "".
+const fileContextOptions = computed(() =>
+  doneFiles.value.map((f) => ({ value: String(f.id), label: f.name })),
+)
 
 function markdownFileName(name: string): string {
   const i = name.lastIndexOf('.')
@@ -302,6 +302,7 @@ function onModelSelect(id: string) {
 
       <div class="sora-hoi-dap__input-bar">
         <sora-select
+          v-if="doneFiles.length > 0"
           v-model="selectedFileId"
           class="sora-hoi-dap__file-context-select"
           aria-label="Chọn file làm ngữ cảnh câu hỏi"
