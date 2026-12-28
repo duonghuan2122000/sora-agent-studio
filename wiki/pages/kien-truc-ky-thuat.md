@@ -68,6 +68,7 @@ Thư viện component `sora-*` (làn C): xem [[component-library]].
 
 - **Không dùng UI library/framework có sẵn** (không Element Plus, Vuetify, Ant Design Vue...) — mọi control tự thiết kế/code từ đầu, mỗi component là `.vue` + `.scss` riêng. Danh mục component dự kiến: xem [[prototype-ui]].
 - **SCSS + BEM**, mọi class tiền tố `sora-*` (`.sora-button`, `.sora-button__icon`, `.sora-button--primary`...). Biến dùng chung (màu/spacing/font/z-index) tập trung ở partial (`_variables.scss`, `_mixins.scss`), không viết style trùng lặp.
+- **Component nghiệp vụ vs UI control dùng chung**: component đặc thù một view/luồng nghiệp vụ (không tái dùng cho view khác) đặt thẳng trong `app/ui/src/components/` **không** prefix `sora-*` (ví dụ `AppShell.vue`, `ContextUsageBadge.vue` (M-02), `ProcessingSteps.vue` (M-03)); chỉ UI control thuần tuý dùng chung nhiều nơi mới vào thư mục `sora-*/` riêng theo BEM.
 
 ## Dữ liệu: SQLite
 
