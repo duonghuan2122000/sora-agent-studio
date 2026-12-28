@@ -110,7 +110,7 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | M-04 | Panel "Chỉ số nổi bật" ẩn/hiện qua nút toggle ở header + link trong câu trả lời | FE | 2 | M-01, C-07 | State ẩn/hiện bằng Pinia/composable cục bộ của view; mặc định ẩn; test toggle đổi trạng thái hiển thị |
 | M-05 | 2 state lỗi (lỗi mạng, lỗi không xác định) — component `ChatErrorCard.vue` với props `kind`, nút "Thử lại" phát emit | FE | 2 | M-01, C-01 | Test emit `retry` khi bấm nút; khớp 2 card lỗi trong prototype |
 | M-06 | Overlay kéo-thả file phủ khung chat: lắng nghe `dragenter/dragover/dragleave/drop` thật trên vùng chat (chưa xử lý file, chỉ emit danh sách `File[]`) | FE | 3 | M-01, C-04 | Kéo file thật vào vùng chat (test bằng cách giả lập DragEvent) hiện overlay đúng thiết kế, thả ra phát event với danh sách file |
-| M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
+| ✅ M-07 | Lưu & tải lịch sử hội thoại: migration bảng `conversations`, `messages`; IPC `ListConversations`, `GetConversation`, `SaveMessage` | BE | 3 | N-02, N-03, N-04 | Unit test Go cho repository (tạo, liệt kê, lấy theo id, thêm message); cập nhật `types.go`/`events.go` nếu cần |
 | M-08 | Nối Hỏi đáp tự do với LLM thật: IPC `SendMessage` (dùng kết nối mặc định từ làn S), lưu câu hỏi/trả lời qua M-07, FE thay mock bằng gọi IPC thật + event streaming nếu có | BE+FE | 3 | M-01, M-07, S-02 | Gõ câu hỏi không kèm file → nhận trả lời thật từ model đã cấu hình; lưu vào DB; test Go cho use-case gửi/nhận, test FE cho composable gọi IPC (mock IPC layer) |
 
 ## 6. Làn S — Cài đặt
@@ -119,10 +119,10 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 | --- | --- | --- | --- | --- | --- |
 | ✅ S-01 | Khung view Cài đặt tĩnh: tab "Model & Provider" / "Prompt & Instruction", danh sách kết nối + form thêm kết nối (mock), 2 textarea prompt (mock) | FE | 3 | N-07, C-01, C-02, C-05 | Layout khớp `Settings.dc.html`; chuyển tab bằng `sora-tabs` (C-05) |
 | ✅ S-02 | BE: migration bảng `model_connections` (tên, base_url, api_key mã hoá/plaintext tuỳ quyết định bảo mật, model_id mặc định, header xác thực, is_default) + IPC `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection` | BE | 3 | N-02, N-03, N-04 | Unit test CRUD + test "chỉ 1 kết nối là mặc định tại một thời điểm" |
-| S-03 | FE: nối danh sách + form "Thêm kết nối mới" của S-01 với IPC thật của S-02, bỏ mock | FE | 3 | S-01, S-02 | Thêm/sửa/xoá/đặt mặc định một kết nối qua UI, phản ánh đúng dữ liệu SQLite (test thủ công + test FE composable) |
+| ✅ S-03 | FE: nối danh sách + form "Thêm kết nối mới" của S-01 với IPC thật của S-02, bỏ mock | FE | 3 | S-01, S-02 | Thêm/sửa/xoá/đặt mặc định một kết nối qua UI, phản ánh đúng dữ liệu SQLite (test thủ công + test FE composable) |
 | S-04 | Nút "Kiểm tra kết nối": IPC `TestConnection(id hoặc form data)` — gọi thử 1 request nhẹ tới Base URL, trả `ok` hoặc lỗi kèm thông điệp | BE+FE | 2 | S-02 | Unit test Go với HTTP server giả lập (thành công/lỗi/timeout); FE hiển thị kết quả ngay dưới nút |
 | S-05 | Nút "Tải danh sách model": IPC `ListRemoteModels(connectionDraft)` gọi `GET {base_url}/models` chuẩn OpenAI-compatible, map kết quả vào bảng model khả dụng (FE đã có ở S-01) | BE+FE | 3 | S-04 | Unit test Go parse response mẫu (OpenAI, và 1 response tối giản kiểu Ollama); FE đổ danh sách vào bảng editable, cho sửa tên hiển thị trước khi lưu |
-| S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
+| ✅ S-06 | BE: migration bảng `app_settings` (key/value) + IPC `GetSetting`, `SaveSetting` dùng chung cho `system_prompt` và `user_prompt_default` | BE | 2 | N-02, N-03, N-04 | Unit test get/save/overwrite; giá trị mặc định có sẵn khi DB rỗng (system prompt gốc) |
 | S-07 | FE: nối tab "Prompt & Instruction" (system prompt, user prompt mặc định, nút "Khôi phục mặc định", "Lưu thay đổi") với S-06 | FE | 2 | S-01, S-06 | Sửa và lưu thật, mở lại app vẫn giữ giá trị; nút khôi phục mặc định trả lại system prompt gốc |
 
 ## 7. Làn F — Đọc file (parser)
@@ -193,16 +193,16 @@ Dựng UI trước bằng dữ liệu mock đúng `prototype/Main.dc.html`, sau 
 - [ ] M-04 — Panel chỉ số nổi bật ẩn/hiện
 - [ ] M-05 — State lỗi (mạng/không xác định)
 - [ ] M-06 — Overlay kéo-thả file
-- [ ] M-07 — Lưu & tải lịch sử hội thoại
+- [x] M-07 — Lưu & tải lịch sử hội thoại
 - [ ] M-08 — Hỏi đáp tự do nối LLM thật
 
 ### Làn S — Cài đặt
 - [x] S-01 — Khung view Cài đặt tĩnh
 - [x] S-02 — BE CRUD kết nối model
-- [ ] S-03 — FE nối CRUD kết nối thật
+- [x] S-03 — FE nối CRUD kết nối thật
 - [ ] S-04 — Kiểm tra kết nối
 - [ ] S-05 — Tải danh sách model
-- [ ] S-06 — BE app_settings (prompt)
+- [x] S-06 — BE app_settings (prompt)
 - [ ] S-07 — FE nối tab Prompt & Instruction
 
 ### Làn F — Đọc file
