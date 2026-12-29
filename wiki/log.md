@@ -309,3 +309,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Job release tạo GitHub Release (từ U-03)": job `release` phụ thuộc 3 job build, download artifact, `gh release create --generate-notes`, không draft/prerelease, giới hạn chưa xử lý trùng tag.
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-03` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-03/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-04 — Tích hợp updater chính thức (GitHub Releases)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Tích hợp updater chính thức (app.Updater, từ U-04)": internal/update/Config trỏ GitHub provider headless, cách provider github tự so sánh semver, cách test với noopHost/noopWindow tự viết (không export sẵn từ framework), giới hạn chưa có UI/polling/ký số (U-05).
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-04` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
