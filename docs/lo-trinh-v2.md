@@ -210,6 +210,20 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ K-05 | Ghép vào luồng `SendMessage` (M-08): câu hỏi chứa URL (K-01) → `GetOrCrawl` (K-04) → bọc nội dung theo khối chống prompt-injection (tái dùng hàm dựng khối của `A-07`, nhãn nguồn là URL thay vì tên file) → ghép vào `chatHistory` → gọi LLM; lỗi fetch/crawl (timeout, bị chặn SSRF, HTTP lỗi) → trả lời bằng thông báo lỗi rõ ràng cho người dùng, không crash, không gọi LLM với dữ liệu rỗng; `ProcessingSteps` hiện bước "Đang tải nội dung trang web" | BE | 3 | K-02, K-03, K-04, M-08, M-09 (hđ), A-07 (hđ) | Unit test: câu hỏi có URL + mock crawl thành công → model nhận được nội dung trang trong khối dữ liệu tham khảo (không lẫn vào message `role:"system"`); mock crawl lỗi → trả lời lỗi rõ ràng, `SendMessage` không panic |
 | ✅ K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
 
+## 7b. Làn mới: `L` — Log request/response gửi LLM
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `L` — Log LLM | Ghi lại toàn bộ request (messages, model, params) và response (nội dung, lỗi nếu có) của mỗi lần gọi LLM (`llm.Chat`/`llm.ChatStream`) ra file log riêng trên máy người dùng, phục vụ debug (model không tuân theo prompt, lỗi provider...) mà không cần sửa code/thêm log tạm | Nhu cầu debug thực tế khi thi công `V-06` (kiểm tra model có nhận đúng system prompt/chỉ báo hay không phải soi qua network inspector của LM Studio) |
+
+**Vì sao cần làn này**: hiện không có cách nào xem lại chính xác request/response đã gửi/nhận với LLM sau khi app đã đóng — mỗi lần debug phải tự thêm `fmt.Println`/log tạm rồi xoá đi.
+
+**Quy ước file riêng cho làn `L`**: chỉ thêm 1 file mới `app/core/internal/llm/logger.go` (hoặc tương đương) bọc quanh `Chat`/`ChatStream` đã có trong `internal/llm/llm.go` — không sửa logic gọi API hiện tại, không tạo package riêng.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| L-01 | Ghi log mỗi lần gọi `llm.Chat`/`llm.ChatStream`: 1 dòng JSON/file con theo timestamp gồm request (toàn bộ `messages`, model, base URL) và response (nội dung đầy đủ hoặc lỗi) vào thư mục log của app (cạnh SQLite, theo `os.UserConfigDir`/tương đương đã dùng cho DB) — mặc định luôn bật (không cần bật/tắt qua Cài đặt, giữ đơn giản); không log secret ngoài những gì đã gửi cho LLM | BE | 2 | M-08 (hđ) | Gọi `SendMessage` bất kỳ → log mới xuất hiện trong thư mục log, chứa đúng toàn bộ messages đã gửi + response nhận được; `go test` qua |
+
 ## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
@@ -279,3 +293,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
 - [x] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
 - [x] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
+
+### Làn L — Log request/response gửi LLM
+
+- [ ] L-01 — Ghi log request/response mỗi lần gọi LLM ra file
