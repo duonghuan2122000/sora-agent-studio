@@ -7,6 +7,7 @@ export type {
     ContextUsage,
     Conversation,
     ConversationDetail,
+    CrawledPage,
     FileRecord,
     HighlightCard,
     HighlightResult,

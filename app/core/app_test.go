@@ -472,6 +472,10 @@ func TestSendMessageWithURL_CrawlThanhCong_DuaVaoThamKhao(t *testing.T) {
 	if err != nil {
 		t.Fatalf("send message: %v", err)
 	}
+	if reply.CrawledPage == nil || reply.CrawledPage.URL != "https://example.com/bai-viet" ||
+		reply.CrawledPage.Title != "Tiêu đề trang" || reply.CrawledPage.Content != "Nội dung chính của trang." {
+		t.Fatalf("expected CrawledPage đúng (K-06), got: %+v", reply.CrawledPage)
+	}
 	if reply.Message.Content != "trả lời theo trang web" {
 		t.Fatalf("unexpected message: %+v", reply.Message)
 	}

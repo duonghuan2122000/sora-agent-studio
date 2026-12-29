@@ -375,3 +375,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Ghép crawl URL vào SendMessage (từ K-05)": nhánh song song fileContextMsgs, tái dùng BuildReferenceBlock (A-07) + GetOrCrawl (K-04), crawlURL package-level var test-swappable.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-05` và tick checklist.
 - Nguồn: `.specify/specs/K-05/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | K-06 — Hiện khối nội dung đã crawl
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Hiện khối nội dung đã crawl trong Hỏi đáp (từ K-06)": mở rộng ChatReply tối thiểu, tái dùng sora-tabs/sora-markdown-preview từ V-02/V-03.
+- `docs/lo-trinh-v2.md` đã đánh `✅ K-06`, hoàn tất toàn bộ làn K. Tick checklist.
+- Nguồn: `.specify/specs/K-06/{spec,plan,tasks}.md`, `evidence/summary.md`.

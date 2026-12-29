@@ -444,6 +444,40 @@ describe('HoiDapView', () => {
     expect(wrapper.findAll('.sora-hoi-dap__markdown-block')[0].find('h2').exists()).toBe(true)
   })
 
+  it('câu trả lời kèm crawledPage → hiện khối nội dung đã lấy từ URL, toggle preview/mã nguồn (K-06)', async () => {
+    const message: Message = { id: 2, conversationId: 1, role: 'assistant', content: 'trả lời theo trang web', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({
+      message,
+      contextUsage: { used: 10, total: 8192 },
+      crawledPage: { url: 'https://example.com/bai-viet', title: 'Bài viết', content: '## Tiêu đề\n\nNội dung chính.' },
+    })
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'nội dung https://example.com/bai-viet nói gì?')
+
+    const label = wrapper.find('.sora-hoi-dap__crawled-label')
+    expect(label.exists()).toBe(true)
+    expect(label.text()).toContain('https://example.com/bai-viet')
+
+    const block = wrapper.find('.sora-hoi-dap__markdown-block')
+    expect(block.find('h2').exists()).toBe(true)
+
+    const tabs = wrapper.find('.sora-hoi-dap__markdown-tabs')
+    await tabs.findAll('.sora-tabs__item')[1].trigger('click')
+    const blockAfterToggle = wrapper.find('.sora-hoi-dap__markdown-block')
+    expect(blockAfterToggle.element.tagName).toBe('PRE')
+    expect(blockAfterToggle.text()).toContain('## Tiêu đề')
+  })
+
+  it('câu trả lời không có crawledPage → không hiện khối nội dung crawl (K-06)', async () => {
+    const message: Message = { id: 2, conversationId: 1, role: 'assistant', content: 'chào bạn', createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 5, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+
+    await askQuestion(wrapper, 'xin chào')
+    expect(wrapper.find('.sora-hoi-dap__crawled-label').exists()).toBe(false)
+  })
+
   function mockScrollMetrics(el: HTMLElement, { scrollTop = 0, clientHeight = 300, scrollHeight = 300 } = {}) {
     Object.defineProperty(el, 'clientHeight', { value: clientHeight, configurable: true })
     Object.defineProperty(el, 'scrollHeight', { value: scrollHeight, configurable: true, writable: true })

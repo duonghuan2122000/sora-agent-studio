@@ -80,6 +80,14 @@ export interface ContextUsage {
 export interface ChatReply {
   message: Message;
   contextUsage: ContextUsage;
+  crawledPage?: CrawledPage;
+}
+
+/** CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06). */
+export interface CrawledPage {
+  url: string;
+  title: string;
+  content: string;
 }
 
 /** Payload event CHAT_STREAM_CHUNK (R-04): một đoạn nội dung mới nhận được từ model. */

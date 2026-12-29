@@ -5,15 +5,18 @@ import { CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
 import type {
   ChatStreamChunkEvent,
   ContextUsage,
+  CrawledPage,
   Message,
   ProcessingStep,
   ProcessingStepEvent,
 } from '../shared/types'
 import type { SessionFileItem } from './useSessionFiles'
 
-/** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05). */
+/** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05),
+ * crawledPage khi câu trả lời có kèm nội dung đã crawl từ URL (K-06). */
 export interface ChatMessage extends Message {
   markdownFile?: { id: number; name: string; content: string; error?: string }
+  crawledPage?: CrawledPage
 }
 
 const MARKDOWN_INTENT_RE = /markdown|dạng md|định dạng md/i
@@ -122,10 +125,11 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     try {
       const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
+      const message: ChatMessage = { ...reply.message, crawledPage: reply.crawledPage ?? undefined }
       if (streamingIndex !== -1) {
-        messages.value.splice(streamingIndex, 1, reply.message)
+        messages.value.splice(streamingIndex, 1, message)
       } else {
-        messages.value.push(reply.message)
+        messages.value.push(message)
       }
       contextUsage.value = reply.contextUsage
       lastFailed.value = null
