@@ -1,6 +1,10 @@
 package history
 
-import "testing"
+import (
+	"testing"
+
+	"sora-agent-studio/core/pkg/types"
+)
 
 func TestParseMessageContentJSONBlockHopLe(t *testing.T) {
 	raw := `[{"type":"text","content":"abc"},{"type":"file","content":"","filename":"demo.md"}]`
@@ -8,10 +12,10 @@ func TestParseMessageContentJSONBlockHopLe(t *testing.T) {
 	if len(blocks) != 2 {
 		t.Fatalf("expected 2 block, got %d: %+v", len(blocks), blocks)
 	}
-	if blocks[0].Type != BlockTypeText || blocks[0].Content != "abc" {
+	if blocks[0].Type != types.BlockTypeText || blocks[0].Content != "abc" {
 		t.Fatalf("sai block[0], got %+v", blocks[0])
 	}
-	if blocks[1].Type != BlockTypeFile || blocks[1].FileName != "demo.md" {
+	if blocks[1].Type != types.BlockTypeFile || blocks[1].FileName != "demo.md" {
 		t.Fatalf("sai block[1], got %+v", blocks[1])
 	}
 }
@@ -19,7 +23,7 @@ func TestParseMessageContentJSONBlockHopLe(t *testing.T) {
 func TestParseMessageContentPlainTextCu(t *testing.T) {
 	raw := "Hôm nay là thứ Ba."
 	blocks := ParseMessageContent(raw)
-	if len(blocks) != 1 || blocks[0].Type != BlockTypeText || blocks[0].Content != raw {
+	if len(blocks) != 1 || blocks[0].Type != types.BlockTypeText || blocks[0].Content != raw {
 		t.Fatalf("expected 1 block text nguyên văn, got %+v", blocks)
 	}
 }
@@ -30,10 +34,10 @@ func TestParseMessageContentMarkerCu(t *testing.T) {
 	if len(blocks) != 2 {
 		t.Fatalf("expected 2 block, got %d: %+v", len(blocks), blocks)
 	}
-	if blocks[0].Type != BlockTypeText || blocks[0].Content != "## Tóm tắt\n\nNội dung thật." {
+	if blocks[0].Type != types.BlockTypeText || blocks[0].Content != "## Tóm tắt\n\nNội dung thật." {
 		t.Fatalf("sai block text, got %+v", blocks[0])
 	}
-	if blocks[1].Type != BlockTypeFile || blocks[1].FileName != "tom-tat.md" {
+	if blocks[1].Type != types.BlockTypeFile || blocks[1].FileName != "tom-tat.md" {
 		t.Fatalf("sai block file, got %+v", blocks[1])
 	}
 }
@@ -48,7 +52,7 @@ func TestParseMessageContentMarkerCuThieuDuoiMd(t *testing.T) {
 
 func TestParseMessageContentRong(t *testing.T) {
 	blocks := ParseMessageContent("")
-	if len(blocks) != 1 || blocks[0].Type != BlockTypeText || blocks[0].Content != "" {
+	if len(blocks) != 1 || blocks[0].Type != types.BlockTypeText || blocks[0].Content != "" {
 		t.Fatalf("expected 1 block text rỗng, got %+v", blocks)
 	}
 }
@@ -57,16 +61,16 @@ func TestParseMessageContentDuLieuHong(t *testing.T) {
 	cases := []string{"{khong phai json hop le", "123", `"chỉ là chuỗi json"`, "[]"}
 	for _, raw := range cases {
 		blocks := ParseMessageContent(raw)
-		if len(blocks) != 1 || blocks[0].Type != BlockTypeText || blocks[0].Content != raw {
+		if len(blocks) != 1 || blocks[0].Type != types.BlockTypeText || blocks[0].Content != raw {
 			t.Fatalf("input %q: expected fallback 1 block text nguyên văn, got %+v", raw, blocks)
 		}
 	}
 }
 
 func TestSerializeThenParseRoundtrip(t *testing.T) {
-	original := []MessageBlock{
-		{Type: BlockTypeText, Content: "đoạn giới thiệu"},
-		{Type: BlockTypeFile, FileName: "bao-cao.md", Content: "# Báo cáo\n\nnội dung"},
+	original := []types.MessageBlock{
+		{Type: types.BlockTypeText, Content: "đoạn giới thiệu"},
+		{Type: types.BlockTypeFile, FileName: "bao-cao.md", Content: "# Báo cáo\n\nnội dung"},
 	}
 	raw := SerializeMessageContent(original)
 	parsed := ParseMessageContent(raw)

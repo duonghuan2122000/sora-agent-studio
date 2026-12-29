@@ -61,6 +61,7 @@ type Message struct {
 	Content        string         `json:"content"`
 	CreatedAt      string         `json:"createdAt"`
 	GeneratedFile  *GeneratedFile `json:"generatedFile,omitempty"`
+	Blocks         []MessageBlock `json:"blocks,omitempty"`
 }
 
 // ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho
@@ -84,13 +85,31 @@ type ChatReply struct {
 	ContextUsage  ContextUsage   `json:"contextUsage"`
 	CrawledPage   *CrawledPage   `json:"crawledPage,omitempty"`
 	GeneratedFile *GeneratedFile `json:"generatedFile,omitempty"`
+	Blocks        []MessageBlock `json:"blocks,omitempty"`
 }
 
 // GeneratedFile đánh dấu câu trả lời của AI là nội dung file kết quả (ví dụ markdown),
-// nhận diện qua chỉ báo <!--sora-file:ten-file.md--> ở cuối response LLM (V-06) — thay
-// heuristic đoán ý định theo từ khoá câu hỏi ở FE (V-05).
+// nhận diện qua MessageBlock loại "file" (V2-02, trước đó là chỉ báo
+// <!--sora-file:ten-file.md--> ở cuối response LLM — V-06) — thay heuristic đoán ý định
+// theo từ khoá câu hỏi ở FE (V-05).
 type GeneratedFile struct {
 	Name string `json:"name"`
+}
+
+// Loại của một MessageBlock (V2-01/V2-02).
+const (
+	BlockTypeText = "text"
+	BlockTypeFile = "file"
+)
+
+// MessageBlock là một phần nội dung của tin nhắn: đoạn text thường, hoặc file kết quả
+// AI tự sinh (FileName chỉ có ý nghĩa khi Type == BlockTypeFile) — thay cho chỉ báo
+// marker-in-text cũ (V-06), nguồn sự thật cho cả cách lưu trữ (internal/history) lẫn
+// hợp đồng IPC trả về FE (ChatReply.Blocks).
+type MessageBlock struct {
+	Type     string `json:"type"`
+	Content  string `json:"content"`
+	FileName string `json:"filename,omitempty"`
 }
 
 // CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06), để FE hiện lại

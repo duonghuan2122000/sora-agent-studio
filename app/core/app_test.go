@@ -566,64 +566,6 @@ func TestSendMessageWithURLVaFile_CaHaiNguonThamKhao(t *testing.T) {
 	}
 }
 
-// TestExtractGeneratedFile (V-06, T005): unit test extractGeneratedFile — chỉ báo hợp lệ,
-// không có chỉ báo, chỉ báo thiếu tên file, chỉ báo nằm giữa chừng nội dung (không được tính).
-func TestExtractGeneratedFile(t *testing.T) {
-	cases := []struct {
-		name      string
-		content   string
-		wantClean string
-		wantFile  string
-		wantOK    bool
-	}{
-		{
-			name:      "có chỉ báo hợp lệ, tên file đã có đuôi .md",
-			content:   "## Tóm tắt\n\nNội dung.\n<!--sora-file:bao-cao.md-->",
-			wantClean: "## Tóm tắt\n\nNội dung.",
-			wantFile:  "bao-cao.md",
-			wantOK:    true,
-		},
-		{
-			name:      "chỉ báo hợp lệ, tên file thiếu đuôi .md → tự thêm",
-			content:   "Nội dung.\n<!--sora-file:bao-cao-->",
-			wantClean: "Nội dung.",
-			wantFile:  "bao-cao.md",
-			wantOK:    true,
-		},
-		{
-			name:      "không có chỉ báo → coi như câu trả lời thường",
-			content:   "Hôm nay là thứ Ba.",
-			wantClean: "Hôm nay là thứ Ba.",
-			wantFile:  "",
-			wantOK:    false,
-		},
-		{
-			name:      "chỉ báo thiếu tên file → không hợp lệ",
-			content:   "Nội dung.\n<!--sora-file:-->",
-			wantClean: "Nội dung.\n<!--sora-file:-->",
-			wantFile:  "",
-			wantOK:    false,
-		},
-		{
-			name:      "chỉ báo nằm giữa chừng nội dung (không phải cuối) → không được tính",
-			content:   "Trước <!--sora-file:bao-cao.md--> sau",
-			wantClean: "Trước <!--sora-file:bao-cao.md--> sau",
-			wantFile:  "",
-			wantOK:    false,
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			clean, fileName, ok := extractGeneratedFile(tc.content)
-			if clean != tc.wantClean || fileName != tc.wantFile || ok != tc.wantOK {
-				t.Fatalf("extractGeneratedFile(%q) = (%q, %q, %v), want (%q, %q, %v)",
-					tc.content, clean, fileName, ok, tc.wantClean, tc.wantFile, tc.wantOK)
-			}
-		})
-	}
-}
-
 // TestSendMessageWithGeneratedFileMarker (V-06, T007): response LLM có chỉ báo file kết quả →
 // ChatReply.GeneratedFile đúng tên, Message.Content đã lưu không còn chỉ báo.
 func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
@@ -650,15 +592,16 @@ func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
 		t.Fatalf("Message.Content không được còn chỉ báo, got %q", reply.Message.Content)
 	}
 
-	// Bugfix (sau V-06): nội dung LƯU trong DB giữ nguyên chỉ báo (để mở lại hội thoại còn tái
-	// tạo được generatedFile) — chỉ `App.GetConversation` (qua IPC) mới tách/strip, repo thô thì không.
+	// V2-02: nội dung LƯU trong DB giờ là JSON mảng block (không còn chỉ báo text thô) — để mở
+	// lại hội thoại còn tái tạo được generatedFile; chỉ `App.GetConversation` (qua IPC) mới tách
+	// ra Content/GeneratedFile, repo thô thì vẫn là JSON nguyên dạng.
 	rawDetail, err := a.history.GetConversation(reply.Message.ConversationID)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
 	rawLast := rawDetail.Messages[len(rawDetail.Messages)-1]
-	if !strings.Contains(rawLast.Content, "sora-file") {
-		t.Fatalf("nội dung lưu trong DB phải còn nguyên chỉ báo để mở lại tái tạo được, got %q", rawLast.Content)
+	if !strings.Contains(rawLast.Content, `"type":"file"`) || !strings.Contains(rawLast.Content, `"filename":"tom-tat.md"`) {
+		t.Fatalf("nội dung lưu trong DB phải là JSON block có file kết quả, got %q", rawLast.Content)
 	}
 
 	detail, err := a.GetConversation(reply.Message.ConversationID)
@@ -698,5 +641,65 @@ func TestSendMessageWithoutGeneratedFileMarker(t *testing.T) {
 	}
 	if reply.Message.Content != "Hôm nay là thứ Ba." {
 		t.Fatalf("expected nội dung giữ nguyên, got %q", reply.Message.Content)
+	}
+}
+
+// TestSendMessageWithJSONBlockReply (V2-02): response LLM đúng định dạng mới (mảng JSON block)
+// → ChatReply.Blocks/GeneratedFile/Message.Content đúng, không còn cú pháp JSON lộ ra ngoài.
+func TestSendMessageWithJSONBlockReply(t *testing.T) {
+	jsonReply := `[{"type":"text","content":"Đây là tóm tắt."},{"type":"file","content":"","filename":"tom-tat.md"}]`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat(jsonReply)))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "tạo giúp tôi 1 file tổng hợp", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.GeneratedFile == nil || reply.GeneratedFile.Name != "tom-tat.md" {
+		t.Fatalf("expected GeneratedFile.Name = tom-tat.md, got %+v", reply.GeneratedFile)
+	}
+	if reply.Message.Content != "Đây là tóm tắt." {
+		t.Fatalf("expected Content chỉ gồm phần text, got %q", reply.Message.Content)
+	}
+	if len(reply.Blocks) != 2 {
+		t.Fatalf("expected 2 block, got %+v", reply.Blocks)
+	}
+}
+
+// TestSendMessageWithMalformedJSONWhenFileExpected (V2-02): response LLM sai định dạng JSON
+// khi lẽ ra phải tạo file (model không tuân theo hướng dẫn) → fallback 1 block text nguyên
+// văn, không lỗi/crash (FR-003).
+func TestSendMessageWithMalformedJSONWhenFileExpected(t *testing.T) {
+	broken := `[{"type":"text","content":"thiếu ngoặc đóng"`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat(broken)))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "tạo giúp tôi 1 file tổng hợp", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.GeneratedFile != nil {
+		t.Fatalf("expected GeneratedFile nil khi JSON hỏng, got %+v", reply.GeneratedFile)
+	}
+	if reply.Message.Content != broken {
+		t.Fatalf("expected fallback giữ nguyên văn, got %q", reply.Message.Content)
 	}
 }

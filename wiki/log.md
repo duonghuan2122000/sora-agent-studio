@@ -439,3 +439,10 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm V2-01.
 - `docs/lo-trinh-v2.md` đã đánh `✅ V2-01`. Tick checklist.
 - Nguồn: `.specify/specs/V2-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | V2-02 — LLM trả JSON block thay marker text
+
+- Cập nhật `pages/kien-truc-ky-thuat.md` mục V2: `MessageBlock` chuyển từ `internal/history` sang `pkg/types` (đi qua IPC); `fileMarkerInstruction` đổi sang yêu cầu JSON mảng block; xoá `fileMarkerRe`/`extractGeneratedFile`, dùng `history.ParseMessageContent`/`SerializeMessageContent` làm nguồn đọc/ghi duy nhất ở cả `SendMessage` và `GetConversation`; DB giờ luôn lưu content dạng JSON block.
+- Cập nhật `index.md` mục kiến trúc kỹ thuật.
+- `docs/lo-trinh-v2.md` đánh `✅ V2-02`.
+- Nguồn: `.specify/specs/V2-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
