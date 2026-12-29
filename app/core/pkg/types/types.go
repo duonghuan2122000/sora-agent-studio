@@ -79,9 +79,17 @@ type ContextUsage struct {
 // ChatReply là kết quả trả về của SendMessage: message assistant đã lưu kèm
 // ContextUsage mới nhất của phiên hội thoại (X-01).
 type ChatReply struct {
-	Message      Message      `json:"message"`
-	ContextUsage ContextUsage `json:"contextUsage"`
-	CrawledPage  *CrawledPage `json:"crawledPage,omitempty"`
+	Message       Message        `json:"message"`
+	ContextUsage  ContextUsage   `json:"contextUsage"`
+	CrawledPage   *CrawledPage   `json:"crawledPage,omitempty"`
+	GeneratedFile *GeneratedFile `json:"generatedFile,omitempty"`
+}
+
+// GeneratedFile đánh dấu câu trả lời của AI là nội dung file kết quả (ví dụ markdown),
+// nhận diện qua chỉ báo <!--sora-file:ten-file.md--> ở cuối response LLM (V-06) — thay
+// heuristic đoán ý định theo từ khoá câu hỏi ở FE (V-05).
+type GeneratedFile struct {
+	Name string `json:"name"`
 }
 
 // CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06), để FE hiện lại

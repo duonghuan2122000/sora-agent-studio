@@ -54,11 +54,11 @@ function closeFilePanel() {
   filePanelIndex.value = null
 }
 
-// V-05: panel hiện nội dung của khối markdownFile (D-05) hoặc của câu trả lời AI tự sinh markdown
-// (V-04, không có markdownFile) — tuỳ loại message đang mở.
+// V-05/V-06: panel hiện nội dung của khối markdownFile (D-05) hoặc của câu trả lời AI tự sinh
+// markdown mà BE đã nhận diện qua generatedFile (V-06) — tuỳ loại message đang mở.
 function filePanelTitle(): string {
   const m = messages.value[filePanelIndex.value!]
-  return m.markdownFile ? markdownFileName(m.markdownFile.name) : 'cau-tra-loi.md'
+  return m.markdownFile ? markdownFileName(m.markdownFile.name) : (m.generatedFile?.name ?? '')
 }
 
 function filePanelContent(): string {
@@ -136,21 +136,6 @@ function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
 }
 
-// V-04/V-05: đa số câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...) nên không
-// thể dựa vào nội dung câu trả lời để quyết định hiện file chip/nút tải — chỉ hiện khi CÂU HỎI
-// của người dùng thật sự yêu cầu xuất ra file .md/markdown (ví dụ "tạo file .md", "xuất dạng
-// markdown"), không phải mọi câu trả lời có định dạng markdown.
-const WANTS_MARKDOWN_FILE_RE = /\.md\b|\bmarkdown\b/i
-function wantsMarkdownFile(userContent: string): boolean {
-  return WANTS_MARKDOWN_FILE_RE.test(userContent)
-}
-
-// V-05: xét đúng câu hỏi ngay trước câu trả lời AI tại index i (không xét cả lịch sử).
-function precedingUserWantsMarkdownFile(i: number): boolean {
-  const prev = messages.value[i - 1]
-  return prev?.role === 'user' && wantsMarkdownFile(prev.content)
-}
-
 // V-04: LLM thường mở đầu bằng câu dẫn chat ("Tuyệt vời! Dưới đây là...") trước khi vào nội
 // dung thật, ngăn cách bằng 1 dòng gạch ngang markdown (--- /***). Bỏ phần dẫn đó khi tải file,
 // chỉ giữ nội dung sau dòng gạch ngang đầu tiên (nếu có) — không đụng nội dung nếu không có.
@@ -161,10 +146,11 @@ function stripChatPreamble(content: string): string {
   return content.slice(match.index + match[0].length).replace(/^\s+/, '')
 }
 
-// V-04: tải nội dung markdown của câu trả lời AI tự sinh (không gắn fileID nào trong DB),
-// khác downloadMarkdown(file) ở trên (D-05, theo fileID đã convert).
-function downloadMarkdownContent(content: string) {
-  ExportMarkdownContent(stripChatPreamble(content), 'cau-tra-loi.md').catch(() => {})
+// V-04/V-06: tải nội dung markdown của câu trả lời AI tự sinh (không gắn fileID nào trong DB),
+// khác downloadMarkdown(file) ở trên (D-05, theo fileID đã convert). Tên file lấy từ
+// generatedFile.name do BE nhận diện (V-06), thay tên cố định cũ.
+function downloadMarkdownContent(content: string, fileName: string) {
+  ExportMarkdownContent(stripChatPreamble(content), fileName).catch(() => {})
 }
 
 // V-03: toggle preview/mã nguồn độc lập theo từng khối markdownFile. `m.id` luôn là 0 (chưa lưu
@@ -290,11 +276,11 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && precedingUserWantsMarkdownFile(i) && !(sending && i === messages.length - 1)">
+            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && m.generatedFile && !(sending && i === messages.length - 1)">
               <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i)">
-                <sora-file-chip :name="'cau-tra-loi.md'" ext="MD" :removable="false" />
+                <sora-file-chip :name="m.generatedFile.name" ext="MD" :removable="false" />
               </button>
-              <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(m.content)">
+              <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(m.content, m.generatedFile.name)">
                 Tải file .md
               </button>
             </template>

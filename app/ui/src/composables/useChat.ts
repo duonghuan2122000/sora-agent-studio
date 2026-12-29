@@ -6,6 +6,7 @@ import type {
   ChatStreamChunkEvent,
   ContextUsage,
   CrawledPage,
+  GeneratedFile,
   Message,
   ProcessingStep,
   ProcessingStepEvent,
@@ -13,10 +14,12 @@ import type {
 import type { SessionFileItem } from './useSessionFiles'
 
 /** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05),
- * crawledPage khi câu trả lời có kèm nội dung đã crawl từ URL (K-06). */
+ * crawledPage khi câu trả lời có kèm nội dung đã crawl từ URL (K-06), generatedFile khi BE nhận
+ * diện AI tự sinh nội dung dạng file kết quả qua chỉ báo cuối response (V-06). */
 export interface ChatMessage extends Message {
   markdownFile?: { id: number; name: string; content: string; error?: string }
   crawledPage?: CrawledPage
+  generatedFile?: GeneratedFile
 }
 
 const MARKDOWN_INTENT_RE = /markdown|dạng md|định dạng md/i
@@ -125,7 +128,11 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     try {
       const reply = await SendMessage(conversationId.value, text, fileID)
       conversationId.value = reply.message.conversationId
-      const message: ChatMessage = { ...reply.message, crawledPage: reply.crawledPage ?? undefined }
+      const message: ChatMessage = {
+        ...reply.message,
+        crawledPage: reply.crawledPage ?? undefined,
+        generatedFile: reply.generatedFile ?? undefined,
+      }
       if (streamingIndex !== -1) {
         messages.value.splice(streamingIndex, 1, message)
       } else {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -216,6 +217,39 @@ func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.Cha
 // topKChunksForQuestion là số chunk liên quan nhất lấy ra cho mỗi câu hỏi về file lớn (A-05).
 const topKChunksForQuestion = 3
 
+// fileMarkerInstruction (V-06): hướng dẫn AI tự báo hiệu khi nó cố ý tạo ra nội dung dạng file
+// kết quả, thay vì FE phải đoán ý định từ câu hỏi theo từ khoá (V-05, dễ sai). Luôn được chèn
+// làm 1 system message riêng, độc lập với system_prompt tuỳ chỉnh của người dùng (S-06) — vẫn
+// hoạt động kể cả khi người dùng để system_prompt rỗng.
+const fileMarkerInstruction = `Khi và chỉ khi người dùng yêu cầu xuất/tạo ra một file kết quả ` +
+	`(ví dụ "tạo giúp tôi file .md", "xuất báo cáo dạng markdown", "viết ra file tổng hợp"...), ` +
+	`hãy kết thúc TOÀN BỘ câu trả lời bằng đúng 1 dòng duy nhất ở cuối cùng, không có bất kỳ nội ` +
+	`dung nào sau dòng đó: <!--sora-file:ten-file.md--> (thay ten-file.md bằng tên file phù hợp ` +
+	`với nội dung, luôn kết thúc bằng đuôi .md). Nếu câu hỏi không yêu cầu xuất ra file, tuyệt ` +
+	`đối không thêm dòng này vào câu trả lời.`
+
+// fileMarkerRe khớp đúng chỉ báo <!--sora-file:ten-file.md--> ở cuối chuỗi (kèm khoảng trắng/
+// xuống dòng thừa trước đó), bắt nhóm tên file.
+var fileMarkerRe = regexp.MustCompile(`(?s)\n*<!--sora-file:([^\n>]+)-->\s*$`)
+
+// extractGeneratedFile tách chỉ báo file kết quả (nếu có) khỏi cuối content, trả về nội dung
+// đã sạch (không còn chỉ báo) và tên file. ok=false nếu không có chỉ báo hợp lệ (thiếu tên file,
+// sai định dạng) — khi đó clean == content nguyên văn, coi như câu trả lời thường (FR-003).
+func extractGeneratedFile(content string) (clean string, fileName string, ok bool) {
+	loc := fileMarkerRe.FindStringSubmatchIndex(content)
+	if loc == nil {
+		return content, "", false
+	}
+	fileName = strings.TrimSpace(content[loc[2]:loc[3]])
+	if fileName == "" {
+		return content, "", false
+	}
+	if !strings.HasSuffix(strings.ToLower(fileName), ".md") {
+		fileName += ".md"
+	}
+	return content[:loc[0]], fileName, true
+}
+
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
 // toàn bộ lịch sử hội thoại làm ngữ cảnh, lưu câu trả lời và trả về message assistant
@@ -286,10 +320,13 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	}
 	convHistory = trimHistoryToTokenBudget(convHistory, defaultHistoryTokenBudget)
 
-	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+len(fileContextMsgs)+1)
+	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+len(fileContextMsgs)+2)
 	if systemMsg != nil {
 		chatHistory = append(chatHistory, *systemMsg)
 	}
+	// V-06: luôn chèn hướng dẫn chỉ báo file kết quả, bất kể system_prompt tuỳ chỉnh có hay
+	// không — tách khỏi systemMsg để không ghi đè giá trị người dùng tự lưu (S-06).
+	chatHistory = append(chatHistory, llm.ChatMessage{Role: "system", Content: fileMarkerInstruction})
 	chatHistory = append(chatHistory, fileContextMsgs...)
 	chatHistory = append(chatHistory, urlContextMsgs...)
 	chatHistory = append(chatHistory, convHistory...)
@@ -305,7 +342,11 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	}
 	a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
 
-	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
+	// V-06: tách chỉ báo file kết quả (nếu AI có thêm) khỏi nội dung trước khi lưu — chỉ báo
+	// không bao giờ được lưu vào lịch sử hay hiển thị cho người dùng (FR-005).
+	clean, generatedFileName, hasGeneratedFile := extractGeneratedFile(result.Content)
+
+	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", clean)
 	if err != nil {
 		return types.ChatReply{}, err
 	}
@@ -315,13 +356,19 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		for _, m := range chatHistory {
 			used += llm.EstimateTokens(m.Content)
 		}
-		used += llm.EstimateTokens(result.Content)
+		used += llm.EstimateTokens(clean)
+	}
+
+	var generatedFile *types.GeneratedFile
+	if hasGeneratedFile {
+		generatedFile = &types.GeneratedFile{Name: generatedFileName}
 	}
 
 	reply := types.ChatReply{
-		Message:      assistantMsg,
-		ContextUsage: types.ContextUsage{Used: used, Total: defaultContextWindow},
-		CrawledPage:  crawledPage,
+		Message:       assistantMsg,
+		ContextUsage:  types.ContextUsage{Used: used, Total: defaultContextWindow},
+		CrawledPage:   crawledPage,
+		GeneratedFile: generatedFile,
 	}
 	a.emitChatStreamDone(userMsg.ConversationID, reply)
 	return reply, nil

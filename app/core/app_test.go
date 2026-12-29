@@ -299,9 +299,17 @@ func TestSendMessageInsertsSystemPrompt(t *testing.T) {
 	if first["role"] != "system" || first["content"] != "Bạn là trợ lý hữu ích." {
 		t.Fatalf("expected message đầu tiên là system prompt, got %+v", first)
 	}
+	// V-06: fileMarkerInstruction luôn là system message thứ hai, không ghi đè system_prompt.
+	second, _ := messages[1].(map[string]any)
+	if second["role"] != "system" || second["content"] != fileMarkerInstruction {
+		t.Fatalf("expected message thứ hai là fileMarkerInstruction, got %+v", second)
+	}
 }
 
-func TestSendMessageEmptySystemPromptNotInserted(t *testing.T) {
+// TestSendMessageEmptySystemPromptStillInsertsFileMarkerInstruction (V-06): system_prompt
+// (S-06) rỗng không có nghĩa là KHÔNG có message system nào — chỉ báo file kết quả
+// (fileMarkerInstruction) vẫn luôn được chèn, độc lập với system_prompt tuỳ chỉnh.
+func TestSendMessageEmptySystemPromptStillInsertsFileMarkerInstruction(t *testing.T) {
 	var gotBody map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&gotBody)
@@ -324,10 +332,17 @@ func TestSendMessageEmptySystemPromptNotInserted(t *testing.T) {
 	}
 
 	messages, _ := gotBody["messages"].([]any)
-	for _, m := range messages {
+	if len(messages) == 0 {
+		t.Fatalf("expected messages gửi tới llm.Chat, got %+v", gotBody)
+	}
+	first, _ := messages[0].(map[string]any)
+	if first["role"] != "system" || first["content"] != fileMarkerInstruction {
+		t.Fatalf("expected message đầu tiên là fileMarkerInstruction (vì system_prompt rỗng), got %+v", first)
+	}
+	for _, m := range messages[1:] {
 		mm, _ := m.(map[string]any)
 		if mm["role"] == "system" {
-			t.Fatalf("không được có message system khi system_prompt rỗng, got %+v", messages)
+			t.Fatalf("không được có message system thứ hai khi system_prompt rỗng, got %+v", messages)
 		}
 	}
 }
@@ -391,9 +406,9 @@ func TestSendMessageTrimsHistoryOverTokenBudget(t *testing.T) {
 
 func TestTrimHistoryToTokenBudgetKeepsLatestAndOrder(t *testing.T) {
 	history := []llm.ChatMessage{
-		{Role: "user", Content: "aaaaaaaaaa"},   // ~2 token
+		{Role: "user", Content: "aaaaaaaaaa"},      // ~2 token
 		{Role: "assistant", Content: "bbbbbbbbbb"}, // ~2 token
-		{Role: "user", Content: "cccccccccc"},   // ~2 token
+		{Role: "user", Content: "cccccccccc"},      // ~2 token
 	}
 	trimmed := trimHistoryToTokenBudget(history, 3)
 	if len(trimmed) == 0 || trimmed[len(trimmed)-1].Content != "cccccccccc" {
@@ -544,5 +559,126 @@ func TestSendMessageWithURLVaFile_CaHaiNguonThamKhao(t *testing.T) {
 	}
 	if !strings.Contains(lastChatBody, "Nội dung trang web.") || !strings.Contains(lastChatBody, "Doanh thu quý 4") {
 		t.Fatalf("expected cả 2 nguồn tham khảo trong request, got: %s", lastChatBody)
+	}
+}
+
+// TestExtractGeneratedFile (V-06, T005): unit test extractGeneratedFile — chỉ báo hợp lệ,
+// không có chỉ báo, chỉ báo thiếu tên file, chỉ báo nằm giữa chừng nội dung (không được tính).
+func TestExtractGeneratedFile(t *testing.T) {
+	cases := []struct {
+		name      string
+		content   string
+		wantClean string
+		wantFile  string
+		wantOK    bool
+	}{
+		{
+			name:      "có chỉ báo hợp lệ, tên file đã có đuôi .md",
+			content:   "## Tóm tắt\n\nNội dung.\n<!--sora-file:bao-cao.md-->",
+			wantClean: "## Tóm tắt\n\nNội dung.",
+			wantFile:  "bao-cao.md",
+			wantOK:    true,
+		},
+		{
+			name:      "chỉ báo hợp lệ, tên file thiếu đuôi .md → tự thêm",
+			content:   "Nội dung.\n<!--sora-file:bao-cao-->",
+			wantClean: "Nội dung.",
+			wantFile:  "bao-cao.md",
+			wantOK:    true,
+		},
+		{
+			name:      "không có chỉ báo → coi như câu trả lời thường",
+			content:   "Hôm nay là thứ Ba.",
+			wantClean: "Hôm nay là thứ Ba.",
+			wantFile:  "",
+			wantOK:    false,
+		},
+		{
+			name:      "chỉ báo thiếu tên file → không hợp lệ",
+			content:   "Nội dung.\n<!--sora-file:-->",
+			wantClean: "Nội dung.\n<!--sora-file:-->",
+			wantFile:  "",
+			wantOK:    false,
+		},
+		{
+			name:      "chỉ báo nằm giữa chừng nội dung (không phải cuối) → không được tính",
+			content:   "Trước <!--sora-file:bao-cao.md--> sau",
+			wantClean: "Trước <!--sora-file:bao-cao.md--> sau",
+			wantFile:  "",
+			wantOK:    false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			clean, fileName, ok := extractGeneratedFile(tc.content)
+			if clean != tc.wantClean || fileName != tc.wantFile || ok != tc.wantOK {
+				t.Fatalf("extractGeneratedFile(%q) = (%q, %q, %v), want (%q, %q, %v)",
+					tc.content, clean, fileName, ok, tc.wantClean, tc.wantFile, tc.wantOK)
+			}
+		})
+	}
+}
+
+// TestSendMessageWithGeneratedFileMarker (V-06, T007): response LLM có chỉ báo file kết quả →
+// ChatReply.GeneratedFile đúng tên, Message.Content đã lưu không còn chỉ báo.
+func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat("## Tóm tắt\n\nNội dung thật.\n<!--sora-file:tom-tat.md-->")))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "tạo giúp tôi 1 file tổng hợp", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.GeneratedFile == nil || reply.GeneratedFile.Name != "tom-tat.md" {
+		t.Fatalf("expected GeneratedFile.Name = tom-tat.md, got %+v", reply.GeneratedFile)
+	}
+	if strings.Contains(reply.Message.Content, "sora-file") {
+		t.Fatalf("Message.Content không được còn chỉ báo, got %q", reply.Message.Content)
+	}
+
+	detail, err := a.history.GetConversation(reply.Message.ConversationID)
+	if err != nil {
+		t.Fatalf("get conversation: %v", err)
+	}
+	last := detail.Messages[len(detail.Messages)-1]
+	if strings.Contains(last.Content, "sora-file") {
+		t.Fatalf("message đã lưu không được còn chỉ báo, got %q", last.Content)
+	}
+}
+
+// TestSendMessageWithoutGeneratedFileMarker (V-06, T007): response LLM bình thường (không có
+// chỉ báo) → ChatReply.GeneratedFile nil, nội dung giữ nguyên.
+func TestSendMessageWithoutGeneratedFileMarker(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat("Hôm nay là thứ Ba.")))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "hôm nay là thứ mấy?", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.GeneratedFile != nil {
+		t.Fatalf("expected GeneratedFile nil, got %+v", reply.GeneratedFile)
+	}
+	if reply.Message.Content != "Hôm nay là thứ Ba." {
+		t.Fatalf("expected nội dung giữ nguyên, got %q", reply.Message.Content)
 	}
 }
