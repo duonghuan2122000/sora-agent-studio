@@ -116,6 +116,30 @@ describe('HoiDapView', () => {
     expect(useConversationHistory().activeConversationId.value).toBe(2)
   })
 
+  it('bugfix: mở lại hội thoại cũ có generatedFile từ GetConversation → vẫn hiện file chip, không hiện full markdown (V-06)', async () => {
+    const msg: Message = {
+      id: 5,
+      conversationId: 2,
+      role: 'assistant',
+      content: '## Tóm tắt\n\nNội dung thật.',
+      createdAt: 'x',
+      generatedFile: { name: 'tom-tat.md' },
+    }
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 2, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
+      messages: [msg],
+    })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+
+    useConversationHistory().openFromHistory(2)
+    await flushPromises()
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    expect(bubbles[0].find('.sora-hoi-dap__markdown').exists()).toBe(false)
+    expect(bubbles[0].text()).toContain('tom-tat.md')
+  })
+
   it('R-15: AppShell báo "Phiên hỏi đáp mới" (qua state dùng chung) → khung chat về trống, không xoá hội thoại cũ (R-01)', async () => {
     const message: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
     sendMessageMock.mockResolvedValue({ message, contextUsage: { used: 100, total: 8192 } })

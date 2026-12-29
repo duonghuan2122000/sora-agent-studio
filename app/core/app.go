@@ -166,7 +166,23 @@ func (a *App) ListConversations() ([]types.Conversation, error) {
 
 // GetConversation trả về một phiên hội thoại cùng toàn bộ message của nó theo id.
 func (a *App) GetConversation(id int64) (types.ConversationDetail, error) {
-	return a.history.GetConversation(id)
+	detail, err := a.history.GetConversation(id)
+	if err != nil {
+		return types.ConversationDetail{}, err
+	}
+	// V-06 (bugfix): message assistant lưu nguyên văn kèm chỉ báo file kết quả (xem SendMessage) —
+	// tách lại ở đây mỗi lần đọc, để mở lại hội thoại cũ vẫn hiện đúng file chip thay vì full nội dung.
+	for i, m := range detail.Messages {
+		if m.Role != "assistant" {
+			continue
+		}
+		clean, name, ok := extractGeneratedFile(m.Content)
+		detail.Messages[i].Content = clean
+		if ok {
+			detail.Messages[i].GeneratedFile = &types.GeneratedFile{Name: name}
+		}
+	}
+	return detail, nil
 }
 
 // SaveMessage thêm một message vào phiên hội thoại conversationId. Nếu conversationId == 0,
@@ -341,14 +357,17 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	}
 	a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
 
-	// V-06: tách chỉ báo file kết quả (nếu AI có thêm) khỏi nội dung trước khi lưu — chỉ báo
-	// không bao giờ được lưu vào lịch sử hay hiển thị cho người dùng (FR-005).
+	// V-06: tách chỉ báo file kết quả (nếu AI có thêm) khỏi nội dung hiển thị ngay (FR-005) —
+	// nhưng vẫn LƯU NGUYÊN VĂN (kèm chỉ báo) vào lịch sử, để mở lại hội thoại sau vẫn tái tạo
+	// được generatedFile qua GetConversation (bugfix: trước đây lưu bản đã sạch nên mở lại
+	// mất luôn thông tin, FE lại hiện full markdown thay vì file chip).
 	clean, generatedFileName, hasGeneratedFile := extractGeneratedFile(result.Content)
 
-	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", clean)
+	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
 	if err != nil {
 		return types.ChatReply{}, err
 	}
+	assistantMsg.Content = clean
 
 	used := result.UsageTokens
 	if used == 0 {
