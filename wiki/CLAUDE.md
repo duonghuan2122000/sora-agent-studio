@@ -6,7 +6,8 @@ Wiki này theo tư tưởng **LLM-wiki**: `raw/` là nguồn gốc bất biến 
 
 - `raw/nghiep-vu.md` ← `docs/nghiep-vu.md` — mục tiêu nghiệp vụ, luồng xử lý, ràng buộc, ngoài phạm vi.
 - `raw/cong-nghe.md` ← `docs/cong-nghe.md` — quyết định kỹ thuật, kiến trúc, quy ước code, môi trường build/test.
-- `raw/lo-trinh.md` ← `docs/lo-trinh.md` — lộ trình thi công theo làn, trạng thái từng hạng mục.
+- `raw/lo-trinh.md` ← `docs/lo-trinh.md` — lộ trình thi công theo làn, trạng thái từng hạng mục (v1 — N/C/M/S/F/D/A/R/X).
+- `raw/lo-trinh-v2.md` ← `docs/lo-trinh-v2.md` — lộ trình bổ sung (v2): làn `P` (Plugin), `W` (nâng cấp Wails v3), `U` (Update App), `V` (preview Markdown), `T` (tray & notification). Không sửa `lo-trinh.md`, chỉ thêm hạng mục mới; mã hạng mục của v2 không được trùng mã đã dùng ở v1 hay giữa các làn v2 với nhau.
 
 Các file `docs/*.md` gốc trong repo là **nguồn sự thật chính thức**, có thể đổi theo thời gian (đặc biệt `lo-trinh.md` — trạng thái `✅`/`🚧` đổi liên tục khi thi công). Khi re-ingest, luôn **copy đè** bản mới nhất từ `docs/` vào `raw/` trước khi đọc, để tránh wiki lệch khỏi doc gốc.
 
