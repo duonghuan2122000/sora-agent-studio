@@ -16,8 +16,8 @@ const manyConversations = Array.from({ length: 12 }, (_, i) => ({
   updatedAt: '',
 }))
 
-vi.mock('../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn(() => () => {}) }))
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('@wailsio/runtime', () => ({ Events: { On: vi.fn(() => () => {}) } }))
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: vi.fn(async () => ({})),
   ListConversations: vi.fn(async () => manyConversations),
   ListConnections: vi.fn(async () => []),

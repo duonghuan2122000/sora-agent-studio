@@ -15,14 +15,16 @@ const sendMessageMock = vi.fn()
 const listConnectionsMock = vi.fn(async () => [] as unknown[])
 const setDefaultConnectionMock = vi.fn()
 
-vi.mock('../../wailsjs/runtime/runtime', () => ({
-  EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
-    listeners[event] = listeners[event] ?? []
-    listeners[event].push(cb)
-    return () => {
-      listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
-    }
-  }),
+vi.mock('@wailsio/runtime', () => ({
+  Events: {
+    On: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? []
+      listeners[event].push(cb)
+      return () => {
+        listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
+      }
+    }),
+  },
 }))
 
 const listConversationsMock = vi.fn(async () => [
@@ -34,7 +36,7 @@ const getConversationMock = vi.fn(async (id: number) => ({
   messages: [] as Message[],
 }))
 
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: uploadFileMock,
   SelectFiles: selectFilesMock,
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
@@ -45,7 +47,7 @@ vi.mock('../../wailsjs/go/main/App', () => ({
 }))
 
 function emit(event: string, payload: unknown) {
-  for (const cb of listeners[event] ?? []) cb(payload)
+  for (const cb of listeners[event] ?? []) cb({ name: event, data: payload })
 }
 
 async function askQuestion(wrapper: VueWrapper, text: string) {
@@ -224,7 +226,7 @@ describe('HoiDapView', () => {
 
   it('hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời', async () => {
     const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
-    sendMessageMock.mockResolvedValue(reply)
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 1, total: 8192 } })
     const wrapper = mount(HoiDapView)
     await askQuestion(wrapper, 'Xin chào')
 

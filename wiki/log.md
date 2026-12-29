@@ -283,3 +283,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `pages/wails-v3-migration.md`: xác nhận các điểm trước đây "chưa xác nhận" bằng code thật đã chạy được (BackgroundColour/RGBA, OpenFileWithOptions nhiều file, SaveFileWithOptions, test không cần app thật, đường dẫn binding, lệnh cài wails3, Show/Hide/UnMinimise/Quit), thêm mục "Môi trường: cần GTK3 + WebKit2GTK 4.1" và mục "Cấu trúc build v3" (scaffold `app/core/build/` + `Taskfile.yml`, lý do bỏ ios/android, redirect FE sang `app/ui`). Đánh dấu trạng thái thi công W-02 ✅.
 - `docs/lo-trinh-v2.md` đã đánh `✅ W-02` và tick checklist mục 10.
 - Nguồn: `.specify/specs/W-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | W-03 — Sinh lại binding FE cho Wails v3 (code thật)
+- Cập nhật `pages/wails-v3-migration.md`: thêm mục "Binding FE v3 (app/ui/bindings/, W-03)" — đường dẫn import mới, khác biệt kiểu `T[] | null` cần `?? []`, đổi API event `EventsOn(name, cb)` → `Events.On(name, cb)` nhận `WailsEvent{data}`, cách mock test theo API mới. Đánh dấu trạng thái thi công W-03 ✅.
+- `docs/lo-trinh-v2.md` đã đánh `✅ W-03` và tick checklist mục 10.
+- Nguồn: `.specify/specs/W-03/{spec,plan,tasks}.md`, `evidence/summary.md`.

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const analyzeHighlightsMock = vi.fn()
 
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   AnalyzeHighlights: (...args: unknown[]) => analyzeHighlightsMock(...args),
 }))
 

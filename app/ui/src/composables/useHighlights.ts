@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { AnalyzeHighlights } from '../../wailsjs/go/main/App'
+import { AnalyzeHighlights } from '../../bindings/sora-agent-studio/core/app'
 import type { HighlightCard } from '../shared/types'
 
 /**

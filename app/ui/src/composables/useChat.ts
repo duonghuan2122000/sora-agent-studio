@@ -1,6 +1,6 @@
 import { onUnmounted, ref, type Ref } from 'vue'
-import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { SendMessage, GetOrConvert, GetConversation } from '../../wailsjs/go/main/App'
+import { Events } from '@wailsio/runtime'
+import { SendMessage, GetOrConvert, GetConversation } from '../../bindings/sora-agent-studio/core/app'
 import { CHAT_PROCESSING_STEP, CHAT_STREAM_CHUNK } from '../shared/events'
 import type {
   ChatStreamChunkEvent,
@@ -44,7 +44,8 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   // A-05: các bước xử lý thật khi câu hỏi có chọn file làm ngữ cảnh — rỗng = không hiện khối bước.
   const processingSteps = ref<ProcessingStep[]>([])
 
-  const offProcessingStep = EventsOn(CHAT_PROCESSING_STEP, (payload: ProcessingStepEvent) => {
+  const offProcessingStep = Events.On(CHAT_PROCESSING_STEP, (ev) => {
+    const payload = ev.data as ProcessingStepEvent
     const existing = processingSteps.value.find((s) => s.label === payload.step)
     if (existing) {
       existing.status = payload.status
@@ -63,7 +64,8 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   // render kế tiếp (đây chính là nguyên nhân thật của bug: Vue reactivity không bám theo từng
   // chunk, không phải do BE gộp SSE).
   let streamingIndex = -1
-  const offStreamChunk = EventsOn(CHAT_STREAM_CHUNK, (payload: ChatStreamChunkEvent) => {
+  const offStreamChunk = Events.On(CHAT_STREAM_CHUNK, (ev) => {
+    const payload = ev.data as ChatStreamChunkEvent
     if (streamingIndex === -1) return
     const streamingMessage = messages.value[streamingIndex]
     if (!streamingMessage) return
@@ -187,7 +189,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   async function loadConversation(id: number) {
     const detail = await GetConversation(id)
     conversationId.value = detail.conversation.id
-    messages.value = detail.messages
+    messages.value = detail.messages ?? []
     error.value = null
     errorKind.value = null
     lastFailed.value = null

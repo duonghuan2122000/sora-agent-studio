@@ -7,22 +7,24 @@ const { uploadFileMock, listeners } = vi.hoisted(() => ({
   listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
 }))
 
-vi.mock('../../wailsjs/runtime/runtime', () => ({
-  EventsOn: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
-    listeners[event] = listeners[event] ?? []
-    listeners[event].push(cb)
-    return () => {
-      listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
-    }
-  }),
+vi.mock('@wailsio/runtime', () => ({
+  Events: {
+    On: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? []
+      listeners[event].push(cb)
+      return () => {
+        listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
+      }
+    }),
+  },
 }))
 
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: uploadFileMock,
 }))
 
 function emit(event: string, payload: unknown) {
-  for (const cb of listeners[event] ?? []) cb(payload)
+  for (const cb of listeners[event] ?? []) cb({ name: event, data: payload })
 }
 
 describe('useSessionFiles (F-06)', () => {

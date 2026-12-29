@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { GetSetting, SaveSetting } from '../../wailsjs/go/main/App'
+import { GetSetting, SaveSetting } from '../../bindings/sora-agent-studio/core/app'
 
 /** System prompt gốc, dùng cho nút "Khôi phục mặc định" (khớp seed ở migration 0003). */
 export const DEFAULT_SYSTEM_PROMPT =

@@ -18,7 +18,7 @@ import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
 import { useConversationHistory } from '../composables/useConversationHistory'
-import { ExportMarkdownFile, SelectFiles } from '../../wailsjs/go/main/App'
+import { ExportMarkdownFile, SelectFiles } from '../../bindings/sora-agent-studio/core/app'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -145,7 +145,7 @@ const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDrag
 // cho input HTML type=file — tránh app tự đóng khi hủy hộp thoại trên một số bản
 // WebKitGTK. Hủy/đóng hộp thoại trả về mảng rỗng, không phải lỗi.
 async function openFilePicker() {
-  const paths = await SelectFiles().catch(() => [])
+  const paths = (await SelectFiles().catch(() => [])) ?? []
   if (paths.length) uploadFilePaths(paths)
 }
 
