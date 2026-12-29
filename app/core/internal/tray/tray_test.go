@@ -47,3 +47,23 @@ func TestWireMenu_ThoatHanGoiDungHamThoat(t *testing.T) {
 		t.Fatal("Show không được gọi nhầm khi bấm Thoát hẳn")
 	}
 }
+
+type mockCloseCanceller struct {
+	cancelled bool
+}
+
+func (m *mockCloseCanceller) Cancel() { m.cancelled = true }
+
+func TestHandleClosing_ChanDongVaAnCuaSo(t *testing.T) {
+	canceller := &mockCloseCanceller{}
+	hidden := false
+
+	HandleClosing(canceller, func() { hidden = true })
+
+	if !canceller.cancelled {
+		t.Fatal("đóng cửa sổ mặc định không bị chặn")
+	}
+	if !hidden {
+		t.Fatal("hàm ẩn cửa sổ không được gọi")
+	}
+}

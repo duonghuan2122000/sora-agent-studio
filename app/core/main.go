@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"sora-agent-studio/core/internal/tray"
 	"sora-agent-studio/core/internal/update"
@@ -76,6 +77,12 @@ func main() {
 	})
 
 	go tray.Run(&appWindowController{win: win, app: app})
+
+	// T-02: bấm nút X chỉ ẩn cửa sổ xuống khay, không thoát app — chỉ "Thoát hẳn" ở tray mới
+	// gọi app.Quit() thật (nhánh đó độc lập, không đi qua WindowClosing).
+	win.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		tray.HandleClosing(e, func() { win.Hide() })
+	})
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

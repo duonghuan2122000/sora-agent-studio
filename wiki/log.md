@@ -385,3 +385,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Icon khay hệ thống (system tray, từ T-01)": energye/systray callback-based, WireMenu tách test được qua 2 interface tối thiểu.
 - `docs/lo-trinh-v2.md` đã đánh `✅ T-01`. Tick checklist.
 - Nguồn: `.specify/specs/T-01/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | T-02 — Ẩn thay vì thoát khi đóng cửa sổ
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Ẩn thay vì thoát khi đóng cửa sổ (từ T-02)": HandleClosing tách test được, map API Wails v2→v3 (OnBeforeClose → OnWindowEvent).
+- `docs/lo-trinh-v2.md` đã đánh `✅ T-02`. Tick checklist.
+- Nguồn: `.specify/specs/T-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
