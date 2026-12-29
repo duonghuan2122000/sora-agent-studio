@@ -105,6 +105,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ V-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
 | ✅ V-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (V-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | V-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
 | ✅ V-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (V-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | V-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
+| V-04 | Bug: nút "Tải file .md" (V-02) chỉ gắn theo khối markdown có nguồn từ file đã convert (`D-05`); câu trả lời do LLM tự sinh nội dung markdown theo yêu cầu chat (vd "tạo file .md tổng hợp...") không đi qua `D-05` nên không có nút tải. Sửa `sora-markdown-preview`/`HoiDapView.vue`: mọi khối nội dung được render bởi `sora-markdown-preview` (bất kể nguồn gốc D-05 hay message text thường được nhận diện là markdown) đều hiện nút "Tải file .md", sinh file từ đúng nội dung markdown đang hiển thị | FE | 2 | V-01, V-02 | Hỏi LLM tạo nội dung markdown bất kỳ (không upload file) → khối trả lời hiện nút "Tải file .md"; bấm tải ra đúng nội dung markdown đó; khối từ `D-05` vẫn tải đúng như cũ; `vitest run` qua |
 
 ## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
 
@@ -133,6 +134,46 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | T-05 | Gửi OS notification: thêm thư viện thông báo gốc cross-platform (vd `gen2brain/beeep`) trong `internal/notify`, lắng nghe sự kiện từ `T-04` để hiển thị tiêu đề (tên phiên) + preview; xử lý callback khi người dùng click vào notification → gọi `runtime.WindowShow`/`WindowUnminimise` (tái dùng T-03) rồi phát event IPC `FOCUS_CONVERSATION` (hợp đồng mới trong `events.go`/`events.ts`) kèm `conversationID` cho FE | BE | 3 | T-04, T-03 | `go build ./...` qua; `vue-tsc --noEmit` qua (hợp đồng event mới); unit test: nhận sự kiện nội bộ → gọi đúng hàm hiển thị notification với đúng nội dung; giả lập click notification → đúng thứ tự gọi khôi phục cửa sổ rồi phát event `FOCUS_CONVERSATION` |
 | T-06 | FE: composable `useFocusConversation.ts` lắng nghe event `FOCUS_CONVERSATION` (T-05), tự động chuyển route/active conversation đúng phiên trong `HoiDapView.vue`/`useChat.ts` khi nhận được | FE | 2 | T-05 (hđ) | Unit test (`vitest`): phát event `FOCUS_CONVERSATION` với `conversationID` mẫu → state active conversation của `useChat` chuyển đúng sang phiên đó |
 | T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
+
+## 6b. Làn mới: `H` — Sửa lỗi tiêu đề hội thoại
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `H` — Fix tiêu đề | Sửa lỗi tiêu đề phiên hội thoại trong "Lịch sử hội thoại" bị hiển thị sai (vỡ ký tự có dấu / lộn xộn) do logic đặt tiêu đề tự động từ câu hỏi đầu tiên | Ghi chú trong `lo-trinh.md` mục `R-15` (phát hiện lỗi phụ lúc làm R-15, tách thành hạng mục riêng khi xác nhận là lỗi thật); bug report người dùng |
+
+**Vì sao cần làn này**: `SaveMessage` (`app/core/app.go`) khi tạo conversation mới lấy tiêu đề bằng `title := content; if len(title) > 80 { title = title[:80] }` — cắt chuỗi theo **byte** trong khi tiếng Việt có dấu là UTF-8 đa-byte, nên cắt rơi giữa ký tự có dấu → tiêu đề hiển thị ký tự vỡ/thay thế (`�`) ở cuối. Ngoài ra không trim khoảng trắng/xuống dòng trước khi cắt, câu hỏi nhiều dòng làm tiêu đề lẫn ký tự xuống dòng.
+
+**Quy ước file riêng cho làn `H`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/app.go` (hàm `SaveMessage`) | Chỉ sửa đúng đoạn sinh `title`, không đụng logic lưu message/luồng `SendMessage` khác |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
+
+## 6c. Làn mới: `G` — Sửa lệch giao diện so với prototype (regression sau R-15)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `G` — Fix layout R-15 | Sửa các lệch giao diện phát sinh sau khi `R-15` (lộ trình v1) tách "Lịch sử hội thoại"/nav lên cấp `AppShell`: cột "File trong phiên này" bị bỏ quên thành cột riêng, "Lịch sử hội thoại" hiện nhầm ở màn Cài đặt, layout màn Cài đặt chưa khớp prototype | `prototype/Main.dc.html`, `prototype/Settings.dc.html`; bug report người dùng kèm ảnh chụp app thật |
+
+**Vì sao cần làn này**: `R-15` gom "Lịch sử hội thoại" + nav lên `AppShell.vue` cho hiện xuyên suốt mọi màn (đúng ý đồ ban đầu), nhưng để lại 2 hệ quả không đúng ý: (1) `HoiDapView.vue` vẫn giữ `<aside class="sora-hoi-dap__sidebar">` riêng cho "File trong phiên này" thành cột thứ 3 độc lập, trong khi prototype gộp chung 1 cột sidebar duy nhất (nav+file+lịch sử); (2) "Lịch sử hội thoại" ở `AppShell.vue` hiện không điều kiện theo route nên lộ cả ở màn Cài đặt — nay theo yêu cầu người dùng, chỉ nên hiện ở màn Hỏi đáp.
+
+**Quy ước file riêng cho làn `G`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/ui/src/components/AppShell.vue` | Chỉ sửa điều kiện hiển thị khối "Lịch sử hội thoại" theo route, không đổi logic `useConversationHistory` |
+| `app/ui/src/views/HoiDapView.vue`, SCSS liên quan | Gộp/bỏ `<aside class="sora-hoi-dap__sidebar">`, không đụng logic chat/IPC khác |
+| `app/ui/src/views/CaiDatView.vue`, SCSS liên quan | Chỉ chỉnh layout/kích thước, không đổi logic form/kết nối |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| G-01 | Bỏ cột `<aside class="sora-hoi-dap__sidebar">` ("File trong phiên này") trong `HoiDapView.vue` — không còn là cột riêng che diện tích khung chat; nếu vẫn cần hiển thị file đính kèm của phiên, gộp vào đúng 1 cột sidebar chung (`AppShell.vue`, dưới "Lịch sử hội thoại" hoặc theo đúng vị trí prototype), không tạo cột thứ 3 | FE | 2 | — | So khớp bằng mắt với `Main.dc.html`: khung Hỏi đáp chỉ còn 2 cột (sidebar chung + khung chat), không còn cột "File trong phiên này" độc lập; `vitest run` qua (cập nhật test layout nếu có) |
+| G-02 | Sửa `AppShell.vue:71`: bọc khối "Lịch sử hội thoại" trong điều kiện route hiện tại là `/hoi-dap` (ẩn hẳn khối, không chỉ ẩn bằng CSS) khi ở màn khác (`/cai-dat`...) | FE | 1 | — | Mở màn Cài đặt → không còn thấy khối "Lịch sử hội thoại" trong sidebar; quay lại Hỏi đáp → hiện lại đúng như cũ; `vitest run` qua (test route-aware hiển thị) |
+| G-03 | Soát lại `CaiDatView.vue` so với `Settings.dc.html`: layout 1 cột nội dung full chiều cao, `max-width`/padding khớp prototype, khối "Kết nối đã lưu" đúng dạng card viền nhấn cho kết nối mặc định (không phải bảng) như prototype gốc; sửa phần lệch thực tế phát hiện lúc code (chiều rộng available sau khi G-01/G-02 đổi layout có thể ảnh hưởng) | FE | 2 | G-01, G-02 | So khớp bằng mắt với `Settings.dc.html`: khung nội dung Cài đặt chiếm đúng tỉ lệ còn lại sau sidebar chung, không còn khoảng trắng lệch bất thường do cột thừa; `vitest run` qua |
 
 ## 7. Làn mới: `K` — Crawl URL trong Hỏi đáp
 
@@ -204,6 +245,17 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] V-01 — Component `sora-markdown-preview` (marked + dompurify)
 - [x] V-02 — Nối vào khối markdown trong `HoiDapView.vue`
 - [x] V-03 — Toggle Xem preview / Xem mã nguồn
+- [ ] V-04 — Bug: nút Tải file .md thiếu cho khối markdown LLM tự sinh (không qua D-05)
+
+### Làn H — Sửa lỗi tiêu đề hội thoại
+
+- [ ] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
+
+### Làn G — Sửa lệch giao diện so với prototype (regression R-15)
+
+- [ ] G-01 — Bỏ cột riêng "File trong phiên này" trong HoiDapView
+- [ ] G-02 — Ẩn "Lịch sử hội thoại" ở các màn khác Hỏi đáp
+- [ ] G-03 — Soát lại layout CaiDatView khớp Settings.dc.html
 
 ### Làn T — Thu gọn Tray & Thông báo
 
