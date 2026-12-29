@@ -320,3 +320,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - `docs/release.md` đã thêm mục "Bước một-lần: tạo khoá ký release" — sync `wiki/raw/lo-trinh-v2.md` (không có raw riêng cho release.md, chỉ lo-trinh-v2.md đổi trạng thái).
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-05` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-05/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-06 — IPC CheckForUpdate + event UPDATE_AVAILABLE
+- Thêm `pages/kien-truc-ky-thuat.md` mục "IPC CheckForUpdate() + event UPDATE_AVAILABLE (từ U-06)": quy ước tách hàm map thuần khỏi App để test không cần Updater thật, cách lấy DownloadURL, lưu ý flag `-d` khi chạy `wails3 generate bindings`.
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-06` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-06/{spec,plan,tasks}.md`, `evidence/summary.md`.

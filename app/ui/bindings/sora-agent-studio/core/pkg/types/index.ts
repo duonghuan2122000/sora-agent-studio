@@ -12,5 +12,6 @@ export type {
     HighlightResult,
     Message,
     ModelConnection,
-    RemoteModel
+    RemoteModel,
+    UpdateCheckResult
 } from "./models.js";
