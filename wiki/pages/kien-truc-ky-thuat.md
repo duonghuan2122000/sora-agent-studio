@@ -174,6 +174,16 @@ Trước `X-03`, môi trường cloud không có CLI `wails` nên các IPC metho
 
 **Hiện tại (từ `W-03`, Wails v3)**: `app/ui/wailsjs/` đã xoá hẳn. Binding sinh thật qua CLI `wails3 generate bindings` vào `app/ui/bindings/sora-agent-studio/core/app.ts` + `pkg/types/models.ts` — không còn sửa tay bất kỳ binding nào, kể cả khi thêm IPC method mới. Chi tiết xem [[wails-v3-migration]].
 
+## Nguồn phiên bản duy nhất (`VERSION`, từ `U-01`)
+
+File `VERSION` ở root repo (semver, ví dụ `0.1.0`) là **nguồn sự thật duy nhất** cho số phiên bản app — không hard-code version ở nơi khác trong code Go. `scripts/version.sh` đọc và in nội dung file này, dùng được cả ở CI lẫn build local:
+
+```bash
+wails3 build -tags gtk3 -ldflags "-X main.version=$(./scripts/version.sh)"
+```
+
+`app/core/main.go` có `var version = "dev"` (mặc định khi build không truyền ldflags, ví dụ `go run`/test) — ghi đè bằng `-ldflags "-X main.version=..."` khi build thật. Cờ `--version`/`-version` in version ra stdout rồi thoát ngay (trước khi tạo `application.New`), nên verify được bằng CLI thuần, không cần `xvfb-run`. Khi khởi động bình thường (không cờ), version được log ở mức info. `build/config.yml` (field `info.version`, framework-managed, dùng cho metadata đóng gói native như Info.plist) **chưa** đồng bộ với `VERSION` — nằm ngoài phạm vi `U-01`, cần hạng mục khác trong làn `U` nếu muốn đồng bộ hai nơi.
+
 ## Quy ước state cục bộ view: composable `ref` vs Pinia
 
 Khi lộ trình ghi "Pinia/composable cục bộ của view" (ví dụ `M-04`), ưu tiên composable `ref` đơn giản (ví dụ `useInsightPanel.ts`: `{ visible, toggle, show, hide }`) nếu Pinia **chưa** là dependency của `app/ui` và nhu cầu chỉ là 1-2 biến đơn giản trong phạm vi 1 view — tránh thêm dependency không cần thiết. Chỉ cân nhắc Pinia thật khi state cần chia sẻ giữa nhiều view/component không có quan hệ cha-con trực tiếp.

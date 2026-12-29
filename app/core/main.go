@@ -2,7 +2,9 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"log"
+	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -10,7 +12,19 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// version lấy từ file VERSION ở root repo, ghi đè qua
+// `-ldflags "-X main.version=..."` khi build (xem scripts/version.sh).
+// Mặc định "dev" khi build không truyền ldflags (vd `go run`, test).
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-version") {
+		fmt.Println(version)
+		return
+	}
+
+	log.Printf("sora-agent-studio version %s", version)
+
 	app := application.New(application.Options{
 		Name: "sora-agent-studio",
 		Assets: application.AssetOptions{

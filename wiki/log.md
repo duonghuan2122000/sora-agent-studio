@@ -294,3 +294,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - `pages/kien-truc-ky-thuat.md`: sửa các đoạn mô tả kiến trúc Core↔UI còn nói Wails v2 là hiện trạng (mục "Tách biệt Core↔UI", "Hiện trạng sau N-01", mục binding `wailsjs` tay) — đổi khớp hiện trạng thật sau `W-02`/`W-03` (`RegisterService`, `app/ui/bindings/`, `@wailsio/runtime`), giữ nguyên đoạn lịch sử nhưng gắn nhãn rõ.
 - `docs/lo-trinh-v2.md` đã đánh `✅ W-04` và tick checklist mục 10.
 - Nguồn: `.specify/specs/W-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-01 — Nguồn phiên bản duy nhất (VERSION)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Nguồn phiên bản duy nhất (VERSION, từ U-01)": file `VERSION` ở root, `scripts/version.sh`, cách inject qua ldflags (`-X main.version=...`), cờ `--version` in rồi thoát, ghi chú `build/config.yml` chưa đồng bộ (ngoài phạm vi U-01).
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-01` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-01/{spec,plan,tasks}.md`, `evidence/summary.md`.
