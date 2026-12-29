@@ -609,6 +609,24 @@ func (a *App) ExportMarkdownFile(fileID int64, defaultName string) error {
 	return writeMarkdownToPath(path, content)
 }
 
+// ExportMarkdownContent (V-04) mở hộp thoại lưu file của hệ điều hành và ghi thẳng content
+// (nội dung markdown đã hiển thị trong chat, không gắn với file nào trong DB — ví dụ do LLM
+// tự sinh theo yêu cầu chat) ra đường dẫn người dùng chọn. Khác ExportMarkdownFile (D-05): không
+// có fileID nên không gọi GetOrConvert. Người dùng huỷ hộp thoại → trả về nil, không coi là lỗi.
+func (a *App) ExportMarkdownContent(content, defaultName string) error {
+	path, err := a.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Filename: defaultName,
+	}).PromptForSingleSelection()
+	if err != nil {
+		return fmt.Errorf("mở hộp thoại lưu file: %w", err)
+	}
+	if path == "" {
+		return nil
+	}
+
+	return writeMarkdownToPath(path, content)
+}
+
 // writeMarkdownToPath ghi content ra path, tách riêng khỏi ExportMarkdownFile để
 // unit test được mà không cần Dialog.SaveFileWithOptions (cần GUI thật).
 func writeMarkdownToPath(path, content string) error {

@@ -390,3 +390,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Ẩn thay vì thoát khi đóng cửa sổ (từ T-02)": HandleClosing tách test được, map API Wails v2→v3 (OnBeforeClose → OnWindowEvent).
 - `docs/lo-trinh-v2.md` đã đánh `✅ T-02`. Tick checklist.
 - Nguồn: `.specify/specs/T-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | V-04 — Nút tải file .md cho mọi khối markdown (bugfix)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Nút tải file .md cho mọi khối markdown (từ V-04, bugfix)": BE `ExportMarkdownContent(content, defaultName)` (không cần fileID, khác `ExportMarkdownFile`/D-05); FE `looksLikeMarkdown()` + `downloadMarkdownContent()` trong `HoiDapView.vue`.
+- Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm V-01…V-04.
+- `docs/lo-trinh-v2.md` đã đánh `✅ V-04`. Tick checklist.
+- Nguồn: `.specify/specs/V-04/{spec,plan,tasks}.md`, `evidence/testcases.md`.
