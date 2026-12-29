@@ -230,7 +230,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | --- | --- | --- | --- | --- | --- |
 | ✅ V2-01 | Thiết kế + migration: định nghĩa type `MessageBlock{Type: "text"\|"file", Content string, FileName string}`, `content` lưu `[]MessageBlock` dạng JSON string trong cột `content` hiện có (không đổi tên cột, không cần migration schema vì cột đã là TEXT) — viết hàm `ParseMessageContent`/`SerializeMessageContent` ở `internal/history`, đọc được cả: JSON block mới, plain string cũ (coi là 1 block `text`), string có marker `<!--sora-file:...-->` cũ (V-06, coi là 2 block: `text` + `file`) | BE | 2 | V-06 | Unit test `ParseMessageContent`: input JSON block hợp lệ → parse đúng mảng block; input plain string cũ → trả về `[{type:"text", content: <nguyên văn>}]`; input string có marker cũ → trả về 2 block đúng tên file/nội dung |
 | ✅ V2-02 | Đổi `fileMarkerInstruction` (V-06) sang yêu cầu LLM trả lời đúng JSON mảng block theo schema trên thay vì chèn marker text; `SendMessage` parse JSON từ response LLM (dùng `ParseMessageContent`, có fallback JSON lỗi → 1 block text), serialize lại bằng `SerializeMessageContent` trước khi `SaveMessage`; `ChatReply`/`Message` trả `blocks []MessageBlock` thay cho `content string` đơn (giữ `content` là bản text gộp các block `text` để không vỡ chỗ đang dùng, thêm field mới `blocks`) | BE | 3 | V2-01 | Hỏi LLM tạo file → response JSON đúng 2 block (text dẫn + file); `ChatReply.Blocks` đúng cấu trúc; response JSON sai định dạng (giả lập) → fallback đúng 1 block text, không lỗi/crash; `go test` qua |
-| V2-03 | FE: `HoiDapView.vue` đổi phần render bong bóng chat trả lời của AI sang lặp qua `m.blocks` — block `text` render markdown như cũ, block `file` hiện file chip + mở panel (tái dùng UI của `V-05`/`V-06`, bỏ hẳn `generatedFile`/`extractGeneratedFile`); hội thoại cũ chỉ có `content` (chưa có `blocks`) vẫn hiển thị đúng (FE tự suy ra 1 block `text` khi `blocks` rỗng) | FE | 3 | V2-02 | Mở hội thoại cũ (trước `V2`, chỉ có `content`) → hiện đúng như trước (text hoặc chip tuỳ dữ liệu cũ); hỏi mới sau khi có `V2` → nhiều block render đúng thứ tự, nhiều file trong 1 câu trả lời đều hiện chip riêng; `vitest run` qua |
+| ✅ V2-03 | FE: `HoiDapView.vue` đổi phần render bong bóng chat trả lời của AI sang lặp qua `m.blocks` — block `text` render markdown như cũ, block `file` hiện file chip + mở panel (tái dùng UI của `V-05`/`V-06`, bỏ hẳn `generatedFile`/`extractGeneratedFile`); hội thoại cũ chỉ có `content` (chưa có `blocks`) vẫn hiển thị đúng (FE tự suy ra 1 block `text` khi `blocks` rỗng) | FE | 3 | V2-02 | Mở hội thoại cũ (trước `V2`, chỉ có `content`) → hiện đúng như trước (text hoặc chip tuỳ dữ liệu cũ); hỏi mới sau khi có `V2` → nhiều block render đúng thứ tự, nhiều file trong 1 câu trả lời đều hiện chip riêng; `vitest run` qua |
 
 ## 7b. Làn mới: `L` — Log request/response gửi LLM
 
@@ -320,7 +320,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 - [x] V2-01 — Type `MessageBlock` + parse/serialize content (đọc được định dạng cũ)
 - [x] V2-02 — BE: LLM trả JSON block thay marker text, fallback khi sai định dạng
-- [ ] V2-03 — FE: render bong bóng chat theo `blocks`, tương thích hội thoại cũ
+- [x] V2-03 — FE: render bong bóng chat theo `blocks`, tương thích hội thoại cũ
 
 ### Làn L — Log request/response gửi LLM
 

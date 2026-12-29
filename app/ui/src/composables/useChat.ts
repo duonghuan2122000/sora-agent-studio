@@ -8,6 +8,7 @@ import type {
   CrawledPage,
   GeneratedFile,
   Message,
+  MessageBlock,
   ProcessingStep,
   ProcessingStepEvent,
 } from '../shared/types'
@@ -15,11 +16,13 @@ import type { SessionFileItem } from './useSessionFiles'
 
 /** Message hiển thị trong chat — thêm markdownFile khi là khối trả lời markdown cục bộ (D-05),
  * crawledPage khi câu trả lời có kèm nội dung đã crawl từ URL (K-06), generatedFile khi BE nhận
- * diện AI tự sinh nội dung dạng file kết quả qua chỉ báo cuối response (V-06). */
+ * diện AI tự sinh nội dung dạng file kết quả qua chỉ báo cuối response (V-06, nay suy ra từ
+ * blocks), blocks là danh sách phần (text/file) của câu trả lời AI (V2-02/V2-03). */
 export interface ChatMessage extends Message {
   markdownFile?: { id: number; name: string; content: string; error?: string }
   crawledPage?: CrawledPage
   generatedFile?: GeneratedFile
+  blocks?: MessageBlock[]
 }
 
 const MARKDOWN_INTENT_RE = /markdown|dạng md|định dạng md/i
@@ -132,6 +135,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
         ...reply.message,
         crawledPage: reply.crawledPage ?? undefined,
         generatedFile: reply.generatedFile ?? undefined,
+        blocks: reply.blocks ?? undefined,
       }
       if (streamingIndex !== -1) {
         messages.value.splice(streamingIndex, 1, message)
@@ -200,7 +204,11 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   async function loadConversation(id: number) {
     const detail = await GetConversation(id)
     conversationId.value = detail.conversation.id
-    messages.value = (detail.messages ?? []).map((m) => ({ ...m, generatedFile: m.generatedFile ?? undefined }))
+    messages.value = (detail.messages ?? []).map((m) => ({
+      ...m,
+      generatedFile: m.generatedFile ?? undefined,
+      blocks: m.blocks ?? undefined,
+    }))
     error.value = null
     errorKind.value = null
     lastFailed.value = null

@@ -21,6 +21,8 @@ import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
 import { useConversationHistory } from '../composables/useConversationHistory'
 import { ExportMarkdownFile, ExportMarkdownContent, SelectFiles } from '../../bindings/sora-agent-studio/core/app'
+import { BLOCK_TYPE_FILE, BLOCK_TYPE_TEXT, type MessageBlock } from '../shared/types'
+import type { ChatMessage } from '../composables/useChat'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -42,28 +44,43 @@ function refreshHighlights() {
 
 // V-05: panel bên phải dùng chung giữa "Chỉ số nổi bật" và nội dung file markdown (chip trong
 // bong bóng chat) — chỉ 1 trong 2 mở tại một thời điểm. `filePanelIndex` = index trong `messages`
-// của khối markdownFile đang mở (null = không mở panel file).
+// của message đang mở (null = không mở panel file); `filePanelBlockIndex` = index của block
+// "file" trong message đó (V2-03, null khi là khối markdownFile — không đi qua blocks).
 const filePanelIndex = ref<number | null>(null)
+const filePanelBlockIndex = ref<number | null>(null)
 
-function openFilePanel(i: number) {
+function openFilePanel(i: number, blockIndex: number | null = null) {
   hideInsight()
   filePanelIndex.value = i
+  filePanelBlockIndex.value = blockIndex
 }
 
 function closeFilePanel() {
   filePanelIndex.value = null
+  filePanelBlockIndex.value = null
 }
 
-// V-05/V-06: panel hiện nội dung của khối markdownFile (D-05) hoặc của câu trả lời AI tự sinh
-// markdown mà BE đã nhận diện qua generatedFile (V-06) — tuỳ loại message đang mở.
+// V2-03: câu trả lời AI nhận từ BE theo cấu trúc block (text/file, V2-02); message local-only
+// chưa có `blocks` (bong bóng đang stream, user message) suy ra 1 block text từ `content`.
+function messageBlocks(m: ChatMessage): MessageBlock[] {
+  if (m.blocks && m.blocks.length > 0) return m.blocks
+  return [{ type: BLOCK_TYPE_TEXT, content: m.content }]
+}
+
+// V-05/V2-03: panel hiện nội dung của khối markdownFile (D-05) hoặc của đúng block "file" đang
+// mở trong câu trả lời AI (V2-03, thay generatedFile + stripChatPreamble của V-06).
 function filePanelTitle(): string {
   const m = messages.value[filePanelIndex.value!]
-  return m.markdownFile ? markdownFileName(m.markdownFile.name) : (m.generatedFile?.name ?? '')
+  if (m.markdownFile) return markdownFileName(m.markdownFile.name)
+  if (filePanelBlockIndex.value === null) return ''
+  return messageBlocks(m)[filePanelBlockIndex.value]?.filename ?? ''
 }
 
 function filePanelContent(): string {
   const m = messages.value[filePanelIndex.value!]
-  return m.markdownFile ? m.markdownFile.content : stripChatPreamble(m.content)
+  if (m.markdownFile) return m.markdownFile.content
+  if (filePanelBlockIndex.value === null) return ''
+  return messageBlocks(m)[filePanelBlockIndex.value]?.content ?? ''
 }
 
 function showInsightPanel() {
@@ -136,21 +153,12 @@ function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
 }
 
-// V-04: LLM thường mở đầu bằng câu dẫn chat ("Tuyệt vời! Dưới đây là...") trước khi vào nội
-// dung thật, ngăn cách bằng 1 dòng gạch ngang markdown (--- /***). Bỏ phần dẫn đó khi tải file,
-// chỉ giữ nội dung sau dòng gạch ngang đầu tiên (nếu có) — không đụng nội dung nếu không có.
-const HR_LINE_RE = /^ {0,3}(-{3,}|\*{3,}|_{3,}) *$/m
-function stripChatPreamble(content: string): string {
-  const match = HR_LINE_RE.exec(content)
-  if (!match) return content
-  return content.slice(match.index + match[0].length).replace(/^\s+/, '')
-}
-
-// V-04/V-06: tải nội dung markdown của câu trả lời AI tự sinh (không gắn fileID nào trong DB),
-// khác downloadMarkdown(file) ở trên (D-05, theo fileID đã convert). Tên file lấy từ
-// generatedFile.name do BE nhận diện (V-06), thay tên cố định cũ.
+// V-04/V-06/V2-03: tải nội dung markdown của câu trả lời AI tự sinh (không gắn fileID nào trong
+// DB), khác downloadMarkdown(file) ở trên (D-05, theo fileID đã convert). Nội dung/tên file lấy
+// thẳng từ block "file" (V2-03) — không còn cần tách câu dẫn chat khỏi nội dung thật bằng dòng
+// gạch ngang (V-04) vì giờ đoạn dẫn và file kết quả đã là 2 block riêng biệt.
 function downloadMarkdownContent(content: string, fileName: string) {
-  ExportMarkdownContent(stripChatPreamble(content), fileName).catch(() => {})
+  ExportMarkdownContent(content, fileName).catch(() => {})
 }
 
 // V-03: toggle preview/mã nguồn độc lập theo từng khối markdownFile. `m.id` luôn là 0 (chưa lưu
@@ -276,13 +284,18 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && m.generatedFile && !(sending && i === messages.length - 1)">
-              <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i)">
-                <sora-file-chip :name="m.generatedFile.name" ext="MD" :removable="false" />
-              </button>
-              <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(m.content, m.generatedFile.name)">
-                Tải file .md
-              </button>
+            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage">
+              <template v-for="(b, bi) in messageBlocks(m)" :key="bi">
+                <template v-if="b.type === BLOCK_TYPE_FILE">
+                  <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i, bi)">
+                    <sora-file-chip :name="b.filename ?? ''" ext="MD" :removable="false" />
+                  </button>
+                  <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(b.content, b.filename ?? '')">
+                    Tải file .md
+                  </button>
+                </template>
+                <div v-else class="sora-hoi-dap__markdown" v-html="renderMarkdown(b.content)" />
+              </template>
             </template>
             <template v-else-if="m.role === 'assistant'">
               <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
