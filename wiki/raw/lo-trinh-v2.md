@@ -155,6 +155,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
+| ✅ H-02 | `HoiDapView.vue` đang hard-code tiêu đề khung chat ("Tóm tắt báo cáo Q4", còn sót từ prototype) — đổi sang hiện đúng tiêu đề hội thoại đang mở, lấy từ `historyItems` (đã có `title` từ BE, `H-01`); hội thoại mới chưa lưu thì hiện tiêu đề mặc định | FE | 1 | H-01 (hđ) | Mở 1 hội thoại bất kỳ trong "Lịch sử hội thoại" → tiêu đề khung chat đúng tiêu đề hội thoại đó; tạo hội thoại mới gửi câu hỏi đầu tiên → tiêu đề khung chat đổi đúng theo tiêu đề vừa sinh; `vitest run` qua |
 
 ## 6c. Làn mới: `G` — Sửa lệch giao diện so với prototype (regression sau R-15)
 
@@ -292,6 +293,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 ### Làn H — Sửa lỗi tiêu đề hội thoại
 
 - [x] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
+- [x] H-02 — Tiêu đề khung chat theo đúng hội thoại đang mở, không còn hard-code
 
 ### Làn G — Sửa lệch giao diện so với prototype (regression R-15)
 

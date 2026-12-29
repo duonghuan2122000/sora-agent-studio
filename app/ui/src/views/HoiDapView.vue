@@ -139,10 +139,16 @@ const draft = ref('')
 
 // R-15: "Lịch sử hội thoại" + nút "Phiên hỏi đáp mới" đã chuyển lên AppShell (cấp menu chính);
 // ở đây chỉ còn việc mở đúng hội thoại/reset khi AppShell báo qua state dùng chung.
-const { activeConversationId, pendingConversationId, pendingNonce, newSessionNonce, loadHistory } =
+const { activeConversationId, pendingConversationId, pendingNonce, newSessionNonce, loadHistory, historyItems } =
   useConversationHistory()
 onMounted(loadHistory)
 watch(conversationId, (id) => { activeConversationId.value = id }, { immediate: true })
+
+// H-02: tiêu đề khung chat theo đúng hội thoại đang mở (historyItems đã có title từ BE, H-01
+// sửa title không còn vỡ ký tự); hội thoại mới/chưa lưu → tiêu đề mặc định.
+const conversationTitle = computed(
+  () => historyItems.value.find((c) => c.id === conversationId.value)?.title || 'Phiên hỏi đáp mới',
+)
 
 // R-15: AppShell có thể tăng pendingNonce trước khi HoiDapView mount (bấm lịch sử từ màn khác,
 // điều hướng sang mới mount) — nên vừa xử lý khi mount (nếu còn pending), vừa khi nonce đổi lúc
@@ -275,7 +281,7 @@ function onModelSelect(id: string) {
 
     <section class="sora-hoi-dap__main">
       <header class="sora-hoi-dap__header">
-        <div class="sora-hoi-dap__title">Tóm tắt báo cáo Q4</div>
+        <div class="sora-hoi-dap__title">{{ conversationTitle }}</div>
         <context-usage-badge class="sora-hoi-dap__context-usage" :used="contextUsage.used" :total="contextUsage.total" />
         <button
           type="button"

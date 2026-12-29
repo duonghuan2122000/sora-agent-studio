@@ -93,7 +93,8 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(false)
     expect(wrapper.find('.sora-hoi-dap__history').exists()).toBe(false)
 
-    expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Tóm tắt báo cáo Q4')
+    // H-02: phiên mới chưa mở hội thoại nào → tiêu đề mặc định, không còn hard-code
+    expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Phiên hỏi đáp mới')
     expect(wrapper.find('.sora-hoi-dap__model-select select').exists()).toBe(true)
 
     expect(wrapper.find('.sora-hoi-dap__input-bar textarea').exists()).toBe(true)
@@ -114,6 +115,8 @@ describe('HoiDapView', () => {
     expect(getConversationMock).toHaveBeenCalledWith(2)
     expect(wrapper.find('.sora-chat-bubble').text()).toContain('Nội dung cũ')
     expect(useConversationHistory().activeConversationId.value).toBe(2)
+    // H-02: tiêu đề khung chat đổi đúng theo tiêu đề hội thoại vừa mở
+    expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('So sánh 2 bảng Excel chi phí')
   })
 
   it('bugfix: mở lại hội thoại cũ có blocks (BE tự tái tạo từ định dạng cũ) từ GetConversation → vẫn hiện đúng đoạn text + file chip (V-06/V2-03)', async () => {
@@ -750,6 +753,23 @@ describe('HoiDapView', () => {
     await flushPromises()
 
     expect(chatEl.scrollTop).toBe(0)
+  })
+
+  it('gửi câu hỏi đầu tiên trong phiên mới → sau khi hội thoại được tạo, tiêu đề khung chat đổi theo title vừa sinh (H-02)', async () => {
+    sendMessageMock.mockResolvedValueOnce({
+      message: { id: 10, conversationId: 3, role: 'assistant', content: 'trả lời', createdAt: 'x' },
+      contextUsage: { used: 5, total: 8192 },
+    })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Phiên hỏi đáp mới')
+
+    listConversationsMock.mockResolvedValueOnce([
+      { id: 3, title: 'Câu hỏi đầu tiên vừa gửi', createdAt: '', updatedAt: '' },
+    ])
+    await askQuestion(wrapper, 'Câu hỏi đầu tiên vừa gửi')
+
+    expect(wrapper.find('.sora-hoi-dap__title').text()).toBe('Câu hỏi đầu tiên vừa gửi')
   })
 
   it('kéo handle resize panel bên phải → width đổi đúng theo chiều kéo, giữ qua lần mở panel khác trong phiên (V-07)', async () => {

@@ -399,6 +399,11 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 - Sửa thành `title := strings.TrimSpace(content); if runes := []rune(title); len(runes) > 80 { title = string(runes[:80]) }` — trim trước, cắt theo **rune** (không byte), giữ nguyên ngưỡng 80 ký tự.
 - Chỉ sửa đúng đoạn sinh `title`, không đụng logic lưu message/luồng `SendMessage` khác; không hồi tố tiêu đề hội thoại cũ đã lưu trước đó.
 
+### `H-02` — Tiêu đề khung chat theo đúng hội thoại đang mở
+
+- `HoiDapView.vue` có `<div class="sora-hoi-dap__title">Tóm tắt báo cáo Q4</div>` hard-code sót từ prototype, không đổi theo hội thoại thật.
+- Sửa: lấy thêm `historyItems` từ `useConversationHistory()` (đã có sẵn, `Conversation[]` kèm `title`); `conversationTitle` computed tìm phần tử có `id === conversationId.value`, không thấy (hội thoại mới chưa lưu) → `'Phiên hỏi đáp mới'`. Không thêm state/API mới.
+
 ### `V2-02` — `SendMessage`/`GetConversation` đổi sang dùng `MessageBlock`
 
 - `MessageBlock`/`BlockTypeText`/`BlockTypeFile` **chuyển từ `internal/history` sang `pkg/types`** — giờ đi qua IPC (`ChatReply.Blocks`, `Message.Blocks`), nên phải định nghĩa ở `pkg/types` (mirror `types.ts`) theo quy ước dự án, không còn ở `internal/history` (tránh định nghĩa lặp). `internal/history/content.go` dùng `types.MessageBlock`.

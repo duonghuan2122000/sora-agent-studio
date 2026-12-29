@@ -464,3 +464,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - `SaveMessage` (app.go) sinh title: trim khoảng trắng + cắt theo rune thay byte, tránh vỡ ký tự tiếng Việt có dấu.
 - `docs/lo-trinh-v2.md` đánh `✅ H-01`.
 - Nguồn: `.specify/specs/H-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | H-02: Tiêu đề khung chat hết hard-code
+
+- `HoiDapView.vue` thêm `conversationTitle` computed từ `historyItems` (useConversationHistory), thay chữ cứng "Tóm tắt báo cáo Q4".
+- `docs/lo-trinh-v2.md` đánh `✅ H-02`.
+- Nguồn: `.specify/specs/H-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
