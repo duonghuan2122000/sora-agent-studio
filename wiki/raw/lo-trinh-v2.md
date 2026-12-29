@@ -160,7 +160,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| K-01 | Hợp đồng: regex/hàm nhận diện URL `http(s)://` hợp lệ trong câu hỏi (`internal/webcrawl` phía BE dùng khi ghép vào `SendMessage`; phía FE chỉ cần biết tên sự kiện/field nếu cần hiện UI riêng — không bắt buộc field mới trong `types.go`/`types.ts` nếu tái dùng đúng field `content` của message) | N (hợp đồng) | 1 | M-08 (hđ) | Unit test hàm nhận diện URL: khớp đúng `http://`/`https://` hợp lệ, không khớp chuỗi không phải URL (vd domain không có scheme, email) |
+| ✅ K-01 | Hợp đồng: regex/hàm nhận diện URL `http(s)://` hợp lệ trong câu hỏi (`internal/webcrawl` phía BE dùng khi ghép vào `SendMessage`; phía FE chỉ cần biết tên sự kiện/field nếu cần hiện UI riêng — không bắt buộc field mới trong `types.go`/`types.ts` nếu tái dùng đúng field `content` của message) | N (hợp đồng) | 1 | M-08 (hđ) | Unit test hàm nhận diện URL: khớp đúng `http://`/`https://` hợp lệ, không khớp chuỗi không phải URL (vd domain không có scheme, email) |
 | K-02 | Fetcher: `internal/webcrawl` gọi HTTP GET tới URL (K-01) với timeout cấu hình được, giới hạn kích thước response (đọc vượt ngưỡng thì dừng và báo lỗi rõ ràng), chặn SSRF — chỉ cho `http`/`https`, resolve DNS rồi chặn IP loopback/private/link-local trước khi connect | BE | 3 | K-01 | Unit test (mock HTTP server local): fetch thành công trả đúng nội dung; vượt kích thước giới hạn → lỗi rõ ràng, không đọc hết response; URL trỏ tới loopback/private IP (giả lập resolver) → bị chặn, không gọi request thật |
 | K-03 | Extractor: parse HTML (K-02) → trích tiêu đề + nội dung chính (bỏ `script`/`style`/`nav`/`footer`/quảng cáo) → convert sang Markdown cơ bản (heading/đoạn/list), dùng thư viện parse HTML (vd `golang.org/x/net/html` hoặc `goquery`) | BE | 3 | K-02 | `internal/webcrawl/extract.go`; unit test với HTML mẫu (có nav/footer/script rác) → output Markdown chỉ còn tiêu đề + nội dung chính, không còn thẻ HTML |
 | K-04 | Cache: migration bảng `web_pages` (`url`, `title`, `md_content`, `fetched_at`); hàm `GetOrCrawl(url)` — trả cache nếu còn trong TTL cấu hình được, crawl mới (K-02+K-03) nếu chưa có/đã hết hạn | BE | 2 | K-03, N-02 (hđ) | Unit test: crawl lần đầu ghi cache; gọi lại trong TTL đọc cache không crawl lại (đếm số lần gọi fetcher); hết TTL → crawl lại |
@@ -217,7 +217,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn K — Crawl URL trong Hỏi đáp
 
-- [ ] K-01 — Hợp đồng nhận diện URL trong câu hỏi
+- [x] K-01 — Hợp đồng nhận diện URL trong câu hỏi
 - [ ] K-02 — Fetcher HTTP (timeout + giới hạn kích thước + chặn SSRF)
 - [ ] K-03 — Extractor HTML → Markdown (trích nội dung chính)
 - [ ] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
