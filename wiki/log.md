@@ -17,6 +17,13 @@ Bootstrap wiki tại `wiki/` (repo `duonghuan2122000/sora-agent-studio`). Ingest
 - Sửa `pages/kien-truc-ky-thuat.md` mục "File chip gọn + panel bên phải...": nêu rõ áp dụng cho cả `markdownFile` lẫn AI tự sinh (`filePanelTitle()`/`filePanelContent()` chọn nguồn theo message).
 - Nguồn: `.specify/specs/V-05/evidence/testcases.md` (mục "Bổ sung sau review").
 
+## [2026-12-29] fix | V-05 — hiện chip theo ý định câu hỏi, không theo cú pháp trả lời
+
+- Phát hiện sau review user: hầu hết câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...), dùng `looksLikeMarkdown(m.content)` khiến chip hiện tràn lan dù người dùng không yêu cầu file.
+- Sửa: bỏ `looksLikeMarkdown`, thêm `wantsMarkdownFile(userContent)`/`precedingUserWantsMarkdownFile(i)` — chỉ hiện chip khi **câu hỏi liền trước** chứa `.md`/`markdown`.
+- Cập nhật `pages/kien-truc-ky-thuat.md` mục "File chip gọn + panel bên phải...": thêm mục "Quy ước quan trọng (sửa sau review)".
+- Nguồn: `.specify/specs/V-05/evidence/testcases.md`.
+
 Ghi chú phát hiện khi ingest: sơ đồ cây thư mục trong `docs/cong-nghe.md` mục 2 vẫn còn sót tên thư mục cũ `be/`/`fe/` (đáng lẽ đã đổi thành `core/`/`ui/` ở lần đổi tên trước) — đã sửa trực tiếp trong `docs/cong-nghe.md` trước khi ingest, để wiki không kế thừa thông tin sai.
 
 Trạng thái dự án tại thời điểm này: giai đoạn tài liệu/kế hoạch, chưa có hạng mục nào trong `lo-trinh.md` được đánh dấu `🚧`/`✅`, chưa có code trong `app/core`/`app/ui`.

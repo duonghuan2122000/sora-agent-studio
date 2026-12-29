@@ -37,6 +37,14 @@ Phát hiện: lộ trình V-05 ghi rõ phạm vi gồm "file `.md` kết quả, 
 - **Test**: `câu trả lời AI tự sinh markdown → bong bóng chỉ hiện file chip, bấm chip mở panel đúng nội dung đã bỏ câu dẫn (V-05)` — PASS
 - `npx vitest run`: 29 file / 151 test PASS; `vue-tsc --noEmit`: pass
 
+## Bổ sung sau review: hiện chip theo ý định câu hỏi, không theo cú pháp trả lời
+
+Phát hiện: hầu hết câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...), `looksLikeMarkdown(m.content)` cũ khiến file chip hiện tràn lan dù người dùng không yêu cầu xuất file. Sửa: bỏ `looksLikeMarkdown`, thêm `wantsMarkdownFile(userContent)` (regex `\.md\b|\bmarkdown\b`) + `precedingUserWantsMarkdownFile(i)` kiểm tra đúng câu hỏi ngay trước message `i` — chỉ hiện chip khi người dùng chủ động yêu cầu file `.md`/markdown.
+
+- **Test**: `render markdown thật cho câu trả lời AI, giữ text thuần cho câu hỏi user, và sanitize HTML nguy hiểm (R-08)` — khôi phục về kiểm tra render inline (câu hỏi không yêu cầu file); PASS
+- **Test**: `câu hỏi không yêu cầu file .md/markdown → dù trả lời có cú pháp markdown vẫn render inline, không hiện file chip (V-05)` — PASS
+- `npx vitest run`: 29 file / 152 test PASS; `vue-tsc --noEmit`: pass
+
 ## T007 — Build & test tổng hợp
 
 ```

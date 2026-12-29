@@ -136,11 +136,19 @@ function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
 }
 
-// V-04: nhận diện câu trả lời của AI "đủ là markdown" (heading/bảng/danh sách/in đậm) để
-// quyết định hiện nút tải — tránh hiện nút ở mọi câu trả lời text thuần không có cấu trúc.
-const MARKDOWN_SYNTAX_RE = /^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s|\*\*[^*]+\*\*|^\s*\|.+\|\s*$/m
-function looksLikeMarkdown(content: string): boolean {
-  return MARKDOWN_SYNTAX_RE.test(content)
+// V-04/V-05: đa số câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...) nên không
+// thể dựa vào nội dung câu trả lời để quyết định hiện file chip/nút tải — chỉ hiện khi CÂU HỎI
+// của người dùng thật sự yêu cầu xuất ra file .md/markdown (ví dụ "tạo file .md", "xuất dạng
+// markdown"), không phải mọi câu trả lời có định dạng markdown.
+const WANTS_MARKDOWN_FILE_RE = /\.md\b|\bmarkdown\b/i
+function wantsMarkdownFile(userContent: string): boolean {
+  return WANTS_MARKDOWN_FILE_RE.test(userContent)
+}
+
+// V-05: xét đúng câu hỏi ngay trước câu trả lời AI tại index i (không xét cả lịch sử).
+function precedingUserWantsMarkdownFile(i: number): boolean {
+  const prev = messages.value[i - 1]
+  return prev?.role === 'user' && wantsMarkdownFile(prev.content)
 }
 
 // V-04: LLM thường mở đầu bằng câu dẫn chat ("Tuyệt vời! Dưới đây là...") trước khi vào nội
@@ -282,7 +290,7 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && looksLikeMarkdown(m.content) && !(sending && i === messages.length - 1)">
+            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && precedingUserWantsMarkdownFile(i) && !(sending && i === messages.length - 1)">
               <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i)">
                 <sora-file-chip :name="'cau-tra-loi.md'" ext="MD" :removable="false" />
               </button>
