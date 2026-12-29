@@ -304,3 +304,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Workflow build đa nền tảng (.github/workflows/release.yml, từ U-02)": trigger workflow_dispatch thủ công, input version tuỳ chọn (fallback scripts/version.sh), 3 job Linux/macOS/Windows, cách cài wails3 CLI trong CI, giới hạn chưa chạy thật trên GitHub (chỉ validate actionlint).
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-02` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-03 — Job release tạo GitHub Release
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Job release tạo GitHub Release (từ U-03)": job `release` phụ thuộc 3 job build, download artifact, `gh release create --generate-notes`, không draft/prerelease, giới hạn chưa xử lý trùng tag.
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-03` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-03/{spec,plan,tasks}.md`, `evidence/summary.md`.

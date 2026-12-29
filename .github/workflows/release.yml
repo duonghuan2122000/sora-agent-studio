@@ -17,6 +17,8 @@ env:
 jobs:
   build-linux:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
     steps:
       - uses: actions/checkout@v4
 
@@ -125,3 +127,38 @@ jobs:
         with:
           name: sora-agent-studio-windows
           path: app/core/bin/sora-agent-studio.exe
+
+  release:
+    needs: [build-linux, build-macos, build-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sora-agent-studio-linux
+          path: dist/linux
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sora-agent-studio-macos
+          path: dist/macos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sora-agent-studio-windows
+          path: dist/windows
+
+      - name: Tạo GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build-linux.outputs.version }}
+        run: |
+          gh release create "v${VERSION}" \
+            --title "v${VERSION}" \
+            --generate-notes \
+            dist/linux/sora-agent-studio \
+            dist/macos/sora-agent-studio \
+            dist/windows/sora-agent-studio.exe
