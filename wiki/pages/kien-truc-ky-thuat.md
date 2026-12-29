@@ -290,3 +290,7 @@ Tách logic render markdown của `renderMarkdown()` (`HoiDapView.vue`, `R-08`: 
 Khối `markdownFile` (`V-02`) thêm toggle 2 lựa chọn (`sora-tabs`, không tạo component mới) để chuyển giữa "Preview" (đã render qua `sora-markdown-preview`) và "Mã nguồn" (`<pre>` text thô, có class `--source` giữ `white-space: pre-wrap`).
 
 **Quy ước mới**: trạng thái toggle lưu trong `Record<number, string>` theo **index trong mảng `messages`**, không theo `message.id` — vì các message sinh ra từ nhánh "xem markdown" cục bộ trong `useChat.ts` luôn có `id = 0` (không lưu vào lịch sử hội thoại qua DB), nên dùng `id` làm key sẽ khiến nhiều khối markdown trong cùng phiên chia sẻ nhầm cùng một trạng thái toggle.
+
+## Package `internal/webcrawl` — nhận diện URL trong câu hỏi (từ `K-01`)
+
+Khởi tạo package mới `internal/webcrawl` (làn `K` — Crawl URL trong `docs/lo-trinh-v2.md`). `ExtractURL(text string) (string, bool)` tìm URL `http(s)://` đầu tiên trong một chuỗi (regex `https?://[^\s<>"']+`), rồi trim các dấu câu/ngoặc bao quanh thường dính vào cuối URL khi gõ trong câu (`.,;:!?)]}'"`). Chỉ xử lý 1 URL đầu tiên — nhiều URL trong cùng câu hỏi ngoài phạm vi `K-01`. Không thêm field/event mới trong `types.go`/`events.go` — hàm dùng nội bộ BE, sẽ gọi ở `K-05` khi ghép vào `SendMessage`.
