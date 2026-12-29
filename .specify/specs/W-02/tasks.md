@@ -11,4 +11,4 @@
 - [x] T009 Kiểm tra: `go build -tags gtk3 ./...`, `go test -tags gtk3 ./...`, `go vet -tags gtk3 ./...` trong `app/core` pass; không sửa `app_test.go`/`app_export_test.go`
 - [ ] T010 Kiểm tra: `golangci-lint run` trong `app/core` — 11 lỗi có sẵn ở `internal/connections`, `internal/files`, `internal/parser` (không thuộc app.go/main.go; xử lý riêng)
 - [x] T011 Ghi bằng chứng vào `.specify/specs/W-02/evidence/summary.md`; ghi rõ phần chưa chạy được (`wails3 dev`)
-- [ ] T012 `wails3 dev` chạy được: cần scaffold `build/config.yml` + Taskfile v3 và xử lý `dir: frontend` (FE ở `app/ui`) — **chặn, chuyển sang W-03/W-04 hoặc quyết định layout**
+- [x] T012 Scaffold `app/core/build/` + `Taskfile.yml` v3 (từ `wails3 init`, chỉnh `dir: frontend` → `dir: ../ui`, bỏ `build/android`+`.go` của `build/ios` vì project không nhắm mobile), thêm `build:dev` script FE, xác nhận `wails3 dev` qua `xvfb-run` chạy ổn định >120s

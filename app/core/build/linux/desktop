@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=sora-agent-studio
+Comment=Sora Agent Studio
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/sora-agent-studio %u
+Terminal=false
+Type=Application
+Icon=sora-agent-studio
+Categories=Utility;
+StartupWMClass=sora-agent-studio
+
+ 
