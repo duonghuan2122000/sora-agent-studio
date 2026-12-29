@@ -289,6 +289,19 @@ Tách logic render markdown của `renderMarkdown()` (`HoiDapView.vue`, `R-08`: 
 
 Khối `markdownFile` (`V-02`) thêm toggle 2 lựa chọn (`sora-tabs`, không tạo component mới) để chuyển giữa "Preview" (đã render qua `sora-markdown-preview`) và "Mã nguồn" (`<pre>` text thô, có class `--source` giữ `white-space: pre-wrap`).
 
+## Nút tải file .md cho mọi khối markdown (từ `V-04`, bugfix)
+
+**Bug phát hiện**: nút "Tải file .md" (`V-02`) chỉ gắn theo khối `m.markdownFile` (nguồn từ file đã convert, `D-05`), gọi `ExportMarkdownFile(fileID, name)` lấy lại nội dung qua `GetOrConvert(fileID)`. Câu trả lời do LLM tự sinh nội dung markdown theo yêu cầu chat (nhánh `role === 'assistant'`, `v-html="renderMarkdown(...)"`, `R-08`) không có `fileID` nào trong DB nên không có nút tải — người dùng không có cách lưy file `.md` AI vừa tạo ra.
+
+**Sửa**:
+
+- BE: thêm `App.ExportMarkdownContent(content, defaultName string) error` (`app/core/app.go`) — cùng pattern `ExportMarkdownFile` (mở `Dialog.SaveFileWithOptions`, ghi qua `writeMarkdownToPath` dùng chung) nhưng nhận thẳng `content`, không gọi `GetOrConvert`/không cần `fileID`.
+- FE (`HoiDapView.vue`): thêm `looksLikeMarkdown(content): boolean` (regex heading `^#{1,6} `/bảng `|...|`/danh sách `- `, `1. `/in đậm `**...**`) để quyết định có "đủ là markdown" hay không — tránh hiện nút tải ở mọi câu trả lời text thuần; thêm `downloadMarkdownContent(content)` gọi `ExportMarkdownContent` với tên mặc định cố định (`cau-tra-loi.md`). Nút chỉ hiện khi `looksLikeMarkdown(m.content)` **và** không phải đang stream dở (`!(sending && i === messages.length - 1)`, cùng điều kiện dùng cho nút "Xem chỉ số nổi bật").
+- LLM thường mở đầu câu trả lời bằng lời dẫn chat ("Tuyệt vời! Dưới đây là...") trước nội dung thật, ngăn cách bằng 1 dòng gạch ngang markdown (`---`/`***`/`___`). `downloadMarkdownContent` gọi `stripChatPreamble(content)` trước khi xuất file — cắt bỏ phần trước dòng gạch ngang đầu tiên (nếu có), giữ nguyên nội dung nếu không tìm thấy dòng gạch ngang nào.
+- Nhánh `markdownFile`/`crawledPage` không đổi — `ExportMarkdownFile` vẫn dùng theo `fileID` như cũ, hai luồng tải song song tồn tại (khác input: `fileID` vs `content` trực tiếp).
+
+**Quy ước mới**: khi cần "tải nội dung markdown bất kỳ ra file" mà không có bản ghi file trong DB, dùng `ExportMarkdownContent(content, defaultName)` — không ép mọi trường hợp phải đi qua `fileID`/`GetOrConvert`.
+
 **Quy ước mới**: trạng thái toggle lưu trong `Record<number, string>` theo **index trong mảng `messages`**, không theo `message.id` — vì các message sinh ra từ nhánh "xem markdown" cục bộ trong `useChat.ts` luôn có `id = 0` (không lưu vào lịch sử hội thoại qua DB), nên dùng `id` làm key sẽ khiến nhiều khối markdown trong cùng phiên chia sẻ nhầm cùng một trạng thái toggle.
 
 ## Package `internal/webcrawl` — nhận diện URL trong câu hỏi (từ `K-01`)

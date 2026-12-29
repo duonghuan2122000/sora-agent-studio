@@ -16,6 +16,7 @@ const listConnectionsMock = vi.fn(async () => [] as unknown[])
 const setDefaultConnectionMock = vi.fn()
 const getOrConvertMock = vi.fn(async (id: number) => { void id; return '' })
 const exportMarkdownFileMock = vi.fn(async (id: number, name: string) => { void id; void name })
+const exportMarkdownContentMock = vi.fn(async (content: string, name: string) => { void content; void name })
 
 vi.mock('@wailsio/runtime', () => ({
   Events: {
@@ -48,6 +49,7 @@ vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   GetConversation: (id: number) => getConversationMock(id),
   GetOrConvert: (id: number) => getOrConvertMock(id),
   ExportMarkdownFile: (id: number, name: string) => exportMarkdownFileMock(id, name),
+  ExportMarkdownContent: (content: string, name: string) => exportMarkdownContentMock(content, name),
 }))
 
 function emit(event: string, payload: unknown) {
@@ -412,6 +414,59 @@ describe('HoiDapView', () => {
 
     await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
     expect(exportMarkdownFileMock).toHaveBeenCalledWith(5, 'bao-cao.md')
+  })
+
+  it('câu trả lời AI tự sinh markdown (không qua file) → hiện nút Tải file .md, tải đúng nội dung gốc (V-04)', async () => {
+    const reply: Message = {
+      id: 2,
+      conversationId: 9,
+      role: 'assistant',
+      content: '## Tóm tắt\n\n| A | B |\n|---|---|\n| 1 | 2 |',
+      createdAt: 'x',
+    }
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    const links = bubbles[1].findAll('.sora-hoi-dap__insight-link')
+    const downloadBtn = links.find((b) => b.text() === 'Tải file .md')
+    expect(downloadBtn).toBeTruthy()
+
+    await downloadBtn!.trigger('click')
+    expect(exportMarkdownContentMock).toHaveBeenCalledWith(reply.content, 'cau-tra-loi.md')
+  })
+
+  it('câu trả lời AI có câu dẫn chat trước dòng gạch ngang → tải file bỏ phần dẫn, chỉ giữ nội dung thật (V-04)', async () => {
+    const content = 'Tuyệt vời! Dưới đây là file markdown.\n\n---\n\n## Tóm tắt\n\nNội dung thật.'
+    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content, createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    const links = bubbles[1].findAll('.sora-hoi-dap__insight-link')
+    const downloadBtn = links.find((b) => b.text() === 'Tải file .md')
+    await downloadBtn!.trigger('click')
+
+    expect(exportMarkdownContentMock).toHaveBeenCalledWith('## Tóm tắt\n\nNội dung thật.', 'cau-tra-loi.md')
+  })
+
+  it('câu trả lời AI text thuần không có cú pháp markdown → không hiện nút Tải file .md (V-04)', async () => {
+    const reply: Message = {
+      id: 2,
+      conversationId: 9,
+      role: 'assistant',
+      content: 'Hôm nay là thứ Ba.',
+      createdAt: 'x',
+    }
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'hôm nay là thứ mấy?')
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    const links = bubbles[1].findAll('.sora-hoi-dap__insight-link')
+    expect(links.some((b) => b.text() === 'Tải file .md')).toBe(false)
   })
 
   it('toggle preview/mã nguồn trên khối markdown file, độc lập giữa 2 khối (V-03)', async () => {

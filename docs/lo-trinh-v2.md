@@ -105,7 +105,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ V-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
 | ✅ V-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (V-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | V-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
 | ✅ V-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (V-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | V-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
-| V-04 | Bug: nút "Tải file .md" (V-02) chỉ gắn theo khối markdown có nguồn từ file đã convert (`D-05`); câu trả lời do LLM tự sinh nội dung markdown theo yêu cầu chat (vd "tạo file .md tổng hợp...") không đi qua `D-05` nên không có nút tải. Sửa `sora-markdown-preview`/`HoiDapView.vue`: mọi khối nội dung được render bởi `sora-markdown-preview` (bất kể nguồn gốc D-05 hay message text thường được nhận diện là markdown) đều hiện nút "Tải file .md", sinh file từ đúng nội dung markdown đang hiển thị | FE | 2 | V-01, V-02 | Hỏi LLM tạo nội dung markdown bất kỳ (không upload file) → khối trả lời hiện nút "Tải file .md"; bấm tải ra đúng nội dung markdown đó; khối từ `D-05` vẫn tải đúng như cũ; `vitest run` qua |
+| ✅ V-04 | Bug: nút "Tải file .md" (V-02) chỉ gắn theo khối markdown có nguồn từ file đã convert (`D-05`); câu trả lời do LLM tự sinh nội dung markdown theo yêu cầu chat (vd "tạo file .md tổng hợp...") không đi qua `D-05` nên không có nút tải. Sửa `sora-markdown-preview`/`HoiDapView.vue`: mọi khối nội dung được render bởi `sora-markdown-preview` (bất kể nguồn gốc D-05 hay message text thường được nhận diện là markdown) đều hiện nút "Tải file .md", sinh file từ đúng nội dung markdown đang hiển thị | FE | 2 | V-01, V-02 | Hỏi LLM tạo nội dung markdown bất kỳ (không upload file) → khối trả lời hiện nút "Tải file .md"; bấm tải ra đúng nội dung markdown đó; khối từ `D-05` vẫn tải đúng như cũ; `vitest run` qua |
 
 ## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
 
@@ -245,7 +245,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] V-01 — Component `sora-markdown-preview` (marked + dompurify)
 - [x] V-02 — Nối vào khối markdown trong `HoiDapView.vue`
 - [x] V-03 — Toggle Xem preview / Xem mã nguồn
-- [ ] V-04 — Bug: nút Tải file .md thiếu cho khối markdown LLM tự sinh (không qua D-05)
+- [x] V-04 — Bug: nút Tải file .md thiếu cho khối markdown LLM tự sinh (không qua D-05)
 
 ### Làn H — Sửa lỗi tiêu đề hội thoại
 

@@ -20,7 +20,7 @@ import { useSessionFiles } from '../composables/useSessionFiles'
 import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
 import { useConversationHistory } from '../composables/useConversationHistory'
-import { ExportMarkdownFile, SelectFiles } from '../../bindings/sora-agent-studio/core/app'
+import { ExportMarkdownFile, ExportMarkdownContent, SelectFiles } from '../../bindings/sora-agent-studio/core/app'
 
 const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
 
@@ -106,6 +106,29 @@ function markdownFileName(name: string): string {
 
 function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
+}
+
+// V-04: nhận diện câu trả lời của AI "đủ là markdown" (heading/bảng/danh sách/in đậm) để
+// quyết định hiện nút tải — tránh hiện nút ở mọi câu trả lời text thuần không có cấu trúc.
+const MARKDOWN_SYNTAX_RE = /^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s|\*\*[^*]+\*\*|^\s*\|.+\|\s*$/m
+function looksLikeMarkdown(content: string): boolean {
+  return MARKDOWN_SYNTAX_RE.test(content)
+}
+
+// V-04: LLM thường mở đầu bằng câu dẫn chat ("Tuyệt vời! Dưới đây là...") trước khi vào nội
+// dung thật, ngăn cách bằng 1 dòng gạch ngang markdown (--- /***). Bỏ phần dẫn đó khi tải file,
+// chỉ giữ nội dung sau dòng gạch ngang đầu tiên (nếu có) — không đụng nội dung nếu không có.
+const HR_LINE_RE = /^ {0,3}(-{3,}|\*{3,}|_{3,}) *$/m
+function stripChatPreamble(content: string): string {
+  const match = HR_LINE_RE.exec(content)
+  if (!match) return content
+  return content.slice(match.index + match[0].length).replace(/^\s+/, '')
+}
+
+// V-04: tải nội dung markdown của câu trả lời AI tự sinh (không gắn fileID nào trong DB),
+// khác downloadMarkdown(file) ở trên (D-05, theo fileID đã convert).
+function downloadMarkdownContent(content: string) {
+  ExportMarkdownContent(stripChatPreamble(content), 'cau-tra-loi.md').catch(() => {})
 }
 
 // V-03: toggle preview/mã nguồn độc lập theo từng khối markdownFile. `m.id` luôn là 0 (chưa lưu
@@ -231,7 +254,17 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <div v-if="m.role === 'assistant'" class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
+            <template v-if="m.role === 'assistant'">
+              <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
+              <button
+                v-if="!m.markdownFile && !m.crawledPage && looksLikeMarkdown(m.content) && !(sending && i === messages.length - 1)"
+                type="button"
+                class="sora-hoi-dap__insight-link"
+                @click="downloadMarkdownContent(m.content)"
+              >
+                Tải file .md
+              </button>
+            </template>
             <template v-else>{{ m.content }}</template>
             <template v-if="m.markdownFile">
               <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
