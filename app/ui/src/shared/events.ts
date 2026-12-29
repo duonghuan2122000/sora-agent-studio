@@ -4,7 +4,7 @@
 // 1. Tên hằng số TS dùng UPPER_SNAKE_CASE (vd: CONVERSATION_CREATED).
 // 2. Giá trị chuỗi dùng dạng "domain:action" (vd: "conversation:created") để tránh đụng tên
 //    khi số lượng event tăng lên.
-// 3. Không hard-code chuỗi tên event ở nơi gọi EventsOn/EventsEmit (wailsjs/runtime) — luôn
+// 3. Không hard-code chuỗi tên event ở nơi gọi On/Emit (@wailsio/runtime) — luôn
 //    dùng hằng số ở đây.
 // 4. Mỗi hằng số thêm ở file này PHẢI thêm hằng số tương ứng (cùng giá trị chuỗi) ở
 //    app/core/pkg/events/events.go, đặt tên theo PascalCase.

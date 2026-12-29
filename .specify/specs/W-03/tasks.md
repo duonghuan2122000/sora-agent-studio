@@ -1,0 +1,22 @@
+# Danh sách task: W-03
+
+- [x] T001 Thêm dependency `@wailsio/runtime@3.0.0` vào `app/ui/package.json`, `npm install` (`app/ui/package.json`, `app/ui/package-lock.json`)
+- [x] T002 Sửa `app/ui/src/composables/useChat.ts`: import `SendMessage`/`GetOrConvert`/`GetConversation` từ `../../bindings/sora-agent-studio/core/app`, `On` từ `@wailsio/runtime`; bọc callback destructure `ev.data`; `GetConversation` trả `messages: Message[] | null` → `?? []`
+- [x] T003 Sửa `app/ui/src/composables/useConnections.ts`: import từ binding mới; map `ListConnections()`/`SaveConnection()`/`TestConnection()`/`ListRemoteModels()` kết quả `| null` → `[]` ở field `availableModels`/mảng trả về
+- [x] T004 Sửa `app/ui/src/composables/useConversationHistory.ts`: `ListConversations()` → `?? []`
+- [x] T005 Sửa `app/ui/src/composables/useHighlights.ts`: import `AnalyzeHighlights` từ binding mới (không đổi logic `result.cards ?? []` đã có sẵn)
+- [x] T006 Sửa `app/ui/src/composables/usePromptSettings.ts`: import `GetSetting`/`SaveSetting` từ binding mới
+- [x] T007 Sửa `app/ui/src/composables/useSessionFiles.ts`: import `UploadFile` từ binding mới, `On` từ `@wailsio/runtime`, bọc callback destructure `ev.data`
+- [x] T008 [P] Sửa `app/ui/src/views/HoiDapView.vue`: import `ExportMarkdownFile`/`SelectFiles` từ binding mới; `SelectFiles()` trả `string[] | null` → `?? []`
+- [x] T009 [P] Sửa `app/ui/src/components/HelloWorld.vue`: import `Greet` từ binding mới (file không được route dùng, chỉ sửa cho đồng bộ)
+- [x] T010 Sửa mock `app/ui/src/composables/useChat.spec.ts`: `vi.mock('../../bindings/sora-agent-studio/core/app', ...)` + `vi.mock('@wailsio/runtime', ...)`; `emit()` gọi `cb({ data: payload })`
+- [x] T011 Sửa mock `app/ui/src/composables/useSessionFiles.spec.ts`: tương tự T010
+- [x] T012 Sửa mock `app/ui/src/composables/useHighlights.spec.ts`: đổi path `vi.mock`
+- [x] T013 Sửa mock `app/ui/src/components/AppShell.spec.ts`: đổi path `vi.mock` (`@wailsio/runtime` + binding mới)
+- [x] T014 Sửa mock `app/ui/src/views/HoiDapView.spec.ts`: đổi path `vi.mock`, `emit()` gọi `cb({ data: payload })`
+- [x] T015 Sửa mock `app/ui/src/views/HoiDapView.layout.spec.ts`: đổi path `vi.mock`
+- [x] T016 Sửa mock `app/ui/src/views/CaiDatView.spec.ts`: đổi path `vi.mock` (động `await import(...)` cũng phải đổi theo)
+- [x] T017 Xoá thư mục `app/ui/wailsjs/` sau khi `grep -rn "wailsjs" app/ui/src` không còn kết quả
+- [x] T018 Chạy `vue-tsc --noEmit` trong `app/ui`, sửa lỗi type phát sinh (chủ yếu `| null`) cho tới khi pass
+- [x] T019 Chạy `vitest run` trong `app/ui`, xác nhận 100% test pass; ghi log ra `.specify/specs/W-03/evidence/`
+- [x] T020 Chụp/ghi bằng chứng: lưu output `vue-tsc --noEmit` + `vitest run` vào `.specify/specs/W-03/evidence/summary.md`

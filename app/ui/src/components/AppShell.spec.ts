@@ -8,7 +8,7 @@ import { resetConversationHistory } from '../composables/useConversationHistory'
 
 // HoiDapView dùng useSessionFiles (F-06), đăng ký EventsOn ngay trong setup (đồng bộ) — mock để
 // không chạm window.runtime/window.go thật khi chạy test ngoài ứng dụng Wails.
-vi.mock('../../wailsjs/runtime/runtime', () => ({ EventsOn: vi.fn(() => () => {}) }))
+vi.mock('@wailsio/runtime', () => ({ Events: { On: vi.fn(() => () => {}) } }))
 const listConversationsMock = vi.fn(async () => [
   { id: 1, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
   { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
@@ -17,7 +17,7 @@ const getConversationMock = vi.fn(async (id: number) => ({
   conversation: { id, title: '', createdAt: '', updatedAt: '' },
   messages: [],
 }))
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: vi.fn(async () => ({})),
   ListConversations: () => listConversationsMock(),
   GetConversation: (id: number) => getConversationMock(id),

@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { ListConversations } from '../../wailsjs/go/main/App'
+import { ListConversations } from '../../bindings/sora-agent-studio/core/app'
 import type { Conversation } from '../shared/types'
 
 /**
@@ -19,7 +19,7 @@ const pendingNonce = ref(0)
 const newSessionNonce = ref(0)
 
 async function loadHistory() {
-  historyItems.value = await ListConversations()
+  historyItems.value = (await ListConversations()) ?? []
 }
 
 function openFromHistory(id: number) {

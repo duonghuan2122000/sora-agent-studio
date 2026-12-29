@@ -1,6 +1,6 @@
 import { onUnmounted, ref } from 'vue'
-import { EventsOn } from '../../wailsjs/runtime/runtime'
-import { UploadFile } from '../../wailsjs/go/main/App'
+import { Events } from '@wailsio/runtime'
+import { UploadFile } from '../../bindings/sora-agent-studio/core/app'
 import { FILE_PARSING_DONE, FILE_PARSING_STARTED } from '../shared/events'
 import type { FileRecord } from '../shared/types'
 
@@ -24,10 +24,12 @@ function extOf(name: string): string {
 export function useSessionFiles() {
   const files = ref<SessionFileItem[]>([])
 
-  const offStarted = EventsOn(FILE_PARSING_STARTED, (rec: FileRecord) => {
+  const offStarted = Events.On(FILE_PARSING_STARTED, (ev) => {
+    const rec = ev.data as FileRecord
     files.value.push({ id: rec.id, name: rec.name, ext: extOf(rec.name), status: 'processing' })
   })
-  const offDone = EventsOn(FILE_PARSING_DONE, (payload: { file: FileRecord; error?: string }) => {
+  const offDone = Events.On(FILE_PARSING_DONE, (ev) => {
+    const payload = ev.data as { file: FileRecord; error?: string }
     const item = files.value.find((f) => f.id === payload.file.id)
     if (item) {
       item.status = payload.error ? 'error' : 'done'

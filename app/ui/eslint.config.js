@@ -5,7 +5,7 @@ import eslintConfigPrettier from 'eslint-config-prettier'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'wailsjs/**', 'src/vite-env.d.ts'] },
+  { ignores: ['dist/**', 'node_modules/**', 'bindings/**', 'src/vite-env.d.ts'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/recommended'],

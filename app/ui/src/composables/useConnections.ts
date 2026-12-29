@@ -6,14 +6,18 @@ import {
   SaveConnection,
   SetDefaultConnection,
   TestConnection,
-} from '../../wailsjs/go/main/App'
-import type { types } from '../../wailsjs/go/models'
+} from '../../bindings/sora-agent-studio/core/app'
+import type { ModelConnection as WailsModelConnection } from '../../bindings/sora-agent-studio/core/pkg/types/models'
 import type { ConnectionTestResult, ModelConnection, RemoteModel } from '../shared/types'
 
-// wailsjs/go/models.ts sinh class ModelConnection có method convertValues (vì availableModels
-// là mảng struct) — object thuần từ shared/types.ts không khớp cấu trúc đó, nên cast ở biên IPC.
-function toWailsConnection(conn: ModelConnection): types.ModelConnection {
-  return conn as unknown as types.ModelConnection
+function toWailsConnection(conn: ModelConnection): WailsModelConnection {
+  return conn
+}
+
+// Binding v3 gõ kiểu mảng Go slice là `T[] | null` (JSON null khi rỗng/nil) — shared/types.ts
+// (hợp đồng dùng chung, không đổi) luôn không-null, nên chuẩn hoá null → [] ngay ở biên IPC.
+function fromWailsConnection(conn: WailsModelConnection): ModelConnection {
+  return { ...conn, availableModels: conn.availableModels ?? [] }
 }
 
 /**
@@ -29,7 +33,7 @@ export function useConnections() {
     loading.value = true
     error.value = null
     try {
-      connections.value = await ListConnections()
+      connections.value = ((await ListConnections()) ?? []).map(fromWailsConnection)
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e)
     } finally {
@@ -40,7 +44,7 @@ export function useConnections() {
   async function save(conn: ModelConnection) {
     const saved = await SaveConnection(toWailsConnection(conn))
     await refresh()
-    return saved
+    return fromWailsConnection(saved)
   }
 
   async function remove(id: number) {
@@ -58,7 +62,7 @@ export function useConnections() {
   }
 
   async function listRemoteModels(conn: ModelConnection): Promise<RemoteModel[]> {
-    return ListRemoteModels(toWailsConnection(conn))
+    return (await ListRemoteModels(toWailsConnection(conn))) ?? []
   }
 
   return {

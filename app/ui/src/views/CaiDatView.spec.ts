@@ -18,7 +18,7 @@ const sample: ModelConnection[] = [
 
 const settingsStore: Record<string, string> = { system_prompt: '', user_prompt_default: 'Mặc định của tôi' }
 
-vi.mock('../../wailsjs/go/main/App', () => ({
+vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   ListConnections: vi.fn(async () => sample),
   SaveConnection: vi.fn(async (c: ModelConnection) => ({ ...c, id: c.id || 2 })),
   DeleteConnection: vi.fn(async () => {}),
@@ -45,7 +45,7 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
   })
 
   it('thêm kết nối mới gọi SaveConnection rồi tải lại danh sách', async () => {
-    const { SaveConnection, ListConnections } = await import('../../wailsjs/go/main/App')
+    const { SaveConnection, ListConnections } = await import('../../bindings/sora-agent-studio/core/app')
     const wrapper = mount(CaiDatView)
     await flushPromises()
 
@@ -59,7 +59,7 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
   })
 
   it('xoá kết nối gọi DeleteConnection', async () => {
-    const { DeleteConnection } = await import('../../wailsjs/go/main/App')
+    const { DeleteConnection } = await import('../../bindings/sora-agent-studio/core/app')
     const wrapper = mount(CaiDatView)
     await flushPromises()
 
@@ -70,7 +70,7 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
   })
 
   it('kiểm tra kết nối (S-04) gọi TestConnection và hiển thị kết quả dưới nút', async () => {
-    const { TestConnection } = await import('../../wailsjs/go/main/App')
+    const { TestConnection } = await import('../../bindings/sora-agent-studio/core/app')
     const wrapper = mount(CaiDatView)
     await flushPromises()
 
@@ -83,7 +83,7 @@ describe('CaiDatView — tab Model & Provider (S-03, IPC thật)', () => {
   })
 
   it('R-06: sửa kết nối đã lưu hiển thị lại bảng model đã tải mà không cần gọi ListRemoteModels', async () => {
-    const { ListRemoteModels } = await import('../../wailsjs/go/main/App')
+    const { ListRemoteModels } = await import('../../bindings/sora-agent-studio/core/app')
     const wrapper = mount(CaiDatView)
     await flushPromises()
 
@@ -121,7 +121,7 @@ describe('CaiDatView — tab Prompt & Instruction (S-07, IPC thật)', () => {
   })
 
   it('sửa và lưu gọi SaveSetting cho cả hai key rồi hiển thị "Đã lưu"', async () => {
-    const { SaveSetting } = await import('../../wailsjs/go/main/App')
+    const { SaveSetting } = await import('../../bindings/sora-agent-studio/core/app')
     const wrapper = await openPromptTab()
 
     await wrapper.findAll('textarea')[1].setValue('Hướng dẫn mới')

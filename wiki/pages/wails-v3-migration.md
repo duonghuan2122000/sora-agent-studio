@@ -62,8 +62,19 @@ Toàn bộ 18 method bind hiện có trong `app/core/app.go` (`Greet`, `ListConn
 
 Kết quả: `wails3 build -tags gtk3` và `xvfb-run -a wails3 dev` (không cần truyền `-tags`, đã cấu hình sẵn trong `config.yml`) đều chạy được, app sống ổn định, binding sinh đúng 18 Methods/11 Models/1 Service khớp `App` thật.
 
+## Binding FE v3 (`app/ui/bindings/`, `W-03`)
+
+`W-03` sinh binding v3 thật qua `wails3 task common:generate:bindings` (chạy ở `app/core`, output `-d ../ui/bindings` đã cấu hình từ `W-02`), thay hẳn `app/ui/wailsjs/` cũ (đã xoá):
+
+- Hàm IPC import từ `app/ui/bindings/sora-agent-studio/core/app` (namespace theo tên service `App`, không còn `go/main/App` kiểu v2). Đủ 18/18 method, không đổi tên/chữ ký.
+- Model dùng `app/ui/bindings/sora-agent-studio/core/pkg/types/models.ts` — field tên giống hệt `shared/types.ts` (không còn class `convertValues` như v2, chỉ là interface phẳng).
+- **Khác biệt kiểu quan trọng**: mọi slice Go (`[]T`) sinh ra kiểu TS `T[] | null` (JSON `null` khi nil/rỗng) — nghiêm hơn v2. Chuẩn hoá bằng `?? []` ngay tại điểm gọi IPC trong composable (`ListConnections`, `ListConversations`, `ListRemoteModels`, `SelectFiles`, `GetConversation().messages`, `ModelConnection.availableModels`), không đổi `shared/types.ts` (vẫn không-null, đúng hợp đồng dùng chung).
+- **Event đổi API**: `wailsjs/runtime` cũ có hàm rời `EventsOn(name, cb)`, callback nhận thẳng payload. `@wailsio/runtime@3.0.0` gộp vào namespace `Events` — `Events.On(name, cb)`, callback nhận `WailsEvent<{name, data, sender}>` (payload nằm ở `.data`, không nhận thẳng). Dự án bọc `ev.data` ngay trong composable (`useChat.ts`, `useSessionFiles.ts`), không đổi tên hằng số event (`shared/events.ts` giữ nguyên).
+- Test mock đổi theo: `vi.mock('../../bindings/sora-agent-studio/core/app', ...)` thay `vi.mock('../../wailsjs/go/main/App', ...)`; mock `@wailsio/runtime` phải trả về `{ Events: { On: ... } }` (namespace), không phải export rời; helper `emit()` trong test gọi callback với `{ name, data: payload }` để khớp đúng shape `WailsEvent` thật.
+
 ## Trạng thái thi công
 
 - `W-01` (checklist, không sửa code) — **✅ xong**.
 - `W-02` (migrate `app/core/app.go` + scaffold `build/` sang v3) — **✅ xong**.
-- `W-03` (sinh lại binding FE, nối import thật vào `app/ui`), `W-04` (cập nhật tài liệu `CLAUDE.md`/`cong-nghe.md`) — chưa làm; xem `docs/lo-trinh-v2.md` mục "Làn mới `W`".
+- `W-03` (sinh lại binding FE, nối import thật vào `app/ui`) — **✅ xong**.
+- `W-04` (cập nhật tài liệu `CLAUDE.md`/`cong-nghe.md`) — chưa làm; xem `docs/lo-trinh-v2.md` mục "Làn mới `W`".

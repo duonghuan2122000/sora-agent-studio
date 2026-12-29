@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import {reactive} from 'vue'
-import {Greet} from '../../wailsjs/go/main/App'
+import {Greet} from '../../bindings/sora-agent-studio/core/app'
 
 const data = reactive({
   name: "",
