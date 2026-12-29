@@ -380,3 +380,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Hiện khối nội dung đã crawl trong Hỏi đáp (từ K-06)": mở rộng ChatReply tối thiểu, tái dùng sora-tabs/sora-markdown-preview từ V-02/V-03.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-06`, hoàn tất toàn bộ làn K. Tick checklist.
 - Nguồn: `.specify/specs/K-06/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | T-01 — Icon khay hệ thống
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Icon khay hệ thống (system tray, từ T-01)": energye/systray callback-based, WireMenu tách test được qua 2 interface tối thiểu.
+- `docs/lo-trinh-v2.md` đã đánh `✅ T-01`. Tick checklist.
+- Nguồn: `.specify/specs/T-01/{spec,plan,tasks}.md`, `evidence/summary.md`.

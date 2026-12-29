@@ -318,3 +318,7 @@ Migration `0009_web_pages.sql`: bảng `web_pages(url PK, title, md_content, fet
 ## Hiện khối nội dung đã crawl trong Hỏi đáp (từ `K-06`)
 
 Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔ FE `shared/types.ts`, đồng bộ qua `wails3 generate bindings`): thêm `CrawledPage{URL, Title, Content}` optional, do `SendMessage` gán khi câu hỏi có URL (K-05). FE (`useChat.ts`) gắn `crawledPage` vào `ChatMessage` khi nhận reply (`?? undefined` vì binding v3 gõ `T | null`, theo quy ước null-safety `W-03`). `HoiDapView.vue` hiện khối "Nội dung đã lấy từ `<url>`" tái dùng nguyên `sora-tabs`/`markdownViewMode(i)`/`sora-markdown-preview` đã có từ khối `markdownFile` (`V-02`/`V-03`) — một message không bao giờ có đồng thời cả hai nên dùng chung state theo index an toàn, không cần thêm biến/component mới.
+
+## Icon khay hệ thống (system tray, từ `T-01`)
+
+`internal/tray` dùng `github.com/energye/systray` (API callback-based: `item.Click(fn func())`, không phải channel). Tách `WireMenu(show, quit menuClicker, ctrl WindowController)` khỏi `systray.Run`/`AddMenuItem` thật qua 2 interface tối thiểu (`menuClicker{Click}`, `WindowController{Show, Quit}`) để test bằng mock, không cần icon tray/display thật (môi trường cloud chỉ Linux, không GUI — `wiki/pages/moi-truong-thi-cong.md`). `main.go` có `appWindowController` nối `WindowController` tới API Wails thật (`win.Restore()+Show()+Focus()`, `app.Quit()`), chạy `go tray.Run(...)` trong goroutine riêng (vì `systray.Run` blocking) trước `app.Run()`.
