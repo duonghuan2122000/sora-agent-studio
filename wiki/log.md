@@ -360,3 +360,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Fetcher HTTP chặn SSRF trong internal/webcrawl (từ K-02)": DialContext resolve+check IP trước khi dial, dial theo IP (chống rebinding), quy ước test dùng chính httptest.Server (loopback) để test SSRF guard.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-02` và tick checklist.
 - Nguồn: `.specify/specs/K-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | K-03 — Extractor HTML → Markdown
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Extractor HTML → Markdown trong internal/webcrawl (từ K-03)": ưu tiên main/article/fallback body, bỏ script/style/nav/footer, golang.org/x/net/html promote lên direct dep.
+- `docs/lo-trinh-v2.md` đã đánh `✅ K-03` và tick checklist.
+- Nguồn: `.specify/specs/K-03/{spec,plan,tasks}.md`, `evidence/summary.md`.
