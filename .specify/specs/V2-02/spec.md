@@ -28,7 +28,7 @@ Người dùng hỏi, yêu cầu AI tạo 1 file kết quả, diễn đạt theo
 
 ## Yêu cầu chức năng
 
-- **FR-001**: Hệ thống PHẢI hướng dẫn AI, khi và chỉ khi người dùng yêu cầu tạo file kết quả, trả lời theo cấu trúc danh sách phần (đoạn text thường / file kết quả) thay vì chèn chỉ báo vào cuối text như trước.
+- **FR-001**: Hệ thống PHẢI hướng dẫn AI luôn trả lời theo cấu trúc danh sách phần (đoạn text thường / file kết quả) cho mọi câu trả lời — kể cả câu trả lời bình thường (chỉ gồm 1 phần text) — thay vì chỉ dùng cấu trúc này riêng cho trường hợp tạo file, và thay vì chèn chỉ báo vào cuối text như trước.
 - **FR-002**: Hệ thống PHẢI đọc đúng câu trả lời của AI theo cấu trúc đó (tái dùng cơ chế đọc đã có từ hạng mục trước, đọc được cả cách cũ để không vỡ hội thoại cũ).
 - **FR-003**: Khi AI trả lời không đúng cấu trúc đã yêu cầu, hệ thống PHẢI coi toàn bộ nội dung là 1 đoạn text thường, không báo lỗi, không mất nội dung.
 - **FR-004**: Kết quả trả về cho giao diện PHẢI vẫn chứa đủ thông tin để giao diện tiếp tục hoạt động không đổi so với trước (nội dung hiển thị không lẫn cú pháp kỹ thuật, vẫn biết được có file kết quả hay không và tên file).

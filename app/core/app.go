@@ -267,16 +267,18 @@ func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.Cha
 // topKChunksForQuestion là số chunk liên quan nhất lấy ra cho mỗi câu hỏi về file lớn (A-05).
 const topKChunksForQuestion = 3
 
-// fileMarkerInstruction (V-06, đổi sang JSON block ở V2-02): hướng dẫn AI tự báo hiệu khi nó
-// cố ý tạo ra nội dung dạng file kết quả, thay vì FE phải đoán ý định từ câu hỏi theo từ khoá
-// (V-05, dễ sai). Luôn được chèn làm 1 system message riêng, độc lập với system_prompt tuỳ
-// chỉnh của người dùng (S-06) — vẫn hoạt động kể cả khi người dùng để system_prompt rỗng.
-const fileMarkerInstruction = `Khi và chỉ khi người dùng yêu cầu xuất/tạo ra một file kết quả ` +
-	`(ví dụ "tạo giúp tôi file .md", "xuất báo cáo dạng markdown", "viết ra file tổng hợp"...), ` +
-	`hãy trả lời TOÀN BỘ bằng đúng 1 mảng JSON duy nhất, không kèm bất kỳ text nào khác ngoài ` +
-	`mảng đó, mỗi phần tử có dạng {"type":"text"|"file","content":"...","filename":"ten-file.md"` +
-	` (bắt buộc khi type là "file", luôn kết thúc bằng đuôi .md)}. Nếu câu hỏi không yêu cầu ` +
-	`xuất ra file, tuyệt đối không dùng định dạng JSON này — trả lời bình thường bằng text.`
+// fileMarkerInstruction (V-06, đổi sang JSON block ở V2-02): hướng dẫn AI luôn trả lời theo
+// cấu trúc block (thay vì chỉ khi cố ý tạo file) — mọi câu trả lời, kể cả text thường, đều là
+// 1 mảng JSON gồm ít nhất 1 phần tử type "text"; chỉ thêm phần tử type "file" khi người dùng
+// yêu cầu xuất/tạo file kết quả. Luôn được chèn làm 1 system message riêng, độc lập với
+// system_prompt tuỳ chỉnh của người dùng (S-06) — vẫn hoạt động kể cả khi system_prompt rỗng.
+const fileMarkerInstruction = `Luôn trả lời TOÀN BỘ bằng đúng 1 mảng JSON duy nhất, không kèm ` +
+	`bất kỳ text nào khác ngoài mảng đó, mỗi phần tử có dạng ` +
+	`{"type":"text"|"file","content":"...","filename":"ten-file.md" (bắt buộc khi type là ` +
+	`"file", luôn kết thúc bằng đuôi .md)}. Câu trả lời bình thường (không yêu cầu xuất file) ` +
+	`vẫn phải theo đúng định dạng này, chỉ gồm 1 phần tử type "text" chứa nội dung trả lời. ` +
+	`Chỉ thêm phần tử type "file" khi và chỉ khi người dùng yêu cầu xuất/tạo ra một file kết ` +
+	`quả (ví dụ "tạo giúp tôi file .md", "xuất báo cáo dạng markdown", "viết ra file tổng hợp"...).`
 
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm

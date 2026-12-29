@@ -22,3 +22,7 @@ ok  	sora-agent-studio/core/internal/history
 ```
 
 Ghi chú: `golangci-lint` không có sẵn trong môi trường này — bù bằng `go build`/`go vet` (qua `go test`) đầy đủ. Chưa đổi FE hiển thị (`HoiDapView.vue` vẫn đọc `content`/`generatedFile` như cũ) — đúng phạm vi ngoài của spec, sẽ làm ở `V2-03`.
+
+## Cập nhật sau review: luôn yêu cầu JSON (kể cả câu trả lời thường)
+
+Theo yêu cầu người dùng: `fileMarkerInstruction` ban đầu chỉ yêu cầu JSON khi cố ý tạo file (giữ nguyên trả lời text bình thường cho câu hỏi khác) — đổi lại thành **luôn** yêu cầu AI trả lời bằng JSON mảng block cho mọi câu trả lời (1 phần tử "text" tối thiểu; thêm "file" khi cần). `go build`/`go test ./...` (app/core) vẫn pass không đổi — logic `ParseMessageContent` không đổi, vẫn fallback đúng khi model không tuân theo (test mock trả plain text vẫn qua do rơi vào nhánh fallback 1 block text).
