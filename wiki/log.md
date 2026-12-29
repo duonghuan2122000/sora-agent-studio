@@ -330,3 +330,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Banner thông báo cập nhật (FE, từ U-07)": useAppUpdate singleton, cách wire vào AppShell, sora-update-banner tái dùng sora-button, quy ước mock test khi thêm singleton mới chạm AppShell.
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-07` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-07/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | V-01 — Component sora-markdown-preview dùng chung
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Component sora-markdown-preview dùng chung (từ V-01)": tách renderMarkdown() của R-08 thành component riêng, chưa chạm HoiDapView.vue (đó là V-02).
+- `docs/lo-trinh-v2.md` đã đánh `✅ V-01` và tick checklist mục 10.
+- Nguồn: `.specify/specs/V-01/{spec,plan,tasks}.md`, `evidence/summary.md`.

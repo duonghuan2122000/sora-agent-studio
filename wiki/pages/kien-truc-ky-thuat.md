@@ -272,3 +272,9 @@ Chưa có: UI hiển thị thông báo khi FE nhận `UPDATE_AVAILABLE`, polling
 **Quy ước mới**: test cho component/composable mới đụng tới `AppShell` (một singleton khác, như `U-07`'s `useAppUpdate`) phải thêm mock function + `resetXxx()` vào `AppShell.spec.ts`'s `beforeEach`, theo đúng mẫu đã có cho `resetConversationHistory`.
 
 Chưa có: tự động tải/cài đặt, polling định kỳ, nhớ "đã đóng" qua các lần mở app khác nhau.
+
+## Component `sora-markdown-preview` dùng chung (từ `V-01`)
+
+Tách logic render markdown của `renderMarkdown()` (`HoiDapView.vue`, `R-08`: `DOMPurify.sanitize(marked.parse(content, { async: false }))`) thành component dùng chung `app/ui/src/components/sora-markdown-preview/`: prop `source: string`, tự parse+sanitize nội bộ qua computed, render bằng `v-html`. Không thêm dependency — tái dùng đúng cặp `marked`+`dompurify` đã có trong `package.json` từ `R-08`.
+
+**Quy ước mới**: `HoiDapView.vue` CHƯA đổi sang dùng component này ở `V-01` — việc thay khối hiển thị hiện có bằng `sora-markdown-preview` là phạm vi của `V-02` (phụ thuộc `V-01`). `V-01` chỉ tạo component độc lập, tự kiểm chứng qua unit test riêng (heading/bold/list/table + sanitize script/onerror), chưa chạm `HoiDapView.vue`.

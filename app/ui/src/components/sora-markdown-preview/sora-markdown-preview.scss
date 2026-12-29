@@ -1,0 +1,45 @@
+@use '../../styles/variables' as *;
+
+.sora-markdown-preview {
+  font-size: $font-size-base;
+  color: $color-text;
+  line-height: 1.6;
+
+  :deep(h1),
+  :deep(h2),
+  :deep(h3),
+  :deep(h4),
+  :deep(h5),
+  :deep(h6) {
+    margin: $space-7 0 $space-4;
+    font-weight: 600;
+  }
+
+  :deep(p) {
+    margin: 0 0 $space-5;
+  }
+
+  :deep(ul),
+  :deep(ol) {
+    margin: 0 0 $space-5;
+    padding-left: $space-9;
+  }
+
+  :deep(code) {
+    background: $color-border;
+    border-radius: 4px;
+    padding: 0 4px;
+    font-size: $font-size-sm;
+  }
+
+  :deep(table) {
+    border-collapse: collapse;
+    margin: 0 0 $space-5;
+  }
+
+  :deep(th),
+  :deep(td) {
+    border: 1px solid $color-border;
+    padding: $space-3 $space-5;
+  }
+}
