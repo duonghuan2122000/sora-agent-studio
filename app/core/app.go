@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -21,6 +22,7 @@ import (
 	"sora-agent-studio/core/internal/llm"
 	"sora-agent-studio/core/internal/parser"
 	"sora-agent-studio/core/internal/settings"
+	"sora-agent-studio/core/internal/webcrawl"
 	"sora-agent-studio/core/pkg/events"
 	"sora-agent-studio/core/pkg/types"
 )
@@ -34,6 +36,7 @@ type App struct {
 	settings    *settings.Repository
 	files       *files.Repository
 	embedding   *embedding.Repository
+	webcrawl    *webcrawl.Repository
 }
 
 // NewApp creates a new App application struct
@@ -82,7 +85,42 @@ func (a *App) ServiceStartup(ctx context.Context, options application.ServiceOpt
 	a.settings = settings.New(db)
 	a.files = files.New(db)
 	a.embedding = embedding.New(db)
+	a.webcrawl = webcrawl.New(db)
 	return nil
+}
+
+// webCrawlCacheTTL là thời gian cache hợp lệ cho nội dung đã crawl (K-05).
+const webCrawlCacheTTL = 6 * time.Hour
+
+// crawlURL tải trang và trích Markdown, package-level var để test swap (giống fetchClient
+// ở internal/webcrawl) thay vì phải mock mạng/SSRF thật.
+var crawlURL = func(rawURL string) (title, md string, err error) {
+	res, err := webcrawl.Fetch(context.Background(), rawURL)
+	if err != nil {
+		return "", "", err
+	}
+	return webcrawl.ExtractMarkdown(string(res.Body))
+}
+
+// buildURLContextMessages lấy nội dung trang (K-02+K-03, qua cache K-04) cho url trong câu
+// hỏi, bọc theo khối chống prompt-injection giống buildFileContextMessages (K-05).
+func (a *App) buildURLContextMessages(url string) ([]llm.ChatMessage, error) {
+	a.emitProcessingStep("Đang tải nội dung trang web", types.ProcessingStepDoing)
+	title, md, err := a.webcrawl.GetOrCrawl(url, webCrawlCacheTTL, func() (string, string, error) {
+		return crawlURL(url)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("lấy nội dung trang %q thất bại: %w", url, err)
+	}
+	a.emitProcessingStep("Đang tải nội dung trang web", types.ProcessingStepDone)
+
+	content := md
+	if title != "" {
+		content = title + "\n\n" + md
+	}
+	return []llm.ChatMessage{
+		{Role: "user", Content: analysis.BuildReferenceBlock(url, "", content)},
+	}, nil
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -218,6 +256,14 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		}
 	}
 
+	var urlContextMsgs []llm.ChatMessage
+	if url, ok := webcrawl.ExtractURL(content); ok {
+		urlContextMsgs, err = a.buildURLContextMessages(url)
+		if err != nil {
+			return types.ChatReply{}, err
+		}
+	}
+
 	detail, err := a.history.GetConversation(userMsg.ConversationID)
 	if err != nil {
 		return types.ChatReply{}, err
@@ -241,6 +287,7 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		chatHistory = append(chatHistory, *systemMsg)
 	}
 	chatHistory = append(chatHistory, fileContextMsgs...)
+	chatHistory = append(chatHistory, urlContextMsgs...)
 	chatHistory = append(chatHistory, convHistory...)
 
 	// R-03: luôn phát bước "Soạn câu trả lời" dù chat tự do (fileID == 0), để FE hiện

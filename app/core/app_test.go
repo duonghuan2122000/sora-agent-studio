@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,7 @@ import (
 	"sora-agent-studio/core/internal/history"
 	"sora-agent-studio/core/internal/llm"
 	"sora-agent-studio/core/internal/settings"
+	"sora-agent-studio/core/internal/webcrawl"
 	"sora-agent-studio/core/pkg/types"
 )
 
@@ -58,7 +60,16 @@ func newTestApp(t *testing.T) *App {
 		settings:    settings.New(db),
 		files:       files.New(db),
 		embedding:   embedding.New(db),
+		webcrawl:    webcrawl.New(db),
 	}
+}
+
+// withCrawlURL swap crawlURL trong lúc test (K-05), tránh mock mạng/SSRF thật.
+func withCrawlURL(t *testing.T, fn func(rawURL string) (string, string, error)) {
+	t.Helper()
+	orig := crawlURL
+	t.Cleanup(func() { crawlURL = orig })
+	crawlURL = fn
 }
 
 func TestSendMessageSuccess(t *testing.T) {
@@ -434,5 +445,100 @@ func TestSendMessageModelError(t *testing.T) {
 	}
 	if len(detail.Messages) != 1 || detail.Messages[0].Role != "user" {
 		t.Fatalf("message lỗi không được lưu, chỉ còn message user: %+v", detail.Messages)
+	}
+}
+
+func TestSendMessageWithURL_CrawlThanhCong_DuaVaoThamKhao(t *testing.T) {
+	var lastChatBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		lastChatBody = string(body)
+		_, _ = w.Write([]byte(sseChat("trả lời theo trang web")))
+	}))
+	defer srv.Close()
+
+	withCrawlURL(t, func(rawURL string) (string, string, error) {
+		return "Tiêu đề trang", "Nội dung chính của trang.", nil
+	})
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	reply, err := a.SendMessage(0, "nội dung https://example.com/bai-viet nói gì?", 0)
+	if err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if reply.Message.Content != "trả lời theo trang web" {
+		t.Fatalf("unexpected message: %+v", reply.Message)
+	}
+	if !strings.Contains(lastChatBody, "Nội dung chính của trang.") {
+		t.Fatalf("expected nội dung trang trong request tới model, got: %s", lastChatBody)
+	}
+	if !strings.Contains(lastChatBody, "DỮ LIỆU THAM KHẢO") {
+		t.Fatalf("expected nội dung trang được bọc khối tham khảo, got: %s", lastChatBody)
+	}
+}
+
+func TestSendMessageWithURL_CrawlLoi_TraLoiRoRang(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Fatal("không được gọi model khi crawl lỗi")
+	}))
+	defer srv.Close()
+
+	withCrawlURL(t, func(rawURL string) (string, string, error) {
+		return "", "", fmt.Errorf("tải trang thất bại: timeout")
+	})
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	_, err := a.SendMessage(0, "xem giúp https://example.com/loi", 0)
+	if err == nil {
+		t.Fatal("expected error khi crawl thất bại")
+	}
+
+	detail, err := a.history.GetConversation(1)
+	if err != nil {
+		t.Fatalf("get conversation: %v", err)
+	}
+	if len(detail.Messages) != 1 || detail.Messages[0].Role != "user" {
+		t.Fatalf("message lỗi không được lưu, chỉ còn message user: %+v", detail.Messages)
+	}
+}
+
+func TestSendMessageWithURLVaFile_CaHaiNguonThamKhao(t *testing.T) {
+	var lastChatBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		lastChatBody = string(body)
+		_, _ = w.Write([]byte(sseChat("trả lời kết hợp")))
+	}))
+	defer srv.Close()
+
+	withCrawlURL(t, func(rawURL string) (string, string, error) {
+		return "Tiêu đề trang", "Nội dung trang web.", nil
+	})
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+	fileID := seedTestFile(t, a, "bao-cao.docx", "Doanh thu quý 4 đạt 4.82 tỷ đồng.")
+
+	if _, err := a.SendMessage(0, "so sánh https://example.com với báo cáo", fileID); err != nil {
+		t.Fatalf("send message: %v", err)
+	}
+	if !strings.Contains(lastChatBody, "Nội dung trang web.") || !strings.Contains(lastChatBody, "Doanh thu quý 4") {
+		t.Fatalf("expected cả 2 nguồn tham khảo trong request, got: %s", lastChatBody)
 	}
 }
