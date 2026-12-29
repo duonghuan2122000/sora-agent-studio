@@ -432,3 +432,10 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm L-01.
 - `docs/lo-trinh-v2.md` đã đánh `✅ L-01`. Tick checklist.
 - Nguồn: `.specify/specs/L-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | V2-01 — Type MessageBlock + parse/serialize content
+
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Content message có cấu trúc — MessageBlock (từ V2-01, làn V2)": `internal/history/content.go` — `ParseMessageContent` đọc được cả JSON block mới lẫn 2 định dạng cũ (plain text, chỉ báo V-06), `SerializeMessageContent` roundtrip đúng; lưu ý `internal/history` không import được `package main` nên khai lại 1 regex nhỏ thay vì tái cấu trúc app.go.
+- Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm V2-01.
+- `docs/lo-trinh-v2.md` đã đánh `✅ V2-01`. Tick checklist.
+- Nguồn: `.specify/specs/V2-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
