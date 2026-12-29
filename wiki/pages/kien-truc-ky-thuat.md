@@ -278,3 +278,9 @@ Chưa có: tự động tải/cài đặt, polling định kỳ, nhớ "đã đ�
 Tách logic render markdown của `renderMarkdown()` (`HoiDapView.vue`, `R-08`: `DOMPurify.sanitize(marked.parse(content, { async: false }))`) thành component dùng chung `app/ui/src/components/sora-markdown-preview/`: prop `source: string`, tự parse+sanitize nội bộ qua computed, render bằng `v-html`. Không thêm dependency — tái dùng đúng cặp `marked`+`dompurify` đã có trong `package.json` từ `R-08`.
 
 **Quy ước mới**: `HoiDapView.vue` CHƯA đổi sang dùng component này ở `V-01` — việc thay khối hiển thị hiện có bằng `sora-markdown-preview` là phạm vi của `V-02` (phụ thuộc `V-01`). `V-01` chỉ tạo component độc lập, tự kiểm chứng qua unit test riêng (heading/bold/list/table + sanitize script/onerror), chưa chạm `HoiDapView.vue`.
+
+## Khối markdown file đã chuyển đổi dùng `sora-markdown-preview` (từ `V-02`)
+
+`HoiDapView.vue`'s khối `m.markdownFile` (D-05, "xem nội dung file dạng markdown") đã đổi từ `<pre>{{ content }}</pre>` sang `<sora-markdown-preview :source="content" />` (`V-01`). Bỏ `white-space: pre-wrap` khỏi `.sora-hoi-dap__markdown-block` — quy tắc đó chỉ đúng khi nội dung là text node thô, không còn phù hợp khi nội dung là HTML đã render.
+
+**Quy ước mới**: nhánh câu trả lời AI thường (`role === 'assistant'`, `v-html="renderMarkdown(...)"`, R-08) **chưa** đổi sang dùng `sora-markdown-preview` — vẫn giữ `renderMarkdown()` riêng trong `HoiDapView.vue`. Hai nơi này tạm thời còn trùng logic (cùng `marked`+`DOMPurify`); việc hợp nhất không nằm trong phạm vi `V-02`, cân nhắc ở hạng mục sau nếu cần giảm trùng lặp.
