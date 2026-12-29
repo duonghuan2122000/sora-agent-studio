@@ -268,6 +268,29 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | PG-01 | BE: `GetConversation` (`app/core/app.go`, `internal/history`) nhận thêm tham số phân trang (ví dụ `beforeMessageID int64, limit int`) — mặc định trả về **20 message gần nhất** (sắp theo thời gian, mới nhất ở cuối như hiện tại) kèm cờ/giá trị cho biết còn message cũ hơn hay không (ví dụ `HasMore bool`); giữ nguyên hành vi hiện có khi không truyền tham số phân trang là không khả thi — đổi hẳn `GetConversation` sang luôn phân trang, cập nhật mọi nơi gọi (`FE`, test) theo hợp đồng mới | BE | 2 | — | Hội thoại có trên 20 message → gọi `GetConversation` lần đầu chỉ trả về đúng 20 message gần nhất + `HasMore=true`; gọi tiếp với `beforeMessageID` của message cũ nhất đã có → trả về tối đa 20 message cũ hơn kế tiếp, đúng thứ tự; hội thoại ≤ 20 message → trả đủ toàn bộ, `HasMore=false`; `go test` qua |
 | PG-02 | FE: `HoiDapView.vue`/`useChat.ts` — khi chọn 1 phiên chat (`openFromHistory`), hiện loading state (skeleton/spinner) trong lúc gọi `GetConversation`, thay khung chat trống; sau khi tải xong hiện đúng 20 message gần nhất (theo `PG-01`). Khi người dùng cuộn lên **đầu** khung chat và còn message cũ hơn (`HasMore`), tự động gọi tải tiếp 20 message kế tiếp, nối vào đầu danh sách, giữ nguyên vị trí cuộn hiện tại (không bị nhảy xuống/lên) | FE | 3 | PG-01 | Mở hội thoại dài → thấy loading rồi mới hiện tin nhắn; cuộn lên đầu khung chat → tự động tải thêm 20 message cũ hơn, vị trí cuộn không nhảy; hội thoại đã tải hết (`HasMore=false`) → cuộn lên đầu không gọi thêm API; `vitest run` qua |
 
+## 7d. Làn mới: `RM` — Bỏ tính năng Chỉ số nổi bật
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `RM` — Bỏ Chỉ số nổi bật | Gỡ bỏ hoàn toàn tính năng "Chỉ số nổi bật" (AI tự động phân tích 3-5 chỉ số từ file `.md` đã convert, hiện ở panel bên phải khung Hỏi đáp) — cả BE lẫn FE | Yêu cầu người dùng: bỏ tính năng Chỉ số nổi bật |
+
+**Vì sao cần làn này**: người dùng không còn muốn dùng tính năng này; gỡ bỏ để giảm diện tích mã nguồn/nguy cơ bảo trì, không cần giữ lại dù đã hoàn thiện (`A-06`).
+
+**Phạm vi thực tế cần gỡ** (rà theo mã nguồn hiện có):
+
+| Chỗ | Việc cần làm |
+| --- | --- |
+| `app/core/app.go` (`AnalyzeHighlights`) | Xoá hàm + method binding IPC liên quan |
+| `app/core/internal/analysis/highlight.go` | Xoá file (prompt/parse chỉ số nổi bật); giữ nguyên các hàm khác của `internal/analysis` (chunk, reference block...) không liên quan |
+| `app/core/pkg/types/types.go` | Xoá `HighlightResult`/type liên quan, mirror xoá ở `app/ui/src/shared/types.ts` |
+| `app/ui/src/composables/useHighlights.ts`, `useInsightPanel.ts` | Xoá file (không còn dùng); nếu `useInsightPanel.ts` còn được panel file-view (`V-05`/`V-07`) dùng chung, chỉ xoá phần logic highlight, giữ lại phần mở/đóng panel chung cho file |
+| `app/ui/src/views/HoiDapView.vue` | Xoá nút "Chỉ số nổi bật"/khối hiển thị card chỉ số, xoá logic gọi `AnalyzeHighlights`; **giữ nguyên** panel bên phải dùng cho xem nội dung file (`V-05`/`V-07`) — chỉ bỏ nhánh "Chỉ số nổi bật" của panel dùng chung đó, không xoá cả panel |
+| `app/ui/src/views/HoiDapView.spec.ts` | Xoá test liên quan "Chỉ số nổi bật", giữ nguyên test khác (file chip, resize panel...) |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| RM-01 | Gỡ bỏ toàn bộ tính năng "Chỉ số nổi bật" theo phạm vi ở trên (BE: `AnalyzeHighlights`, `internal/analysis/highlight.go`, type `HighlightResult`; FE: `useHighlights.ts`, nút/khối hiển thị trong `HoiDapView.vue`, mirror type trong `shared/types.ts`) — panel bên phải vẫn hoạt động bình thường cho xem nội dung file (không đụng `V-05`/`V-07`) | BE+FE | 3 | — | Không còn nút/khối "Chỉ số nổi bật" nào trong giao diện Hỏi đáp; mở file `.md` xem nội dung (file chip, resize panel) vẫn hoạt động đúng như trước; `go build`/`go test ./...` và `vue-tsc`/`vitest run` đều qua, không còn tham chiếu nào tới `AnalyzeHighlights`/`HighlightResult`/`useHighlights` trong mã nguồn |
+
 ## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
@@ -354,3 +377,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 - [ ] PG-01 — BE phân trang GetConversation, mặc định 20 message gần nhất + HasMore
 - [ ] PG-02 — FE loading khi mở hội thoại + tải thêm khi cuộn lên đầu
+
+### Làn RM — Bỏ tính năng Chỉ số nổi bật
+
+- [ ] RM-01 — Gỡ bỏ toàn bộ tính năng Chỉ số nổi bật (BE+FE)
