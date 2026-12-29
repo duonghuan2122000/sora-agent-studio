@@ -236,3 +236,17 @@ Provider `github` tự so sánh version qua `semver.IsNewer(tag, currentVersion)
 Test ở `update_test.go` cần tự viết `noopHost`/`noopWindow` implement `updater.Host`/`updater.WindowHandle` (no-op) để gọi được `updater.New(host)` trong môi trường test — API framework yêu cầu một host thật, không có constructor test sẵn (fakeHost thật của chính package `updater` nằm ở file `_test.go` nội bộ, không export).
 
 Chưa có: UI thông báo/tải cập nhật, polling định kỳ (`Config.CheckInterval`), ký số (`PublicKey`/Ed25519 — xem `U-05`, phụ thuộc hạng mục này).
+
+## Ký release Ed25519 + xác thực trong updater (từ `U-05`)
+
+`app/core/cmd/sign-release` (CLI độc lập): `-genkey` sinh cặp khoá Ed25519 dạng hex (32 byte public/64 byte private, `crypto/ed25519` thô — không dùng định dạng OpenSSH của `ssh-keygen`, tránh phải chuyển đổi định dạng khi ký/nhúng); `<file>` ký **digest SHA-256 của file** (không phải raw bytes) bằng khoá riêng đọc từ env `UPDATER_PRIVATE_KEY`, ghi `<file>.sig` — đúng cách `app.Updater` xác thực chữ ký Ed25519 nội bộ (đọc source `pkg/updater/verify.go`: `ed25519Verifier.verify(digest, ...)` ký trên digest tự tính trong lúc tải, không phải nội dung file).
+
+`app/core/internal/update/signed_provider.go`: `WithSignature(provider, repo)` bọc provider GitHub hiện có — sau khi `Check()` tìm thấy release mới, tải thêm sidecar `<tên-asset>.sig` qua URL public `https://github.com/<repo>/releases/download/<tag>/<asset>.sig` (không cần GitHub API/token — asset release public tải trực tiếp được), gán vào `Release.Verification{SignatureAlgo: "ed25519", Signature}`. Hàm tải là package-var `fetchSigBytes`, swap được trong test để không gọi mạng thật.
+
+`update.Config(repo, currentVersion, publicKeyHex)` (mở rộng từ `U-04`): decode `publicKeyHex` (rỗng → bỏ qua, updater vẫn chạy không bắt buộc chữ ký — build dev không ldflags), set `updater.Config.PublicKey`, dùng `WithSignature(...)` làm provider. `main.go` thêm `var updaterPublicKeyHex` (ldflags-injectable giống `version` ở `U-01`).
+
+**Quy ước mới**: chỉ gán `Verification.Signature`/`SignatureAlgo`, không gán `Verification.Digest` — khi `Digest` rỗng, `runVerification` nội bộ của framework bỏ qua bước so khớp digest riêng và chỉ verify chữ ký trên digest tự tính lúc tải; không cần tự dựng thêm cơ chế checksum sidecar (`ChecksumAsset` của provider GitHub) cho hạng mục này.
+
+Workflow `.github/workflows/release.yml` (mở rộng từ `U-03`): 3 job build nhúng `secrets.UPDATER_PUBLIC_KEY` qua ldflags; job `release` thêm bước `go run ./cmd/sign-release <binary>` cho cả 3 platform (dùng `secrets.UPDATER_PRIVATE_KEY`), đính kèm 3 file `.sig` cùng binary vào `gh release create`. Thiếu `UPDATER_PRIVATE_KEY` → CLI thoát lỗi rõ ràng, dừng job — không âm thầm publish release không ký. Secret thật do chủ repo tự tạo (sinh bằng `go run ./cmd/sign-release -genkey`), chưa tạo trong phiên thi công (xem `docs/release.md` mục "Bước một-lần").
+
+Chưa có: UI hiển thị trạng thái xác thực cho người dùng cuối, xoay vòng khoá tự động.

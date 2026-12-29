@@ -88,7 +88,7 @@ func TestCheck_CuHonHoacBang(t *testing.T) {
 }
 
 func TestConfig_TraVeCauHinhHopLe(t *testing.T) {
-	cfg, err := update.Config("duonghuan2122000/sora-agent-studio", "1.0.0")
+	cfg, err := update.Config("duonghuan2122000/sora-agent-studio", "1.0.0", "")
 	if err != nil {
 		t.Fatalf("Config() lỗi không mong đợi: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestConfig_TraVeCauHinhHopLe(t *testing.T) {
 }
 
 func TestConfig_RepoSaiDinhDang(t *testing.T) {
-	if _, err := update.Config("khong-co-dau-gach-cheo", "1.0.0"); err == nil {
+	if _, err := update.Config("khong-co-dau-gach-cheo", "1.0.0", ""); err == nil {
 		t.Fatal("Config() muốn lỗi khi repo không đúng định dạng owner/repo")
 	}
 }

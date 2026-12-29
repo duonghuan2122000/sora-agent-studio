@@ -22,6 +22,12 @@ var assets embed.FS
 // Mặc định "dev" khi build không truyền ldflags (vd `go run`, test).
 var version = "dev"
 
+// updaterPublicKeyHex là khoá công khai Ed25519 (hex) để xác thực chữ ký
+// release, ghi đè qua `-ldflags "-X main.updaterPublicKeyHex=..."` khi build
+// (xem cmd/sign-release, U-05). Rỗng khi build dev — updater vẫn chạy được,
+// chỉ không bắt buộc chữ ký.
+var updaterPublicKeyHex = ""
+
 func main() {
 	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "-version") {
 		fmt.Println(version)
@@ -39,7 +45,7 @@ func main() {
 
 	app.RegisterService(application.NewService(NewApp(app)))
 
-	if cfg, err := update.Config(updaterRepo, version); err != nil {
+	if cfg, err := update.Config(updaterRepo, version, updaterPublicKeyHex); err != nil {
 		log.Printf("updater: không cấu hình được (%v), bỏ qua kiểm tra cập nhật", err)
 	} else if err := app.Updater.Init(cfg); err != nil {
 		log.Printf("updater: Init lỗi (%v), bỏ qua kiểm tra cập nhật", err)
