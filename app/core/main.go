@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -76,7 +77,15 @@ func main() {
 		BackgroundColour: application.NewRGBA(27, 38, 54, 255),
 	})
 
-	go tray.Run(&appWindowController{win: win, app: app})
+	// Khoá goroutine này vào 1 OS thread riêng trước khi chạy vòng lặp message của tray:
+	// trên Windows, vòng lặp đó cần 1 thread cố định để nhận đúng message — energye/systray
+	// tự LockOSThread() trong init(), nhưng đó là khoá goroutine main (chạy app.Run(), không
+	// phải goroutine này), nên không đủ nếu thiếu dòng này (sửa sự cố crash khi chạy wails3 dev
+	// trên Windows thật, không lộ ra khi build/test trên Linux vì GTK3 không có ràng buộc này).
+	go func() {
+		runtime.LockOSThread()
+		tray.Run(&appWindowController{win: win, app: app})
+	}()
 
 	// T-02: bấm nút X chỉ ẩn cửa sổ xuống khay, không thoát app — chỉ "Thoát hẳn" ở tray mới
 	// gọi app.Quit() thật (nhánh đó độc lập, không đi qua WindowClosing).
