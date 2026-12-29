@@ -393,6 +393,12 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 - CSS: bỏ `width`/`flex: 0 0 300px` cố định, thay `min-width`/`max-width` (phòng hờ) + bind `:style="{ width: insightWidth + 'px' }"` trên `<aside>` làm nguồn thật.
 - **Chỉ giữ trong phiên làm việc** — `insightWidth` là `ref` cấp component, không persist qua Cài đặt/DB (đúng phạm vi spec, giảm việc so với lưu lâu dài).
 
+### `H-01` — Fix tiêu đề hội thoại vỡ ký tự UTF-8
+
+- `SaveMessage` (`app.go`) sinh tiêu đề hội thoại mới bằng `title := content; if len(title) > 80 { title = title[:80] }` — cắt theo **byte** trong khi tiếng Việt có dấu là UTF-8 đa-byte, nên cắt rơi giữa ký tự có dấu → tiêu đề vỡ (`�`) ở cuối; cũng không trim khoảng trắng/xuống dòng đầu-cuối.
+- Sửa thành `title := strings.TrimSpace(content); if runes := []rune(title); len(runes) > 80 { title = string(runes[:80]) }` — trim trước, cắt theo **rune** (không byte), giữ nguyên ngưỡng 80 ký tự.
+- Chỉ sửa đúng đoạn sinh `title`, không đụng logic lưu message/luồng `SendMessage` khác; không hồi tố tiêu đề hội thoại cũ đã lưu trước đó.
+
 ### `V2-02` — `SendMessage`/`GetConversation` đổi sang dùng `MessageBlock`
 
 - `MessageBlock`/`BlockTypeText`/`BlockTypeFile` **chuyển từ `internal/history` sang `pkg/types`** — giờ đi qua IPC (`ChatReply.Blocks`, `Message.Blocks`), nên phải định nghĩa ở `pkg/types` (mirror `types.ts`) theo quy ước dự án, không còn ở `internal/history` (tránh định nghĩa lặp). `internal/history/content.go` dùng `types.MessageBlock`.

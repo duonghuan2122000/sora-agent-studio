@@ -458,3 +458,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Panel bên phải (`sora-hoi-dap__insight`, V-05) từ width cố định 300px đổi thành co giãn 240-640px bằng kéo handle cạnh trái; state chỉ sống trong phiên (ref component, không persist).
 - `docs/lo-trinh-v2.md` đánh `✅ V-07`.
 - Nguồn: `.specify/specs/V-07/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | H-01: Fix tiêu đề hội thoại vỡ UTF-8
+
+- `SaveMessage` (app.go) sinh title: trim khoảng trắng + cắt theo rune thay byte, tránh vỡ ký tự tiếng Việt có dấu.
+- `docs/lo-trinh-v2.md` đánh `✅ H-01`.
+- Nguồn: `.specify/specs/H-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.

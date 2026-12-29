@@ -154,7 +154,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
+| ✅ H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
 
 ## 6c. Làn mới: `G` — Sửa lệch giao diện so với prototype (regression sau R-15)
 
@@ -291,7 +291,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn H — Sửa lỗi tiêu đề hội thoại
 
-- [ ] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
+- [x] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
 
 ### Làn G — Sửa lệch giao diện so với prototype (regression R-15)
 

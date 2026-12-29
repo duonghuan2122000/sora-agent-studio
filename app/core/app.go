@@ -224,9 +224,9 @@ func firstFileBlock(blocks []types.MessageBlock) *types.GeneratedFile {
 // Trả về message đã lưu (bao gồm conversationId thực tế).
 func (a *App) SaveMessage(conversationID int64, role, content string) (types.Message, error) {
 	if conversationID == 0 {
-		title := content
-		if len(title) > 80 {
-			title = title[:80]
+		title := strings.TrimSpace(content)
+		if runes := []rune(title); len(runes) > 80 {
+			title = string(runes[:80])
 		}
 		conv, err := a.history.CreateConversation(title)
 		if err != nil {
