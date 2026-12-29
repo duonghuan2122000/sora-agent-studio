@@ -57,18 +57,18 @@ Nguyên tắc bắt buộc khi code core/ui:
 Theo `wiki/pages/kien-truc-ky-thuat.md`, "xong" nghĩa là các lệnh này đều pass (môi trường cloud chỉ Linux, không GUI thật — xem `wiki/pages/moi-truong-thi-cong.md`):
 
 ```bash
-golangci-lint run          # Go lint
-go test ./...               # Go unit test
-eslint .                     # Vue/TS lint
-vue-tsc --noEmit             # Vue/TS type check
-vitest run                   # Vue/TS unit test
+golangci-lint run --build-tags gtk3  # Go lint (trong app/core)
+go test -tags gtk3 ./...              # Go unit test (trong app/core)
+eslint .                                # Vue/TS lint (trong app/ui)
+vue-tsc --noEmit                        # Vue/TS type check (trong app/ui)
+vitest run                              # Vue/TS unit test (trong app/ui)
 ```
 
-Build/chạy thử Wails trên Linux (dùng `xvfb-run` vì container không có display thật):
+Build/chạy thử Wails v3 trên Linux (trong `app/core`, cần `/root/go/bin` — nơi cài CLI `wails3` — trong `PATH`; dùng `xvfb-run` vì container không có display thật; cần `-tags gtk3` vì môi trường chỉ có GTK3/WebKit2GTK 4.1, không có GTK4 mặc định của Wails v3 — xem `wiki/pages/wails-v3-migration.md`):
 
 ```bash
-wails build
-xvfb-run wails dev
+wails3 build -tags gtk3
+xvfb-run -a wails3 dev
 ```
 
 Build/kiểm thử cho Windows/macOS **không** thực hiện được trong môi trường cloud này — cần máy thật tương ứng (xem hạng mục `X-03` trong `docs/lo-trinh.md`).
