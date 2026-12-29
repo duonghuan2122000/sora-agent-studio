@@ -22,7 +22,7 @@ Wiki tổng hợp kiến thức dự án từ `docs/` của repo, theo pattern L
 ## Lộ trình & vận hành
 
 - [[lo-trinh-va-lan]] — 8 làn (N/C/M/S/F/D/A/X) **lộ trình v1**, mốc M1–M4, đường găng, nguyên tắc chia việc, quy trình `/sora-new-feature`, trạng thái tiến độ hiện tại.
-- Lộ trình v2 (`docs/lo-trinh-v2.md`, bổ sung, không sửa v1): 5 làn mới `P` (Plugin — Connectors & Skills), `W` (nâng cấp Wails v3, xem [[wails-v3-migration]]), `U` (Update App), `V` (preview Markdown trong chat), `T` (tray & notification). Chưa có page vận hành riêng cho v2 — tra trực tiếp `raw/lo-trinh-v2.md` cho chi tiết từng hạng mục.
+- Lộ trình v2 (`docs/lo-trinh-v2.md`, bổ sung, không sửa v1): 6 làn mới `P` (Plugin — Connectors & Skills), `W` (nâng cấp Wails v3, xem [[wails-v3-migration]]), `U` (Update App), `V` (preview Markdown trong chat), `T` (tray & notification), `K` (crawl URL trong Hỏi đáp — tái dùng pattern fetch→extract→convert→inject-prompt của `F`/`D`/`A-07` và UI preview/mã nguồn của `V`). Chưa có page vận hành riêng cho v2 — tra trực tiếp `raw/lo-trinh-v2.md` cho chi tiết từng hạng mục.
 
 ## Nguồn (raw)
 

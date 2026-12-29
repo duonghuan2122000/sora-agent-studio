@@ -134,7 +134,40 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | T-06 | FE: composable `useFocusConversation.ts` lắng nghe event `FOCUS_CONVERSATION` (T-05), tự động chuyển route/active conversation đúng phiên trong `HoiDapView.vue`/`useChat.ts` khi nhận được | FE | 2 | T-05 (hđ) | Unit test (`vitest`): phát event `FOCUS_CONVERSATION` với `conversationID` mẫu → state active conversation của `useChat` chuyển đúng sang phiên đó |
 | T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
 
-## 7. Checklist tiến độ thi công
+## 7. Làn mới: `K` — Crawl URL trong Hỏi đáp
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `K` — Crawl URL | Khi câu hỏi của người dùng chứa một URL, tự động tải nội dung trang web đó về, trích phần nội dung chính, chuyển sang Markdown, dùng làm dữ liệu tham khảo để trả lời câu hỏi — tương tự luồng "nạp file" của làn `F`/`D`/`A` nhưng nguồn là trang web thay vì file tải lên | Yêu cầu nghiệp vụ mới; tái dùng pattern parser→convert→inject-prompt của `F`/`D`/`A-07`, và `sora-markdown-preview`/`sora-tabs` của làn `V` |
+
+**Vì sao cần làn này**: hiện tại `SendMessage` (M-08) chỉ trả lời dựa trên kiến thức model + file đã nạp (làn `F`/`D`/`A`); chưa có cách lấy nội dung một trang web bất kỳ người dùng dán link vào câu hỏi.
+
+**Phụ thuộc vào lộ trình v1**: `M-08` (gọi LLM), `M-09` (system prompt), `A-07` (khối chống prompt injection cho dữ liệu ngoài) phải `✅` trước khi bắt đầu. `V-01` (component `sora-markdown-preview`) nên xong trước `K-06` để tái dùng UI, không bắt buộc cho các mục BE.
+
+**Rủi ro cần lưu ý** (SSRF/an toàn mạng — xem thêm pattern allowlist domain ở `P-04`):
+
+- Trang web là nguồn dữ liệu người dùng không kiểm soát được (khác file tải lên nhưng cùng mức tin cậy thấp) → bắt buộc bọc theo pattern `A-07` trước khi đưa vào prompt.
+- Request crawl phải chặn gọi tới IP nội bộ/loopback/link-local (SSRF) — ứng dụng desktop chạy trên máy người dùng nên nguy cơ là truy cập tài nguyên mạng nội bộ của chính máy đó.
+- Giới hạn kích thước tải về + timeout để tránh treo app khi gặp trang quá lớn hoặc không phản hồi.
+
+**Quy ước file riêng cho làn `K`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/internal/webcrawl/` (mới) | Package riêng cho fetch + extract + convert, không sửa `internal/parser`/`internal/converter` (dành cho file) |
+| `app/core/database/migrations/` | Chỉ thêm file migration mới (`web_pages`), không sửa migration làn khác |
+| `app/ui/src/views/HoiDapView.vue`, `useChat.ts` | Chỉ thêm nhánh phát hiện URL + hiển thị khối crawl, không sửa logic file/markdown đã có (D-05/V-02/V-03) |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| K-01 | Hợp đồng: regex/hàm nhận diện URL `http(s)://` hợp lệ trong câu hỏi (`internal/webcrawl` phía BE dùng khi ghép vào `SendMessage`; phía FE chỉ cần biết tên sự kiện/field nếu cần hiện UI riêng — không bắt buộc field mới trong `types.go`/`types.ts` nếu tái dùng đúng field `content` của message) | N (hợp đồng) | 1 | M-08 (hđ) | Unit test hàm nhận diện URL: khớp đúng `http://`/`https://` hợp lệ, không khớp chuỗi không phải URL (vd domain không có scheme, email) |
+| K-02 | Fetcher: `internal/webcrawl` gọi HTTP GET tới URL (K-01) với timeout cấu hình được, giới hạn kích thước response (đọc vượt ngưỡng thì dừng và báo lỗi rõ ràng), chặn SSRF — chỉ cho `http`/`https`, resolve DNS rồi chặn IP loopback/private/link-local trước khi connect | BE | 3 | K-01 | Unit test (mock HTTP server local): fetch thành công trả đúng nội dung; vượt kích thước giới hạn → lỗi rõ ràng, không đọc hết response; URL trỏ tới loopback/private IP (giả lập resolver) → bị chặn, không gọi request thật |
+| K-03 | Extractor: parse HTML (K-02) → trích tiêu đề + nội dung chính (bỏ `script`/`style`/`nav`/`footer`/quảng cáo) → convert sang Markdown cơ bản (heading/đoạn/list), dùng thư viện parse HTML (vd `golang.org/x/net/html` hoặc `goquery`) | BE | 3 | K-02 | `internal/webcrawl/extract.go`; unit test với HTML mẫu (có nav/footer/script rác) → output Markdown chỉ còn tiêu đề + nội dung chính, không còn thẻ HTML |
+| K-04 | Cache: migration bảng `web_pages` (`url`, `title`, `md_content`, `fetched_at`); hàm `GetOrCrawl(url)` — trả cache nếu còn trong TTL cấu hình được, crawl mới (K-02+K-03) nếu chưa có/đã hết hạn | BE | 2 | K-03, N-02 (hđ) | Unit test: crawl lần đầu ghi cache; gọi lại trong TTL đọc cache không crawl lại (đếm số lần gọi fetcher); hết TTL → crawl lại |
+| K-05 | Ghép vào luồng `SendMessage` (M-08): câu hỏi chứa URL (K-01) → `GetOrCrawl` (K-04) → bọc nội dung theo khối chống prompt-injection (tái dùng hàm dựng khối của `A-07`, nhãn nguồn là URL thay vì tên file) → ghép vào `chatHistory` → gọi LLM; lỗi fetch/crawl (timeout, bị chặn SSRF, HTTP lỗi) → trả lời bằng thông báo lỗi rõ ràng cho người dùng, không crash, không gọi LLM với dữ liệu rỗng; `ProcessingSteps` hiện bước "Đang tải nội dung trang web" | BE | 3 | K-02, K-03, K-04, M-08, M-09 (hđ), A-07 (hđ) | Unit test: câu hỏi có URL + mock crawl thành công → model nhận được nội dung trang trong khối dữ liệu tham khảo (không lẫn vào message `role:"system"`); mock crawl lỗi → trả lời lỗi rõ ràng, `SendMessage` không panic |
+| K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
+
+## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
 
@@ -181,3 +214,12 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [ ] T-05 — Gửi OS notification + xử lý click
 - [ ] T-06 — FE focus đúng phiên khi click notification
 - [ ] T-07 — Tuỳ chọn bật/tắt thông báo trong Cài đặt
+
+### Làn K — Crawl URL trong Hỏi đáp
+
+- [ ] K-01 — Hợp đồng nhận diện URL trong câu hỏi
+- [ ] K-02 — Fetcher HTTP (timeout + giới hạn kích thước + chặn SSRF)
+- [ ] K-03 — Extractor HTML → Markdown (trích nội dung chính)
+- [ ] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
+- [ ] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
+- [ ] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)

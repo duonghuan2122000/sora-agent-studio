@@ -345,3 +345,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Toggle preview/mã nguồn trên khối markdown file (từ V-03)": dùng sora-tabs, lưu ý state key theo index messages (không theo id vì id luôn 0).
 - `docs/lo-trinh-v2.md` đã đánh `✅ V-03` và tick checklist mục 10.
 - Nguồn: `.specify/specs/V-03/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | docs/lo-trinh-v2.md — thêm làn K (Crawl URL trong Hỏi đáp)
+- Người dùng yêu cầu bổ sung tính năng "phát hiện URL trong câu hỏi → crawl nội dung trang web làm dữ liệu đầu vào" vào `docs/lo-trinh-v2.md`. Chia 6 hạng mục `K-01`..`K-06` (hợp đồng nhận diện URL → fetcher HTTP có chặn SSRF → extractor HTML→Markdown → cache `GetOrCrawl` → ghép vào `SendMessage` có bọc chống prompt-injection (tái dùng `A-07`) → FE hiện khối kết quả tái dùng `sora-markdown-preview`/`sora-tabs` của làn `V`). Thêm mục "7. Làn mới `K`" + checklist tương ứng, chưa thi công (chưa đánh `🚧`/`✅`).
+- Cập nhật `wiki/index.md` (liệt kê 6 làn v2 thay vì 5).
+- `wiki/raw/lo-trinh-v2.md` đồng bộ lại từ `docs/lo-trinh-v2.md`.
