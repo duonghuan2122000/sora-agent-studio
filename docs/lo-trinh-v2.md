@@ -83,17 +83,17 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | U-06 | IPC + event: method `CheckForUpdate()` bind cho FE gọi `internal/updater` (U-04), event `UPDATE_AVAILABLE` kèm version mới + link tải khi có bản mới; hợp đồng trong `types.go`/`types.ts`, `events.go`/`events.ts` | N (hợp đồng) + BE | 1 | U-04 | Build Go + `vue-tsc --noEmit` qua; unit test method trả đúng event khi checker báo có bản mới |
 | U-07 | FE: composable `useAppUpdate.ts` gọi `CheckForUpdate` khi mở app (hoặc định kỳ), lắng nghe `UPDATE_AVAILABLE`; banner/toast thông báo "Có bản cập nhật mới vX.Y.Z" kèm nút mở link tải, dùng lại component `sora-*` sẵn có (không tạo component mới nếu đã có mẫu phù hợp trong `Components.dc.html`) | FE | 2 | U-06, C-01..C-08 (hđ) | Mở app với bản mock "có update" → banner hiện đúng version + link; đóng banner không hiện lại trong cùng phiên; `vitest run` qua |
 
-## 5. Làn mới: `R` — Preview Markdown trong khung chat
+## 5. Làn mới: `V` — Preview Markdown trong khung chat
 
 | Làn | Phạm vi | Dựa theo |
 | --- | --- | --- |
-| `R` — Preview Markdown | Render nội dung `.md` (đã convert ở làn `D`) thành HTML có định dạng thật (heading, bảng, bold, list...) ngay trong khung chat Hỏi đáp, thay vì chỉ hiện text thô | `prototype/Main.dc.html` (lượt 2), `D-05` |
+| `V` — Preview Markdown | Render nội dung `.md` (đã convert ở làn `D`) thành HTML có định dạng thật (heading, bảng, bold, list...) ngay trong khung chat Hỏi đáp, thay vì chỉ hiện text thô | `prototype/Main.dc.html` (lượt 2), `D-05` |
 
-**Vì sao cần làn này**: `D-05` (đã `✅`) mới hiện nội dung `.md` dạng text thô trong khối `<pre>` (đúng như prototype gốc lúc đó). Làn `R` nâng cấp khối đó thành preview render thật, giữ nguyên nút "Tải file .md" đã có.
+**Vì sao cần làn này**: `D-05` (đã `✅`) mới hiện nội dung `.md` dạng text thô trong khối `<pre>` (đúng như prototype gốc lúc đó). Làn `V` nâng cấp khối đó thành preview render thật, giữ nguyên nút "Tải file .md" đã có.
 
-**Phụ thuộc vào lộ trình v1**: `D-05` (✅) phải xong trước khi bắt đầu `R`.
+**Phụ thuộc vào lộ trình v1**: `D-05` (✅) phải xong trước khi bắt đầu `V`.
 
-**Quy ước file riêng cho làn `R`**:
+**Quy ước file riêng cho làn `V`**:
 
 | Chỗ | Cách tránh |
 | --- | --- |
@@ -102,9 +102,9 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| R-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
-| R-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (R-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | R-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
-| R-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (R-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | R-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
+| V-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
+| V-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (V-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | V-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
+| V-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (V-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | V-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
 
 ## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
 
@@ -166,11 +166,11 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [ ] U-06 — IPC/event `CheckForUpdate`/`UPDATE_AVAILABLE`
 - [ ] U-07 — FE banner thông báo bản cập nhật mới
 
-### Làn R — Preview Markdown trong khung chat
+### Làn V — Preview Markdown trong khung chat
 
-- [ ] R-01 — Component `sora-markdown-preview` (marked + dompurify)
-- [ ] R-02 — Nối vào khối markdown trong `HoiDapView.vue`
-- [ ] R-03 — Toggle Xem preview / Xem mã nguồn
+- [ ] V-01 — Component `sora-markdown-preview` (marked + dompurify)
+- [ ] V-02 — Nối vào khối markdown trong `HoiDapView.vue`
+- [ ] V-03 — Toggle Xem preview / Xem mã nguồn
 
 ### Làn T — Thu gọn Tray & Thông báo
 
