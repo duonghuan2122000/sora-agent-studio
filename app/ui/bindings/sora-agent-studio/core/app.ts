@@ -24,6 +24,15 @@ export function AnalyzeHighlights(fileID: number): $CancellablePromise<types$0.H
 }
 
 /**
+ * CheckForUpdate gọi app.Updater.Check (U-04/U-05) và trả kết quả cho FE
+ * (U-06). Khi có bản mới hơn, phát thêm event UpdateAvailable để Core có thể
+ * chủ động báo (ngoài lần gọi tường minh này).
+ */
+export function CheckForUpdate(): $CancellablePromise<types$0.UpdateCheckResult> {
+    return $Call.ByID(2347956003);
+}
+
+/**
  * DeleteConnection xoá một kết nối model theo id.
  */
 export function DeleteConnection(id: number): $CancellablePromise<void> {

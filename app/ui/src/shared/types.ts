@@ -133,3 +133,11 @@ export interface ProcessingStepEvent {
   step: string;
   status: "doing" | "done";
 }
+
+/** Kết quả IPC CheckForUpdate (U-06) — cũng là payload của event UPDATE_AVAILABLE
+ * khi available = true. Khi available = false, version và downloadUrl rỗng. */
+export interface UpdateCheckResult {
+  available: boolean;
+  version: string;
+  downloadUrl: string;
+}

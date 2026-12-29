@@ -373,6 +373,25 @@ func (a *App) buildFileContextMessages(conn types.ModelConnection, fileID int64,
 	return msgs, nil
 }
 
+// CheckForUpdate gọi app.Updater.Check (U-04/U-05) và trả kết quả cho FE
+// (U-06). Khi có bản mới hơn, phát thêm event UpdateAvailable để Core có thể
+// chủ động báo (ngoài lần gọi tường minh này).
+func (a *App) CheckForUpdate() (types.UpdateCheckResult, error) {
+	if a.app == nil || a.app.Updater == nil {
+		return types.UpdateCheckResult{}, fmt.Errorf("updater chưa sẵn sàng")
+	}
+
+	rel, err := a.app.Updater.Check(context.Background())
+	result, shouldEmit, err := mapUpdateCheck(rel, err)
+	if err != nil {
+		return types.UpdateCheckResult{}, err
+	}
+	if shouldEmit {
+		a.app.Event.Emit(events.UpdateAvailable, result)
+	}
+	return result, nil
+}
+
 // GetSetting trả về giá trị của một cài đặt theo key (vd "system_prompt", "user_prompt_default").
 // Trả về chuỗi rỗng nếu key chưa tồn tại.
 func (a *App) GetSetting(key string) (string, error) {

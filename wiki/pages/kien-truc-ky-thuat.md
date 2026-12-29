@@ -250,3 +250,13 @@ Chưa có: UI thông báo/tải cập nhật, polling định kỳ (`Config.Chec
 Workflow `.github/workflows/release.yml` (mở rộng từ `U-03`): 3 job build nhúng `secrets.UPDATER_PUBLIC_KEY` qua ldflags; job `release` thêm bước `go run ./cmd/sign-release <binary>` cho cả 3 platform (dùng `secrets.UPDATER_PRIVATE_KEY`), đính kèm 3 file `.sig` cùng binary vào `gh release create`. Thiếu `UPDATER_PRIVATE_KEY` → CLI thoát lỗi rõ ràng, dừng job — không âm thầm publish release không ký. Secret thật do chủ repo tự tạo (sinh bằng `go run ./cmd/sign-release -genkey`), chưa tạo trong phiên thi công (xem `docs/release.md` mục "Bước một-lần").
 
 Chưa có: UI hiển thị trạng thái xác thực cho người dùng cuối, xoay vòng khoá tự động.
+
+## IPC `CheckForUpdate()` + event `UPDATE_AVAILABLE` (từ `U-06`)
+
+`App.CheckForUpdate()` (`app/core/app.go`) là method IPC đầu tiên nối FE với `app.Updater` (`U-04`/`U-05`): gọi `a.app.Updater.Check(ctx)`, map kết quả qua hàm thuần `mapUpdateCheck(rel, err) (types.UpdateCheckResult, shouldEmit bool, error)` ở `app/core/update.go` — tách khỏi `App`/`*application.App` để test không cần dựng updater thật. `DownloadURL` lấy từ `rel.Metadata["github.asset.url"]` (field do provider GitHub của `app.Updater` tự set, đã xác nhận khi đọc source ở `U-04`). Khi có bản mới (`shouldEmit=true`), `CheckForUpdate()` emit `events.UpdateAvailable` với cùng payload `UpdateCheckResult` vừa trả cho caller.
+
+**Quy ước mới**: khi một IPC method cần logic map/quyết định phức tạp từ một dependency khó mock (ở đây là `*updater.Updater` cần `*application.App` thật), tách phần map thuần thành hàm riêng không phụ thuộc `App`/`application.App` (ví dụ `mapUpdateCheck`) để unit test trực tiếp, giữ method trên `App` chỉ gọi dependency rồi chuyển tiếp cho hàm thuần đó.
+
+Hợp đồng: `types.UpdateCheckResult{Available, Version, DownloadURL}` ↔ `types.ts` cùng field (camelCase); `events.UpdateAvailable = "update:available"` ↔ `events.ts` `UPDATE_AVAILABLE`. Bind qua `wails3 generate bindings -f "-tags gtk3" -ts -i -d "../ui/bindings"` (chạy từ `app/core`) — output phải trỏ `-d "../ui/bindings"` tường minh, mặc định CLI sinh nhầm vào `app/core/frontend/bindings` nếu không truyền `-d`.
+
+Chưa có: UI hiển thị thông báo khi FE nhận `UPDATE_AVAILABLE`, polling định kỳ tự động gọi `CheckForUpdate()`.

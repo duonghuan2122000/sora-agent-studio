@@ -136,3 +136,12 @@ type ProcessingStepEvent struct {
 	Step   string               `json:"step"`
 	Status ProcessingStepStatus `json:"status"`
 }
+
+// UpdateCheckResult là kết quả IPC CheckForUpdate (U-06) — cũng là payload của
+// event UpdateAvailable khi Available = true. Khi Available = false, Version
+// và DownloadURL rỗng (đã là bản mới nhất).
+type UpdateCheckResult struct {
+	Available   bool   `json:"available"`
+	Version     string `json:"version"`
+	DownloadURL string `json:"downloadUrl"`
+}

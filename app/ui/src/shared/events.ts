@@ -26,3 +26,6 @@ export const CHAT_STREAM_CHUNK = "chat:stream-chunk";
 
 /** Phát đúng 1 lần ngay trước khi SendMessage trả về thành công (R-04). */
 export const CHAT_STREAM_DONE = "chat:stream-done";
+
+/** Phát khi CheckForUpdate (U-06) phát hiện bản phát hành mới hơn version hiện tại. */
+export const UPDATE_AVAILABLE = "update:available";

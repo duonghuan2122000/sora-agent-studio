@@ -31,3 +31,7 @@ const ChatStreamChunk = "chat:stream-chunk"
 // ChatStreamDone phát đúng 1 lần ngay trước khi App.SendMessage trả về thành công (R-04)
 // — payload types.ChatStreamDoneEvent, Reply giống hệt giá trị SendMessage trả về.
 const ChatStreamDone = "chat:stream-done"
+
+// UpdateAvailable phát khi App.CheckForUpdate (U-06) phát hiện bản phát hành mới hơn
+// version hiện tại — payload types.UpdateCheckResult (Available luôn true khi phát event này).
+const UpdateAvailable = "update:available"

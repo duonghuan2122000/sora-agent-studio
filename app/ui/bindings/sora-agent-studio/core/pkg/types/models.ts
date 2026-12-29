@@ -118,3 +118,14 @@ export interface RemoteModel {
     "id": string;
     "displayName": string;
 }
+
+/**
+ * UpdateCheckResult là kết quả IPC CheckForUpdate (U-06) — cũng là payload của
+ * event UpdateAvailable khi Available = true. Khi Available = false, Version
+ * và DownloadURL rỗng (đã là bản mới nhất).
+ */
+export interface UpdateCheckResult {
+    "available": boolean;
+    "version": string;
+    "downloadUrl": string;
+}
