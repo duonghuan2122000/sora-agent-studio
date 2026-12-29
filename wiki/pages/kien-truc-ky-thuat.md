@@ -322,3 +322,7 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 ## Icon khay hệ thống (system tray, từ `T-01`)
 
 `internal/tray` dùng `github.com/energye/systray` (API callback-based: `item.Click(fn func())`, không phải channel). Tách `WireMenu(show, quit menuClicker, ctrl WindowController)` khỏi `systray.Run`/`AddMenuItem` thật qua 2 interface tối thiểu (`menuClicker{Click}`, `WindowController{Show, Quit}`) để test bằng mock, không cần icon tray/display thật (môi trường cloud chỉ Linux, không GUI — `wiki/pages/moi-truong-thi-cong.md`). `main.go` có `appWindowController` nối `WindowController` tới API Wails thật (`win.Restore()+Show()+Focus()`, `app.Quit()`), chạy `go tray.Run(...)` trong goroutine riêng (vì `systray.Run` blocking) trước `app.Run()`.
+
+## Ẩn thay vì thoát khi đóng cửa sổ (từ `T-02`)
+
+`internal/tray` thêm `HandleClosing(e closeCanceller, hide func())` (`closeCanceller{Cancel()}` — phần tối thiểu của `*application.WindowEvent`) — tách khỏi API Wails v3 thật để test bằng mock. `main.go` nối `win.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) { tray.HandleClosing(e, func() { win.Hide() }) })`: bấm X chặn đóng mặc định (`e.Cancel()`) và ẩn cửa sổ xuống khay thay vào đó. Nhánh "Thoát hẳn" (`T-01`, `appWindowController.Quit`) độc lập hoàn toàn với `WindowClosing` — không cần code/test riêng để đảm bảo nó vẫn thoát thật. Lưu ý: lộ trình ghi API theo Wails v2 (`OnBeforeClose`/`runtime.WindowHide`) nhưng dự án đã migrate v3 — dùng `OnWindowEvent`/`WindowEvent.Cancel()`/`WebviewWindow.Hide()` tương đương.

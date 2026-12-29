@@ -31,3 +31,16 @@ func Run(ctrl WindowController) {
 		WireMenu(show, quit, ctrl)
 	}, func() {})
 }
+
+// closeCanceller là phần tối thiểu của *application.WindowEvent mà HandleClosing cần —
+// tách thành interface để test bằng mock, không cần window Wails thật.
+type closeCanceller interface {
+	Cancel()
+}
+
+// HandleClosing hủy việc đóng cửa sổ mặc định và ẩn cửa sổ xuống khay thay vào đó (T-02).
+// Gọi từ callback WindowClosing thật trong main.go.
+func HandleClosing(e closeCanceller, hide func()) {
+	e.Cancel()
+	hide()
+}
