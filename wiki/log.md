@@ -355,3 +355,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Package internal/webcrawl — nhận diện URL trong câu hỏi (từ K-01)": regex + quy tắc trim dấu câu bao quanh.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-01` và tick checklist.
 - Nguồn: `.specify/specs/K-01/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | K-02 — Fetcher HTTP chặn SSRF
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Fetcher HTTP chặn SSRF trong internal/webcrawl (từ K-02)": DialContext resolve+check IP trước khi dial, dial theo IP (chống rebinding), quy ước test dùng chính httptest.Server (loopback) để test SSRF guard.
+- `docs/lo-trinh-v2.md` đã đánh `✅ K-02` và tick checklist.
+- Nguồn: `.specify/specs/K-02/{spec,plan,tasks}.md`, `evidence/summary.md`.
