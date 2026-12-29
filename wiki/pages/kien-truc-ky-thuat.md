@@ -294,3 +294,9 @@ Khối `markdownFile` (`V-02`) thêm toggle 2 lựa chọn (`sora-tabs`, không 
 ## Package `internal/webcrawl` — nhận diện URL trong câu hỏi (từ `K-01`)
 
 Khởi tạo package mới `internal/webcrawl` (làn `K` — Crawl URL trong `docs/lo-trinh-v2.md`). `ExtractURL(text string) (string, bool)` tìm URL `http(s)://` đầu tiên trong một chuỗi (regex `https?://[^\s<>"']+`), rồi trim các dấu câu/ngoặc bao quanh thường dính vào cuối URL khi gõ trong câu (`.,;:!?)]}'"`). Chỉ xử lý 1 URL đầu tiên — nhiều URL trong cùng câu hỏi ngoài phạm vi `K-01`. Không thêm field/event mới trong `types.go`/`events.go` — hàm dùng nội bộ BE, sẽ gọi ở `K-05` khi ghép vào `SendMessage`.
+
+## Fetcher HTTP chặn SSRF trong `internal/webcrawl` (từ `K-02`)
+
+`Fetch(ctx, rawURL) (FetchResult, error)` tải nội dung HTML thô của một URL người dùng dán vào chat. Vì đây là app desktop chạy trên máy người dùng và URL là dữ liệu không tin cậy, bắt buộc chặn SSRF: chỉ cho scheme `http`/`https`, timeout 10s, giới hạn body 5MB (`io.LimitReader`), và quan trọng nhất — `http.Transport.DialContext` tuỳ chỉnh (`safeDialContext`) tự resolve DNS rồi chặn IP loopback/private/link-local/unspecified **trước khi dial**, dial thẳng theo IP đã kiểm tra (không resolve lại theo hostname) để tránh DNS rebinding. Vì `DialContext` nằm ở `Transport` (không phải chỉ check 1 lần ở `Fetch`), nó tự áp dụng lại cho mọi request kể cả sau redirect — không cần code riêng cho trường hợp redirect.
+
+**Quy ước test cho pattern này**: `httptest.Server` luôn bind ở `127.0.0.1` (loopback), nên gọi `Fetch` qua client SSRF-guard thật với URL của `httptest.Server` chính là cách test "chặn SSRF" tự nhiên nhất (không cần mock riêng). Để test các hành vi khác (đọc nội dung, giới hạn kích thước) cần dùng `httptest.Server`, phải tạm thay package-level `var fetchClient` bằng client không có `safeDialContext` trong lúc test đó (xem `withPlainClient` trong `fetch_test.go`).
