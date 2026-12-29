@@ -335,3 +335,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Component sora-markdown-preview dùng chung (từ V-01)": tách renderMarkdown() của R-08 thành component riêng, chưa chạm HoiDapView.vue (đó là V-02).
 - `docs/lo-trinh-v2.md` đã đánh `✅ V-01` và tick checklist mục 10.
 - Nguồn: `.specify/specs/V-01/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | V-02 — Render markdown thật cho file đã chuyển đổi
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Khối markdown file đã chuyển đổi dùng sora-markdown-preview (từ V-02)": thay <pre> bằng component, bỏ white-space: pre-wrap, ghi chú nhánh assistant vẫn chưa hợp nhất.
+- `docs/lo-trinh-v2.md` đã đánh `✅ V-02` và tick checklist mục 10.
+- Nguồn: `.specify/specs/V-02/{spec,plan,tasks}.md`, `evidence/summary.md`.

@@ -10,6 +10,7 @@ import SoraFileChip from '../components/sora-file-chip/sora-file-chip.vue'
 import SoraChatErrorCard from '../components/sora-chat-error-card/sora-chat-error-card.vue'
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
+import SoraMarkdownPreview from '../components/sora-markdown-preview/sora-markdown-preview.vue'
 import ProcessingSteps from '../components/ProcessingSteps.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
@@ -223,7 +224,10 @@ function onModelSelect(id: string) {
             <template v-if="m.markdownFile">
               <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
               <template v-else>
-                <pre class="sora-hoi-dap__markdown-block">{{ m.markdownFile.content }}</pre>
+                <sora-markdown-preview
+                  class="sora-hoi-dap__markdown-block"
+                  :source="m.markdownFile.content"
+                />
                 <button
                   type="button"
                   class="sora-hoi-dap__insight-link"
@@ -458,8 +462,6 @@ function onModelSelect(id: string) {
   background: v.$color-bg;
   border: 1px solid v.$color-border;
   border-radius: v.$radius-md;
-  font-size: 12.5px;
-  white-space: pre-wrap;
   overflow-x: auto;
 }
 

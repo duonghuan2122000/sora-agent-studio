@@ -14,6 +14,8 @@ const { uploadFileMock, selectFilesMock, listeners } = vi.hoisted(() => ({
 const sendMessageMock = vi.fn()
 const listConnectionsMock = vi.fn(async () => [] as unknown[])
 const setDefaultConnectionMock = vi.fn()
+const getOrConvertMock = vi.fn(async (_id: number) => '')
+const exportMarkdownFileMock = vi.fn(async (_id: number, _name: string) => {})
 
 vi.mock('@wailsio/runtime', () => ({
   Events: {
@@ -44,6 +46,8 @@ vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   SetDefaultConnection: (id: number) => setDefaultConnectionMock(id),
   ListConversations: () => listConversationsMock(),
   GetConversation: (id: number) => getConversationMock(id),
+  GetOrConvert: (id: number) => getOrConvertMock(id),
+  ExportMarkdownFile: (id: number, name: string) => exportMarkdownFileMock(id, name),
 }))
 
 function emit(event: string, payload: unknown) {
@@ -388,6 +392,26 @@ describe('HoiDapView', () => {
     expect(assistantMarkdown.find('li').exists()).toBe(true)
     expect(assistantMarkdown.html()).not.toContain('**')
     expect(assistantMarkdown.html()).not.toContain('onerror')
+  })
+
+  it('xem nội dung file dạng markdown → render qua sora-markdown-preview, không còn text thô; tải file vẫn gọi ExportMarkdownFile (V-02)', async () => {
+    getOrConvertMock.mockResolvedValue('## Tiêu đề\n\n| A | B |\n|---|---|\n| 1 | 2 |')
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'cho tôi xem nội dung file này dưới dạng markdown')
+
+    const markdownBlock = wrapper.find('.sora-hoi-dap__markdown-block')
+    expect(markdownBlock.find('h2').text()).toBe('Tiêu đề')
+    expect(markdownBlock.find('table').exists()).toBe(true)
+    expect(markdownBlock.text()).not.toContain('##')
+    expect(markdownBlock.text()).not.toContain('|')
+
+    await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
+    expect(exportMarkdownFileMock).toHaveBeenCalledWith(5, 'bao-cao.md')
   })
 
   function mockScrollMetrics(el: HTMLElement, { scrollTop = 0, clientHeight = 300, scrollHeight = 300 } = {}) {
