@@ -8,6 +8,7 @@
 export interface ChatReply {
     "message": Message;
     "contextUsage": ContextUsage;
+    "crawledPage"?: CrawledPage | null;
 }
 
 /**
@@ -44,6 +45,16 @@ export interface Conversation {
 export interface ConversationDetail {
     "conversation": Conversation;
     "messages": Message[] | null;
+}
+
+/**
+ * CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06), để FE hiện lại
+ * khối "Nội dung đã lấy từ <url>".
+ */
+export interface CrawledPage {
+    "url": string;
+    "title": string;
+    "content": string;
 }
 
 /**

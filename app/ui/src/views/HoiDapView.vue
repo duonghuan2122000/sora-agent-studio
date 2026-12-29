@@ -257,6 +257,23 @@ function onModelSelect(id: string) {
                 </button>
               </template>
             </template>
+            <template v-else-if="m.crawledPage">
+              <div class="sora-hoi-dap__crawled-label">
+                Nội dung đã lấy từ <code>{{ m.crawledPage.url }}</code>
+              </div>
+              <sora-tabs
+                class="sora-hoi-dap__markdown-tabs"
+                :items="markdownViewTabs"
+                :active-key="markdownViewMode(i)"
+                @update:active-key="markdownViewModes[i] = $event"
+              />
+              <sora-markdown-preview
+                v-if="markdownViewMode(i) === 'preview'"
+                class="sora-hoi-dap__markdown-block"
+                :source="m.crawledPage.content"
+              />
+              <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ m.crawledPage.content }}</pre>
+            </template>
             <button
               v-if="m.role === 'assistant' && !m.markdownFile && i === messages.length - 1"
               type="button"
@@ -478,6 +495,12 @@ function onModelSelect(id: string) {
 
 .sora-hoi-dap__markdown-tabs {
   margin-top: v.$space-3;
+}
+
+.sora-hoi-dap__crawled-label {
+  margin-top: v.$space-3;
+  font-size: 12.5px;
+  color: v.$color-text-muted;
 }
 
 .sora-hoi-dap__markdown-block {

@@ -103,14 +103,15 @@ var crawlURL = func(rawURL string) (title, md string, err error) {
 }
 
 // buildURLContextMessages lấy nội dung trang (K-02+K-03, qua cache K-04) cho url trong câu
-// hỏi, bọc theo khối chống prompt-injection giống buildFileContextMessages (K-05).
-func (a *App) buildURLContextMessages(url string) ([]llm.ChatMessage, error) {
+// hỏi, bọc theo khối chống prompt-injection giống buildFileContextMessages (K-05). Trả thêm
+// *types.CrawledPage để SendMessage gắn vào ChatReply, cho FE hiện lại nội dung đã lấy (K-06).
+func (a *App) buildURLContextMessages(url string) ([]llm.ChatMessage, *types.CrawledPage, error) {
 	a.emitProcessingStep("Đang tải nội dung trang web", types.ProcessingStepDoing)
 	title, md, err := a.webcrawl.GetOrCrawl(url, webCrawlCacheTTL, func() (string, string, error) {
 		return crawlURL(url)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("lấy nội dung trang %q thất bại: %w", url, err)
+		return nil, nil, fmt.Errorf("lấy nội dung trang %q thất bại: %w", url, err)
 	}
 	a.emitProcessingStep("Đang tải nội dung trang web", types.ProcessingStepDone)
 
@@ -118,9 +119,11 @@ func (a *App) buildURLContextMessages(url string) ([]llm.ChatMessage, error) {
 	if title != "" {
 		content = title + "\n\n" + md
 	}
-	return []llm.ChatMessage{
+	msgs := []llm.ChatMessage{
 		{Role: "user", Content: analysis.BuildReferenceBlock(url, "", content)},
-	}, nil
+	}
+	page := &types.CrawledPage{URL: url, Title: title, Content: md}
+	return msgs, page, nil
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -257,8 +260,9 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	}
 
 	var urlContextMsgs []llm.ChatMessage
+	var crawledPage *types.CrawledPage
 	if url, ok := webcrawl.ExtractURL(content); ok {
-		urlContextMsgs, err = a.buildURLContextMessages(url)
+		urlContextMsgs, crawledPage, err = a.buildURLContextMessages(url)
 		if err != nil {
 			return types.ChatReply{}, err
 		}
@@ -317,6 +321,7 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	reply := types.ChatReply{
 		Message:      assistantMsg,
 		ContextUsage: types.ContextUsage{Used: used, Total: defaultContextWindow},
+		CrawledPage:  crawledPage,
 	}
 	a.emitChatStreamDone(userMsg.ConversationID, reply)
 	return reply, nil

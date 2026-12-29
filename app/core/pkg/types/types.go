@@ -81,6 +81,15 @@ type ContextUsage struct {
 type ChatReply struct {
 	Message      Message      `json:"message"`
 	ContextUsage ContextUsage `json:"contextUsage"`
+	CrawledPage  *CrawledPage `json:"crawledPage,omitempty"`
+}
+
+// CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06), để FE hiện lại
+// khối "Nội dung đã lấy từ <url>".
+type CrawledPage struct {
+	URL     string `json:"url"`
+	Title   string `json:"title"`
+	Content string `json:"content"`
 }
 
 // ChatStreamChunkEvent là payload của event ChatStreamChunk (R-04): một đoạn nội dung

@@ -165,7 +165,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ K-03 | Extractor: parse HTML (K-02) → trích tiêu đề + nội dung chính (bỏ `script`/`style`/`nav`/`footer`/quảng cáo) → convert sang Markdown cơ bản (heading/đoạn/list), dùng thư viện parse HTML (vd `golang.org/x/net/html` hoặc `goquery`) | BE | 3 | K-02 | `internal/webcrawl/extract.go`; unit test với HTML mẫu (có nav/footer/script rác) → output Markdown chỉ còn tiêu đề + nội dung chính, không còn thẻ HTML |
 | ✅ K-04 | Cache: migration bảng `web_pages` (`url`, `title`, `md_content`, `fetched_at`); hàm `GetOrCrawl(url)` — trả cache nếu còn trong TTL cấu hình được, crawl mới (K-02+K-03) nếu chưa có/đã hết hạn | BE | 2 | K-03, N-02 (hđ) | Unit test: crawl lần đầu ghi cache; gọi lại trong TTL đọc cache không crawl lại (đếm số lần gọi fetcher); hết TTL → crawl lại |
 | ✅ K-05 | Ghép vào luồng `SendMessage` (M-08): câu hỏi chứa URL (K-01) → `GetOrCrawl` (K-04) → bọc nội dung theo khối chống prompt-injection (tái dùng hàm dựng khối của `A-07`, nhãn nguồn là URL thay vì tên file) → ghép vào `chatHistory` → gọi LLM; lỗi fetch/crawl (timeout, bị chặn SSRF, HTTP lỗi) → trả lời bằng thông báo lỗi rõ ràng cho người dùng, không crash, không gọi LLM với dữ liệu rỗng; `ProcessingSteps` hiện bước "Đang tải nội dung trang web" | BE | 3 | K-02, K-03, K-04, M-08, M-09 (hđ), A-07 (hđ) | Unit test: câu hỏi có URL + mock crawl thành công → model nhận được nội dung trang trong khối dữ liệu tham khảo (không lẫn vào message `role:"system"`); mock crawl lỗi → trả lời lỗi rõ ràng, `SendMessage` không panic |
-| K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
+| ✅ K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
 
 ## 8. Checklist tiến độ thi công
 
@@ -222,4 +222,4 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] K-03 — Extractor HTML → Markdown (trích nội dung chính)
 - [x] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
 - [x] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
-- [ ] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
+- [x] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
