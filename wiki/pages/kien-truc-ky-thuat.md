@@ -260,3 +260,15 @@ Chưa có: UI hiển thị trạng thái xác thực cho người dùng cuối, 
 Hợp đồng: `types.UpdateCheckResult{Available, Version, DownloadURL}` ↔ `types.ts` cùng field (camelCase); `events.UpdateAvailable = "update:available"` ↔ `events.ts` `UPDATE_AVAILABLE`. Bind qua `wails3 generate bindings -f "-tags gtk3" -ts -i -d "../ui/bindings"` (chạy từ `app/core`) — output phải trỏ `-d "../ui/bindings"` tường minh, mặc định CLI sinh nhầm vào `app/core/frontend/bindings` nếu không truyền `-d`.
 
 Chưa có: UI hiển thị thông báo khi FE nhận `UPDATE_AVAILABLE`, polling định kỳ tự động gọi `CheckForUpdate()`.
+
+## Banner thông báo cập nhật (FE, từ `U-07`)
+
+`app/ui/src/composables/useAppUpdate.ts` — singleton giống `useConversationHistory` (module-level ref, không Pinia): `checkForUpdate()` gọi binding `CheckForUpdate()` (nuốt lỗi mạng/máy chủ bằng try/catch, không hiện banner khi lỗi), `Events.On(UPDATE_AVAILABLE)` set `updateInfo` khi Core chủ động emit. `dismissed` không lưu bền (localStorage/SQLite) — reset mỗi lần app khởi động (module nạp lại), đúng giả định "chỉ trong phiên hiện tại".
+
+`AppShell.vue` gọi `checkForUpdate()` trong `onMounted` (cùng lúc với `loadHistory` của `R-15`) và render `<sora-update-banner>` ở `<main>` khi `updateInfo && !dismissed` — banner nằm ở cấp khung ứng dụng nên thấy được dù đang ở view nào (`HoiDapView`/`CaiDatView`).
+
+`sora-update-banner` (component mới, không có mẫu sẵn trong `Components.dc.html`) chỉ chứa layout + text, 2 hành động ("Mở link tải", đóng) đều dùng lại `SoraButton` có sẵn — không style nút riêng. Mở link tải bằng `window.open(url, '_blank')` thẳng, không qua API Wails riêng.
+
+**Quy ước mới**: test cho component/composable mới đụng tới `AppShell` (một singleton khác, như `U-07`'s `useAppUpdate`) phải thêm mock function + `resetXxx()` vào `AppShell.spec.ts`'s `beforeEach`, theo đúng mẫu đã có cho `resetConversationHistory`.
+
+Chưa có: tự động tải/cài đặt, polling định kỳ, nhớ "đã đóng" qua các lần mở app khác nhau.

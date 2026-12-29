@@ -5,6 +5,7 @@ import AppShell from './AppShell.vue'
 import HoiDapView from '../views/HoiDapView.vue'
 import CaiDatView from '../views/CaiDatView.vue'
 import { resetConversationHistory } from '../composables/useConversationHistory'
+import { resetAppUpdate } from '../composables/useAppUpdate'
 
 // HoiDapView dùng useSessionFiles (F-06), đăng ký EventsOn ngay trong setup (đồng bộ) — mock để
 // không chạm window.runtime/window.go thật khi chạy test ngoài ứng dụng Wails.
@@ -17,10 +18,13 @@ const getConversationMock = vi.fn(async (id: number) => ({
   conversation: { id, title: '', createdAt: '', updatedAt: '' },
   messages: [],
 }))
+// U-07: AppShell gọi checkForUpdate() khi mount — mặc định "không có bản mới" cho test cũ.
+const checkForUpdateMock = vi.fn(async () => ({ available: false, version: '', downloadUrl: '' }))
 vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: vi.fn(async () => ({})),
   ListConversations: () => listConversationsMock(),
   GetConversation: (id: number) => getConversationMock(id),
+  CheckForUpdate: () => checkForUpdateMock(),
 }))
 
 // R-15: useConversationHistory là state singleton — tránh watcher của instance mount() trước rò
@@ -34,8 +38,10 @@ function mount(...args: Parameters<typeof rawMount>): ReturnType<typeof rawMount
 
 beforeEach(() => {
   resetConversationHistory()
+  resetAppUpdate()
   listConversationsMock.mockClear()
   getConversationMock.mockClear()
+  checkForUpdateMock.mockClear()
 })
 
 afterEach(() => {
