@@ -67,6 +67,30 @@ function messageBlocks(m: ChatMessage): MessageBlock[] {
   return [{ type: BLOCK_TYPE_TEXT, content: m.content }]
 }
 
+// V-07: width panel bên phải co giãn được bằng cách kéo handle ở cạnh trái — chỉ giữ trong
+// phiên làm việc hiện tại (không persist), đủ theo spec.
+const INSIGHT_MIN_WIDTH = 240
+const INSIGHT_MAX_WIDTH = 640
+const insightWidth = ref(300)
+
+function startInsightResize(e: MouseEvent) {
+  const startX = e.clientX
+  const startWidth = insightWidth.value
+
+  function onMouseMove(ev: MouseEvent) {
+    const next = startWidth - (ev.clientX - startX)
+    insightWidth.value = Math.min(Math.max(next, INSIGHT_MIN_WIDTH), INSIGHT_MAX_WIDTH)
+  }
+
+  function onMouseUp() {
+    window.removeEventListener('mousemove', onMouseMove)
+    window.removeEventListener('mouseup', onMouseUp)
+  }
+
+  window.addEventListener('mousemove', onMouseMove)
+  window.addEventListener('mouseup', onMouseUp)
+}
+
 // V-05/V2-03: panel hiện nội dung của khối markdownFile (D-05) hoặc của đúng block "file" đang
 // mở trong câu trả lời AI (V2-03, thay generatedFile + stripChatPreamble của V-06).
 function filePanelTitle(): string {
@@ -355,7 +379,15 @@ function onModelSelect(id: string) {
           />
         </div>
 
-        <aside v-if="insightVisible || filePanelIndex !== null" class="sora-hoi-dap__insight">
+        <aside
+          v-if="insightVisible || filePanelIndex !== null"
+          class="sora-hoi-dap__insight"
+          :style="{ width: `${insightWidth}px` }"
+        >
+          <div
+            class="sora-hoi-dap__insight-resize-handle"
+            @mousedown="startInsightResize"
+          />
           <template v-if="filePanelIndex !== null">
             <div class="sora-hoi-dap__insight-header">
               <div class="sora-hoi-dap__insight-title">{{ filePanelTitle() }}</div>
@@ -649,14 +681,27 @@ function onModelSelect(id: string) {
 }
 
 .sora-hoi-dap__insight {
-  width: 300px;
-  flex: 0 0 300px;
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 240px;
+  max-width: 640px;
   overflow: auto;
   padding: v.$space-7;
   display: flex;
   flex-direction: column;
   gap: v.$space-5;
   border-left: 1px solid v.$color-border;
+}
+
+// V-07: handle kéo co giãn width, phủ lên border trái của panel.
+.sora-hoi-dap__insight-resize-handle {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  z-index: 1;
 }
 
 .sora-hoi-dap__insight-header {

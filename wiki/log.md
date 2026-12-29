@@ -453,3 +453,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `index.md` — hoàn tất làn V2 giai đoạn 1 (V2-01/V2-02/V2-03).
 - `docs/lo-trinh-v2.md` đánh `✅ V2-03`.
 - Nguồn: `.specify/specs/V2-03/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+## [2026-12-29] ingest | V-07: Resize width panel xem file
+
+- Panel bên phải (`sora-hoi-dap__insight`, V-05) từ width cố định 300px đổi thành co giãn 240-640px bằng kéo handle cạnh trái; state chỉ sống trong phiên (ref component, không persist).
+- `docs/lo-trinh-v2.md` đánh `✅ V-07`.
+- Nguồn: `.specify/specs/V-07/{spec,plan,tasks}.md`, `evidence/testcases.md`.

@@ -386,6 +386,13 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 - **Đã xoá** `stripChatPreamble`/`HR_LINE_RE` (hack tách "câu dẫn chat" khỏi nội dung file bằng dòng `---`, từ `V-04`) — không còn cần thiết vì giờ đoạn dẫn và file kết quả đã là 2 block riêng biệt ngay từ BE, không phải tách thủ công ở FE nữa.
 - Hội thoại cũ (trước `V2`, chỉ có `content`/không `blocks`) vẫn hiển thị đúng qua fallback của `messageBlocks()`; hội thoại rất cũ qua định dạng `V-06` (marker-in-text) BE đã tự tái tạo thành `blocks` ở `GetConversation` (`V2-02`), FE không cần biết gì về định dạng cũ.
 
+### `V-07` — Resize width panel bên phải
+
+- `HoiDapView.vue`: panel `sora-hoi-dap__insight` (`V-05`) có width cố định 300px, giờ đổi thành co giãn — `insightWidth` ref (mặc định 300, giới hạn `[240, 640]`), 1 `div.sora-hoi-dap__insight-resize-handle` phủ cạnh trái panel (`position: absolute; left: -3px`), `mousedown` trên handle gắn `mousemove`/`mouseup` lên `window` (không gắn trên chính handle, để vẫn bắt được khi chuột đã rời khỏi lúc kéo); `mouseup` gỡ 2 listener đó.
+- Tính width mới: `startWidth - (clientX hiện tại - clientX lúc mousedown)` — panel nằm bên phải nên kéo *trái* (clientX giảm) mới làm panel *rộng ra*; `Math.min(Math.max(..., 240), 640)` chặn giới hạn.
+- CSS: bỏ `width`/`flex: 0 0 300px` cố định, thay `min-width`/`max-width` (phòng hờ) + bind `:style="{ width: insightWidth + 'px' }"` trên `<aside>` làm nguồn thật.
+- **Chỉ giữ trong phiên làm việc** — `insightWidth` là `ref` cấp component, không persist qua Cài đặt/DB (đúng phạm vi spec, giảm việc so với lưu lâu dài).
+
 ### `V2-02` — `SendMessage`/`GetConversation` đổi sang dùng `MessageBlock`
 
 - `MessageBlock`/`BlockTypeText`/`BlockTypeFile` **chuyển từ `internal/history` sang `pkg/types`** — giờ đi qua IPC (`ChatReply.Blocks`, `Message.Blocks`), nên phải định nghĩa ở `pkg/types` (mirror `types.ts`) theo quy ước dự án, không còn ở `internal/history` (tránh định nghĩa lặp). `internal/history/content.go` dùng `types.MessageBlock`.

@@ -751,4 +751,46 @@ describe('HoiDapView', () => {
 
     expect(chatEl.scrollTop).toBe(0)
   })
+
+  it('kéo handle resize panel bên phải → width đổi đúng theo chiều kéo, giữ qua lần mở panel khác trong phiên (V-07)', async () => {
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+
+    const aside = wrapper.find('.sora-hoi-dap__insight')
+    expect((aside.element as HTMLElement).style.width).toBe('300px')
+
+    await wrapper.find('.sora-hoi-dap__insight-resize-handle').trigger('mousedown', { clientX: 500 })
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 400 }))
+    await flushPromises()
+    // kéo trái 100px (panel nằm bên phải) → rộng ra 100px
+    expect((aside.element as HTMLElement).style.width).toBe('400px')
+
+    window.dispatchEvent(new MouseEvent('mouseup'))
+    await flushPromises()
+
+    // đóng rồi mở lại panel khác trong cùng phiên → vẫn giữ width đã chỉnh
+    await wrapper.find('.sora-hoi-dap__insight-close').trigger('click')
+    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+    expect((wrapper.find('.sora-hoi-dap__insight').element as HTMLElement).style.width).toBe('400px')
+  })
+
+  it('kéo handle vượt quá giới hạn → width dừng lại đúng min/max, không vượt (V-07)', async () => {
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+
+    await wrapper.find('.sora-hoi-dap__insight-resize-handle').trigger('mousedown', { clientX: 1000 })
+    // kéo mạnh sang trái (clientX giảm) → rộng ra, chặn ở max
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: -4000 }))
+    await flushPromises()
+    expect((wrapper.find('.sora-hoi-dap__insight').element as HTMLElement).style.width).toBe('640px')
+
+    // kéo mạnh sang phải (clientX tăng) → hẹp lại, chặn ở min
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 6000 }))
+    await flushPromises()
+    expect((wrapper.find('.sora-hoi-dap__insight').element as HTMLElement).style.width).toBe('240px')
+
+    window.dispatchEvent(new MouseEvent('mouseup'))
+  })
 })
