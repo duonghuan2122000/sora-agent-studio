@@ -14,8 +14,8 @@ const { uploadFileMock, selectFilesMock, listeners } = vi.hoisted(() => ({
 const sendMessageMock = vi.fn()
 const listConnectionsMock = vi.fn(async () => [] as unknown[])
 const setDefaultConnectionMock = vi.fn()
-const getOrConvertMock = vi.fn(async (_id: number) => '')
-const exportMarkdownFileMock = vi.fn(async (_id: number, _name: string) => {})
+const getOrConvertMock = vi.fn(async (id: number) => { void id; return '' })
+const exportMarkdownFileMock = vi.fn(async (id: number, name: string) => { void id; void name })
 
 vi.mock('@wailsio/runtime', () => ({
   Events: {
@@ -412,6 +412,36 @@ describe('HoiDapView', () => {
 
     await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
     expect(exportMarkdownFileMock).toHaveBeenCalledWith(5, 'bao-cao.md')
+  })
+
+  it('toggle preview/mã nguồn trên khối markdown file, độc lập giữa 2 khối (V-03)', async () => {
+    getOrConvertMock.mockResolvedValue('## Tiêu đề')
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+
+    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
+    await askQuestion(wrapper, 'xem lại dưới dạng markdown')
+
+    const blocks = wrapper.findAll('.sora-hoi-dap__markdown-block')
+    expect(blocks).toHaveLength(2)
+    expect(blocks[0].find('h2').exists()).toBe(true)
+    expect(blocks[1].find('h2').exists()).toBe(true)
+
+    const tabsOfFirst = wrapper.findAll('.sora-hoi-dap__markdown-tabs')[0]
+    await tabsOfFirst.findAll('.sora-tabs__item')[1].trigger('click')
+
+    const blocksAfterToggle = wrapper.findAll('.sora-hoi-dap__markdown-block')
+    expect(blocksAfterToggle[0].element.tagName).toBe('PRE')
+    expect(blocksAfterToggle[0].text()).toContain('## Tiêu đề')
+    // khối thứ 2 vẫn ở preview (độc lập)
+    expect(blocksAfterToggle[1].find('h2').exists()).toBe(true)
+
+    await tabsOfFirst.findAll('.sora-tabs__item')[0].trigger('click')
+    expect(wrapper.findAll('.sora-hoi-dap__markdown-block')[0].find('h2').exists()).toBe(true)
   })
 
   function mockScrollMetrics(el: HTMLElement, { scrollTop = 0, clientHeight = 300, scrollHeight = 300 } = {}) {
