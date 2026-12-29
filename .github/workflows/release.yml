@@ -1,0 +1,127 @@
+name: Release build
+
+# Kích hoạt thủ công khi người chủ repo yêu cầu "publish app" — không tự
+# chạy khi push/PR. Để trống input `version` để dùng nguồn phiên bản duy
+# nhất ở file VERSION (xem U-01, scripts/version.sh).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Phiên bản build (semver). Để trống để đọc từ file VERSION."
+        required: false
+        type: string
+
+env:
+  WAILS3_VERSION: v3.0.0
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cài gói hệ thống (GTK3 + WebKit2GTK 4.1)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Cài CLI wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS3_VERSION }}
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(./scripts/version.sh)"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build (Linux, tags gtk3)
+        working-directory: app/core
+        run: wails3 build -tags gtk3 -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sora-agent-studio-linux
+          path: app/core/bin/sora-agent-studio
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cài CLI wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS3_VERSION }}
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(./scripts/version.sh)"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build (macOS)
+        working-directory: app/core
+        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sora-agent-studio-macos
+          path: app/core/bin/sora-agent-studio
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cài CLI wails3
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@${{ env.WAILS3_VERSION }}
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(./scripts/version.sh)"
+          fi
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build (Windows)
+        working-directory: app/core
+        shell: bash
+        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sora-agent-studio-windows
+          path: app/core/bin/sora-agent-studio.exe
