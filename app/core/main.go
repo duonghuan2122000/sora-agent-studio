@@ -8,8 +8,25 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"sora-agent-studio/core/internal/tray"
 	"sora-agent-studio/core/internal/update"
 )
+
+// appWindowController nối hành động menu tray tới API cửa sổ/app Wails thật (T-01).
+type appWindowController struct {
+	win *application.WebviewWindow
+	app *application.App
+}
+
+func (c *appWindowController) Show() {
+	c.win.Restore()
+	c.win.Show()
+	c.win.Focus()
+}
+
+func (c *appWindowController) Quit() {
+	c.app.Quit()
+}
 
 // updaterRepo là repo GitHub chứa release (xem docs/release.md, U-02/U-03).
 const updaterRepo = "duonghuan2122000/sora-agent-studio"
@@ -51,12 +68,14 @@ func main() {
 		log.Printf("updater: Init lỗi (%v), bỏ qua kiểm tra cập nhật", err)
 	}
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "sora-agent-studio",
 		Width:            1024,
 		Height:           768,
 		BackgroundColour: application.NewRGBA(27, 38, 54, 255),
 	})
+
+	go tray.Run(&appWindowController{win: win, app: app})
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

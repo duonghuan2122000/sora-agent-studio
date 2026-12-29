@@ -126,7 +126,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| T-01 | Thêm thư viện systray cross-platform (vd `github.com/energye/systray`, hỗ trợ Windows/macOS/Linux, phổ biến với Wails v2) vào `internal/tray`; khởi tạo icon tray khi app start, menu gồm "Hiện ứng dụng" và "Thoát hẳn" | BE | 3 | N-01 | `go build ./...` qua; unit test callback menu dùng mock/interface (không cần icon thật hiện ra) — "Thoát hẳn" gọi đúng hàm thoát, "Hiện ứng dụng" gọi đúng hàm khôi phục cửa sổ (verify thật icon tray để riêng, ghi chú cần máy thật) |
+| ✅ T-01 | Thêm thư viện systray cross-platform (vd `github.com/energye/systray`, hỗ trợ Windows/macOS/Linux, phổ biến với Wails v2) vào `internal/tray`; khởi tạo icon tray khi app start, menu gồm "Hiện ứng dụng" và "Thoát hẳn" | BE | 3 | N-01 | `go build ./...` qua; unit test callback menu dùng mock/interface (không cần icon thật hiện ra) — "Thoát hẳn" gọi đúng hàm thoát, "Hiện ứng dụng" gọi đúng hàm khôi phục cửa sổ (verify thật icon tray để riêng, ghi chú cần máy thật) |
 | T-02 | Override sự kiện đóng cửa sổ: cấu hình `OnBeforeClose` trong `options.App` (`app/core/app.go`) — khi người dùng bấm nút X, gọi `runtime.WindowHide` thay vì để Wails thoát app mặc định; app chỉ thoát thật khi chọn "Thoát hẳn" từ tray (T-01) gọi `runtime.Quit` | BE | 2 | T-01 | Unit test: giả lập callback `OnBeforeClose` → trả về giá trị chặn đóng cửa sổ mặc định + gọi đúng hàm ẩn cửa sổ; gọi hành động "Thoát hẳn" → đúng hàm `Quit` được gọi (không gọi `WindowHide`) |
 | T-03 | Click "Hiện ứng dụng" trên tray (T-01) hoặc double-click icon → gọi `runtime.WindowShow` + `WindowUnminimise` khôi phục đúng cửa sổ đang ẩn | BE | 1 | T-01, T-02 | Unit test: gọi hàm xử lý click tray → đúng 2 hàm runtime được gọi theo thứ tự hợp lý, không lỗi khi cửa sổ đã đang hiện sẵn (gọi lại không crash) |
 | T-04 | Theo dõi trạng thái ẩn/hiện cửa sổ (field trong `App` struct hoặc package `internal/tray`) + móc vào cuối luồng `SendMessage` (M-08, và cả nhánh tool-calling `P-05` nếu làn `P` đã xong): khi trả lời đã hoàn tất hẳn (không phải đang stream dở) **và** cửa sổ đang ở trạng thái ẩn → phát sự kiện nội bộ kèm `conversationID` + đoạn preview nội dung trả lời (cắt ngắn, không lộ toàn bộ nội dung nhạy cảm trong thông báo) | BE | 3 | T-02, M-08 | Unit test: `SendMessage` hoàn tất khi cửa sổ đang ẩn → sự kiện nội bộ được phát đúng 1 lần kèm đúng `conversationID`/preview; khi cửa sổ đang hiện → không phát sự kiện (tránh thông báo thừa khi người dùng đang nhìn thấy câu trả lời) |
@@ -207,7 +207,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn T — Thu gọn Tray & Thông báo
 
-- [ ] T-01 — Systray + menu Hiện ứng dụng/Thoát hẳn
+- [x] T-01 — Systray + menu Hiện ứng dụng/Thoát hẳn
 - [ ] T-02 — Override đóng cửa sổ → ẩn xuống tray
 - [ ] T-03 — Khôi phục cửa sổ từ tray
 - [ ] T-04 — Theo dõi trạng thái ẩn/hiện + phát sự kiện khi trả lời xong

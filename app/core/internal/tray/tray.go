@@ -1,0 +1,33 @@
+// Package tray khởi tạo icon khay hệ thống (system tray) với menu "Hiện ứng dụng"/"Thoát hẳn" (T-01).
+package tray
+
+import "github.com/energye/systray"
+
+// WindowController là hành động menu tray gọi tới — tách khỏi *application.App/
+// *application.WebviewWindow thật để test không cần app Wails/display thật.
+type WindowController interface {
+	Show()
+	Quit()
+}
+
+// menuClicker là phần tối thiểu của *systray.MenuItem mà WireMenu cần — tách thành
+// interface để test bằng mock, không cần systray.Run thật.
+type menuClicker interface {
+	Click(fn func())
+}
+
+// WireMenu gán đúng hành động cho 2 mục menu tray. Tách khỏi systray.Run thật để
+// test được bằng mock menuClicker (T-01).
+func WireMenu(show, quit menuClicker, ctrl WindowController) {
+	show.Click(ctrl.Show)
+	quit.Click(ctrl.Quit)
+}
+
+// Run khởi động systray thật (blocking) — gọi trong goroutine riêng từ main.go.
+func Run(ctrl WindowController) {
+	systray.Run(func() {
+		show := systray.AddMenuItem("Hiện ứng dụng", "")
+		quit := systray.AddMenuItem("Thoát hẳn", "")
+		WireMenu(show, quit, ctrl)
+	}, func() {})
+}
