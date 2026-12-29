@@ -314,3 +314,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Tích hợp updater chính thức (app.Updater, từ U-04)": internal/update/Config trỏ GitHub provider headless, cách provider github tự so sánh semver, cách test với noopHost/noopWindow tự viết (không export sẵn từ framework), giới hạn chưa có UI/polling/ký số (U-05).
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-04` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-05 — Ký bản phát hành (Ed25519)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Ký release Ed25519 + xác thực trong updater (từ U-05)": CLI sign-release, WithSignature provider wrapper, quy ước ký digest SHA-256 (không ký raw file), tích hợp workflow release.yml, bước một-lần tạo secret.
+- `docs/release.md` đã thêm mục "Bước một-lần: tạo khoá ký release" — sync `wiki/raw/lo-trinh-v2.md` (không có raw riêng cho release.md, chỉ lo-trinh-v2.md đổi trạng thái).
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-05` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-05/{spec,plan,tasks}.md`, `evidence/summary.md`.

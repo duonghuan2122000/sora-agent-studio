@@ -50,7 +50,9 @@ jobs:
 
       - name: Build (Linux, tags gtk3)
         working-directory: app/core
-        run: wails3 build -tags gtk3 -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+        env:
+          UPDATER_PUBLIC_KEY: ${{ secrets.UPDATER_PUBLIC_KEY }}
+        run: wails3 build -tags gtk3 -ldflags "-X main.version=${{ steps.version.outputs.value }} -X main.updaterPublicKeyHex=$UPDATER_PUBLIC_KEY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -85,7 +87,9 @@ jobs:
 
       - name: Build (macOS)
         working-directory: app/core
-        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+        env:
+          UPDATER_PUBLIC_KEY: ${{ secrets.UPDATER_PUBLIC_KEY }}
+        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }} -X main.updaterPublicKeyHex=$UPDATER_PUBLIC_KEY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -121,7 +125,9 @@ jobs:
       - name: Build (Windows)
         working-directory: app/core
         shell: bash
-        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }}"
+        env:
+          UPDATER_PUBLIC_KEY: ${{ secrets.UPDATER_PUBLIC_KEY }}
+        run: wails3 build -ldflags "-X main.version=${{ steps.version.outputs.value }} -X main.updaterPublicKeyHex=$UPDATER_PUBLIC_KEY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -151,6 +157,19 @@ jobs:
           name: sora-agent-studio-windows
           path: dist/windows
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+
+      - name: Ký release (Ed25519, xem U-05)
+        working-directory: app/core
+        env:
+          UPDATER_PRIVATE_KEY: ${{ secrets.UPDATER_PRIVATE_KEY }}
+        run: |
+          go run ./cmd/sign-release ../../dist/linux/sora-agent-studio
+          go run ./cmd/sign-release ../../dist/macos/sora-agent-studio
+          go run ./cmd/sign-release ../../dist/windows/sora-agent-studio.exe
+
       - name: Tạo GitHub Release
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -160,5 +179,8 @@ jobs:
             --title "v${VERSION}" \
             --generate-notes \
             dist/linux/sora-agent-studio \
+            dist/linux/sora-agent-studio.sig \
             dist/macos/sora-agent-studio \
-            dist/windows/sora-agent-studio.exe
+            dist/macos/sora-agent-studio.sig \
+            dist/windows/sora-agent-studio.exe \
+            dist/windows/sora-agent-studio.exe.sig

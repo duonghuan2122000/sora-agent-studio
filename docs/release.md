@@ -11,7 +11,16 @@ Hướng dẫn thao tác để publish một bản build mới của app lên Gi
    - Để trống input `version` → workflow tự đọc từ file `VERSION` (qua `scripts/version.sh`).
    - Hoặc gõ version vào input đó để ghi đè, không cần sửa file `VERSION`.
 4. **Chờ 3 job build chạy xong**: `build-linux`, `build-macos`, `build-windows` chạy song song — mỗi job tự cài Go/Node/CLI `wails3`, build binary, upload làm artifact của workflow run.
-5. **Job `release` tự chạy tiếp** ngay sau khi cả 3 job build thành công: tạo một GitHub Release mới với tag `v<version>`, đính kèm 3 binary, release notes tự sinh từ commit log, publish làm "Latest release".
+5. **Job `release` tự chạy tiếp** ngay sau khi cả 3 job build thành công: ký từng binary bằng khoá riêng Ed25519 (`UPDATER_PRIVATE_KEY`, xem bước một-lần bên dưới), tạo một GitHub Release mới với tag `v<version>`, đính kèm 3 binary + 3 file `.sig`, release notes tự sinh từ commit log, publish làm "Latest release".
+
+## Bước một-lần: tạo khoá ký release (`U-05`)
+
+Chỉ cần làm một lần trước khi publish release thật lần đầu (hoặc khi muốn xoay khoá):
+
+1. Sinh cặp khoá Ed25519: `cd app/core && go run ./cmd/sign-release -genkey` → in ra `PUBLIC_KEY_HEX=...` và `PRIVATE_KEY_HEX=...`.
+2. Lưu `PRIVATE_KEY_HEX` vào GitHub Secret `UPDATER_PRIVATE_KEY` (Settings → Secrets and variables → Actions) — **không** commit vào repo.
+3. Lưu `PUBLIC_KEY_HEX` vào GitHub Secret `UPDATER_PUBLIC_KEY` (không bí mật nhưng dùng secret cho tiện, cùng chỗ) — 3 job build nhúng khoá này vào binary qua ldflags để `app.Updater` xác thực chữ ký lúc kiểm tra cập nhật.
+4. Nếu bỏ qua bước này, workflow vẫn build được nhưng job `release` sẽ lỗi ở bước ký (thiếu `UPDATER_PRIVATE_KEY`) — đúng như thiết kế: không publish release không ký.
 
 ## Lưu ý
 
