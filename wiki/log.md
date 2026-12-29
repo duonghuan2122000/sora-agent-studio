@@ -425,3 +425,10 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Chỉ báo file kết quả từ BE thay heuristic đoán ý định ở FE (từ V-06)"; cập nhật "Lịch sử" trong mục V-05 trỏ sang đây; cập nhật `index.md`.
 - `docs/lo-trinh-v2.md` đã đánh `✅ V-06`. Tick checklist.
 - Nguồn: `.specify/specs/V-06/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | L-01 — Log request/response gửi LLM
+
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Log request/response gửi LLM (từ L-01)": `internal/llm/logger.go` ghi JSON Lines vào `logs/llm.log`; `Chat`/`ChatStream` dùng named return + 1 `defer logExchange(...)` thay vì sửa từng điểm return — quy ước mới khi cần log/cleanup bất kể nhánh return.
+- Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm L-01.
+- `docs/lo-trinh-v2.md` đã đánh `✅ L-01`. Tick checklist.
+- Nguồn: `.specify/specs/L-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.

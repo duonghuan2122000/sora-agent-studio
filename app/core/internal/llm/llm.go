@@ -67,7 +67,13 @@ func EstimateTokens(s string) int64 {
 // Chat gửi messages tới `{baseUrl}/chat/completions` của conn, trả về nội dung trả lời
 // (choices[0].message.content). Dùng chung quy ước header xác thực với làn S
 // (connections.buildModelsRequest): Authorization: Bearer, hoặc x-api-key.
-func Chat(conn types.ModelConnection, messages []ChatMessage) (ChatResult, error) {
+func Chat(conn types.ModelConnection, messages []ChatMessage) (result ChatResult, err error) {
+	// L-01: log lại request/response dù hàm trả về ở nhánh nào (named return + defer thay vì
+	// sửa từng điểm return) — phục vụ debug khi model không tuân prompt/provider lỗi.
+	defer func() {
+		logExchange(conn.BaseURL, conn.DefaultModelID, messages, result.Content, result.UsageTokens, err)
+	}()
+
 	baseURL := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
 	if baseURL == "" {
 		return ChatResult{}, errors.New("base URL không được để trống")
@@ -142,7 +148,12 @@ type streamChunk struct {
 // dung mới nhận được từ response Server-Sent Events (R-04), trước khi trả về ChatResult
 // cuối cùng với Content là toàn bộ nội dung đã cộng dồn. onChunk không được gọi với
 // chuỗi rỗng. Nếu onChunk == nil, hành vi đọc stream vẫn như cũ (không phát chunk).
-func ChatStream(conn types.ModelConnection, messages []ChatMessage, onChunk func(delta string)) (ChatResult, error) {
+func ChatStream(conn types.ModelConnection, messages []ChatMessage, onChunk func(delta string)) (result ChatResult, err error) {
+	// L-01: như Chat — log request/response ở mọi nhánh return qua defer.
+	defer func() {
+		logExchange(conn.BaseURL, conn.DefaultModelID, messages, result.Content, result.UsageTokens, err)
+	}()
+
 	baseURL := strings.TrimRight(strings.TrimSpace(conn.BaseURL), "/")
 	if baseURL == "" {
 		return ChatResult{}, errors.New("base URL không được để trống")

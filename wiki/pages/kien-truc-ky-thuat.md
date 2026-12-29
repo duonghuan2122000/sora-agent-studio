@@ -362,3 +362,11 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 ## Ẩn thay vì thoát khi đóng cửa sổ (từ `T-02`)
 
 `internal/tray` thêm `HandleClosing(e closeCanceller, hide func())` (`closeCanceller{Cancel()}` — phần tối thiểu của `*application.WindowEvent`) — tách khỏi API Wails v3 thật để test bằng mock. `main.go` nối `win.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) { tray.HandleClosing(e, func() { win.Hide() }) })`: bấm X chặn đóng mặc định (`e.Cancel()`) và ẩn cửa sổ xuống khay thay vào đó. Nhánh "Thoát hẳn" (`T-01`, `appWindowController.Quit`) độc lập hoàn toàn với `WindowClosing` — không cần code/test riêng để đảm bảo nó vẫn thoát thật. Lưu ý: lộ trình ghi API theo Wails v2 (`OnBeforeClose`/`runtime.WindowHide`) nhưng dự án đã migrate v3 — dùng `OnWindowEvent`/`WindowEvent.Cancel()`/`WebviewWindow.Hide()` tương đương.
+
+## Log request/response gửi LLM (từ `L-01`)
+
+`internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).
+
+- `SetLogDir(dir string) error`: mở (tạo nếu chưa có) file `llm.log` append, lưu `*os.File` package-level; `ServiceStartup` (`app.go`) gọi 1 lần lúc khởi động, cạnh `appStorageDir()`. Chưa gọi `SetLogDir` → `logExchange` là no-op, không lỗi (test khác trong package không cần quan tâm log).
+- `logExchange(baseURL, model string, messages []ChatMessage, content string, usageTokens int64, callErr error)`: ghi 1 dòng JSON (`time`, `baseUrl`, `model`, `messages`, `content`, `usageTokens`, `error` nếu có). `sync.Mutex` bảo vệ ghi file khi nhiều goroutine gọi LLM đồng thời.
+- **Quy ước mới**: `Chat`/`ChatStream` dùng **named return + 1 `defer`** gọi `logExchange` duy nhất ở đầu hàm, thay vì sửa từng điểm `return` (hàm có 7-9 điểm return rải rác theo từng loại lỗi HTTP/parse) — Go gán giá trị trả về vào biến named trước khi chạy defer, nên `return ChatResult{...}, err` ở bất kỳ đâu trong thân hàm vẫn được `defer` thấy đúng giá trị cuối cùng. Áp dụng pattern này khi cần log/cleanup bất kể nhánh return nào của một hàm có nhiều điểm thoát, thay vì chèn lặp lại ở từng `return`.

@@ -87,6 +87,18 @@ func (a *App) ServiceStartup(ctx context.Context, options application.ServiceOpt
 	a.files = files.New(db)
 	a.embedding = embedding.New(db)
 	a.webcrawl = webcrawl.New(db)
+
+	// L-01: bật log request/response gửi LLM (thư mục con "logs" cạnh app.db) — lỗi chỉ cảnh
+	// báo ra console, không chặn app khởi động vì logging chỉ phục vụ debug, không phải tính
+	// năng cốt lõi.
+	if storageDir, err := appStorageDir(); err == nil {
+		if err := llm.SetLogDir(filepath.Join(storageDir, "logs")); err != nil {
+			println("Cảnh báo (log LLM):", err.Error())
+		}
+	} else {
+		println("Cảnh báo (log LLM, thư mục storage):", err.Error())
+	}
+
 	return nil
 }
 

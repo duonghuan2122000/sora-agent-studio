@@ -244,7 +244,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| L-01 | Ghi log mỗi lần gọi `llm.Chat`/`llm.ChatStream`: 1 dòng JSON/file con theo timestamp gồm request (toàn bộ `messages`, model, base URL) và response (nội dung đầy đủ hoặc lỗi) vào thư mục log của app (cạnh SQLite, theo `os.UserConfigDir`/tương đương đã dùng cho DB) — mặc định luôn bật (không cần bật/tắt qua Cài đặt, giữ đơn giản); không log secret ngoài những gì đã gửi cho LLM | BE | 2 | M-08 (hđ) | Gọi `SendMessage` bất kỳ → log mới xuất hiện trong thư mục log, chứa đúng toàn bộ messages đã gửi + response nhận được; `go test` qua |
+| ✅ L-01 | Ghi log mỗi lần gọi `llm.Chat`/`llm.ChatStream`: 1 dòng JSON/file con theo timestamp gồm request (toàn bộ `messages`, model, base URL) và response (nội dung đầy đủ hoặc lỗi) vào thư mục log của app (cạnh SQLite, theo `os.UserConfigDir`/tương đương đã dùng cho DB) — mặc định luôn bật (không cần bật/tắt qua Cài đặt, giữ đơn giản); không log secret ngoài những gì đã gửi cho LLM | BE | 2 | M-08 (hđ) | Gọi `SendMessage` bất kỳ → log mới xuất hiện trong thư mục log, chứa đúng toàn bộ messages đã gửi + response nhận được; `go test` qua |
 
 ## 8. Checklist tiến độ thi công
 
@@ -324,4 +324,4 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn L — Log request/response gửi LLM
 
-- [ ] L-01 — Ghi log request/response mỗi lần gọi LLM ra file
+- [x] L-01 — Ghi log request/response mỗi lần gọi LLM ra file
