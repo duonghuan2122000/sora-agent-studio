@@ -14,13 +14,22 @@ import (
 // dữ liệu cũ, thay vì tái cấu trúc app.go ngoài phạm vi V2-01.
 var legacyFileMarkerRe = regexp.MustCompile(`(?s)\n*<!--sora-file:([^\n>]+)-->\s*$`)
 
+// jsonFenceRe khớp cả khối nội dung bọc trong ```json ... ``` hoặc ``` ... ``` (một số model,
+// vd. qua LM Studio, luôn bọc JSON trong code fence markdown dù đã được yêu cầu không kèm text
+// nào khác) — bắt nhóm phần JSON bên trong để thử parse, bỏ qua fence nếu không khớp.
+var jsonFenceRe = regexp.MustCompile("(?s)^\\s*```(?:json)?\\s*\\n(.*?)\\n?```\\s*$")
+
 // ParseMessageContent đọc content đã lưu trong DB, trả về danh sách block, đọc được cả 3
-// dạng: JSON mảng block (mới), plain text cũ (1 block text), text có chỉ báo file cũ (2
-// block: text + file). Dữ liệu không khớp dạng nào (kể cả JSON hỏng) → 1 block text
-// nguyên văn, không bao giờ lỗi/mất dữ liệu (FR-004, V2-01/V2-02).
+// dạng: JSON mảng block (mới, có thể bọc trong code fence markdown), plain text cũ (1 block
+// text), text có chỉ báo file cũ (2 block: text + file). Dữ liệu không khớp dạng nào (kể cả
+// JSON hỏng) → 1 block text nguyên văn, không bao giờ lỗi/mất dữ liệu (FR-004, V2-01/V2-02).
 func ParseMessageContent(raw string) []types.MessageBlock {
+	candidate := raw
+	if m := jsonFenceRe.FindStringSubmatch(raw); m != nil {
+		candidate = m[1]
+	}
 	var blocks []types.MessageBlock
-	if err := json.Unmarshal([]byte(raw), &blocks); err == nil && len(blocks) > 0 {
+	if err := json.Unmarshal([]byte(candidate), &blocks); err == nil && len(blocks) > 0 {
 		return blocks
 	}
 
