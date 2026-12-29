@@ -52,9 +52,9 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ W-01 | Cài CLI `wails3` (song song `wails` v2 trong lúc migrate), tạo nhánh thử nghiệm, đối chiếu migration guide v3 để liệt kê checklist thay đổi cần thiết cho `app/core` (chuyển `wails.Run(&options.App{...})` sang `application.New(application.Options{...})` + `app.Run()`, cách bind method/event mới) — chỉ lập checklist, chưa sửa code | N (chuẩn bị) | 2 | N-01 | Checklist migration viết ra đầy đủ, liệt kê từng điểm khác biệt API v2→v3 ảnh hưởng tới `app/core/app.go` và các file bind method hiện có |
-| W-02 | Migrate `app/core/app.go` + entrypoint sang API Wails v3 (`application.New`, đăng ký service/method binding kiểu mới) theo checklist `W-01`; giữ nguyên toàn bộ method/event hiện có (không đổi hợp đồng IPC) | BE | 4 | W-01 | `go build ./...` qua; toàn bộ `go test ./...` hiện có vẫn pass không sửa test; app chạy được qua `wails3 dev` (dùng `xvfb-run` như hướng dẫn môi trường Linux) |
-| W-03 | Cập nhật sinh binding FE: chạy `wails3 generate bindings`, thay thế `app/ui/wailsjs/` cũ bằng binding v3 mới; sửa các import ở `app/ui/src/composables`/`views` nếu đường dẫn/API gọi đổi tên, không đổi logic nghiệp vụ | FE | 3 | W-02 | `vue-tsc --noEmit` + `vitest run` qua; toàn bộ composable gọi IPC (vd `useChat`, `useConnections`) hoạt động đúng như trước (test cũ không cần sửa logic, chỉ sửa import nếu cần) |
-| W-04 | Cập nhật tài liệu: sửa `CLAUDE.md`/`wiki/pages/kien-truc-ky-thuat.md`/`cong-nghe.md` — bỏ ghi chú "giữ nguyên Wails v2", thay bằng hướng dẫn build/dev theo CLI `wails3`; cập nhật script `scripts/` nếu có script gọi `wails` v2 trực tiếp | N (tài liệu) | 1 | W-03 | Review tài liệu không còn chỗ nào nhắc "Wails v2" là quyết định hiện tại; lệnh build/dev ghi trong tài liệu chạy đúng với `wails3` |
+| ✅ W-02 | Migrate `app/core/app.go` + entrypoint sang API Wails v3 (`application.New`, đăng ký service/method binding kiểu mới) theo checklist `W-01`; giữ nguyên toàn bộ method/event hiện có (không đổi hợp đồng IPC) | BE | 4 | W-01 | `go build ./...` qua; toàn bộ `go test ./...` hiện có vẫn pass không sửa test; app chạy được qua `wails3 dev` (dùng `xvfb-run` như hướng dẫn môi trường Linux) |
+| ✅ W-03 | Cập nhật sinh binding FE: chạy `wails3 generate bindings`, thay thế `app/ui/wailsjs/` cũ bằng binding v3 mới; sửa các import ở `app/ui/src/composables`/`views` nếu đường dẫn/API gọi đổi tên, không đổi logic nghiệp vụ | FE | 3 | W-02 | `vue-tsc --noEmit` + `vitest run` qua; toàn bộ composable gọi IPC (vd `useChat`, `useConnections`) hoạt động đúng như trước (test cũ không cần sửa logic, chỉ sửa import nếu cần) |
+| ✅ W-04 | Cập nhật tài liệu: sửa `CLAUDE.md`/`wiki/pages/kien-truc-ky-thuat.md`/`cong-nghe.md` — bỏ ghi chú "giữ nguyên Wails v2", thay bằng hướng dẫn build/dev theo CLI `wails3`; cập nhật script `scripts/` nếu có script gọi `wails` v2 trực tiếp | N (tài liệu) | 1 | W-03 | Review tài liệu không còn chỗ nào nhắc "Wails v2" là quyết định hiện tại; lệnh build/dev ghi trong tài liệu chạy đúng với `wails3` |
 
 ## 4. Làn mới: `U` — Update App (CD build + thông báo phiên bản mới)
 
@@ -75,7 +75,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| U-01 | Thêm file `VERSION` ở root (semver, vd `0.1.0`) làm nguồn phiên bản duy nhất; script `scripts/version.sh` đọc file này, dùng trong cả CI lẫn build local (`wails build -ldflags "-X main.version=$(cat VERSION)"`) | N (hạ tầng) | 1 | N-01 | Chạy `wails build` local → binary in ra đúng version từ `VERSION` (qua lệnh `--version` hoặc log khởi động) |
+| ✅ U-01 | Thêm file `VERSION` ở root (semver, vd `0.1.0`) làm nguồn phiên bản duy nhất; script `scripts/version.sh` đọc file này, dùng trong cả CI lẫn build local (`wails build -ldflags "-X main.version=$(cat VERSION)"`) | N (hạ tầng) | 1 | N-01 | Chạy `wails build` local → binary in ra đúng version từ `VERSION` (qua lệnh `--version` hoặc log khởi động) |
 | U-02 | Workflow GitHub Actions `.github/workflows/release.yml`, trigger `workflow_dispatch` (thủ công — khớp yêu cầu "khi tôi yêu cầu publish app"), input `version` (hoặc đọc từ `VERSION`); job matrix build Wails cho `windows-latest`, `macos-latest`, `ubuntu-latest` | N (CI) | 3 | U-01 | Chạy `workflow_dispatch` trên GitHub (hoặc `act`/dry-run cấu hình YAML hợp lệ qua `actionlint`) → 3 job build chạy, mỗi job tạo ra artifact binary tương ứng OS |
 | U-03 | Job release: sau khi build xong cả 3 OS, tạo GitHub Release với tag `vX.Y.Z` (từ `VERSION`), đính kèm 3 artifact; publish release notes tự động từ commit log (hoặc file `CHANGELOG.md` nếu có) | N (CI) | 2 | U-02 | Chạy workflow → có 1 GitHub Release mới đúng tag, đủ 3 file đính kèm, ở trạng thái "Latest release" |
 | U-04 | Tích hợp package updater chính thức `github.com/wailsapp/wails/v3/pkg/updater` + provider GitHub Releases (theo `W` đã migrate xong v3): cấu hình `app.Updater` trỏ repo GitHub, kiểm tra bản mới dựa trên tag release (từ `U-03`) so với version hiện tại (`U-01`) | BE | 2 | W (✅), U-03 (hđ) | Unit test/tích hợp: mock provider trả về release mới hơn/cũ hơn/bằng version hiện tại → updater báo đúng 3 trường hợp; lỗi mạng không làm app crash |
@@ -152,13 +152,13 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 ### Làn W — Nâng cấp Wails v2 → v3
 
 - [x] W-01 — Checklist migration API v2→v3
-- [ ] W-02 — Migrate `app/core/app.go` sang `application.New`
-- [ ] W-03 — Sinh lại binding FE (`wails3 generate bindings`)
-- [ ] W-04 — Cập nhật tài liệu (CLAUDE.md/wiki/cong-nghe.md)
+- [x] W-02 — Migrate `app/core/app.go` sang `application.New`
+- [x] W-03 — Sinh lại binding FE (`wails3 generate bindings`)
+- [x] W-04 — Cập nhật tài liệu (CLAUDE.md/wiki/cong-nghe.md)
 
 ### Làn U — Update App
 
-- [ ] U-01 — File `VERSION` + script đọc version
+- [x] U-01 — File `VERSION` + script đọc version
 - [ ] U-02 — Workflow GitHub Actions build matrix (thủ công)
 - [ ] U-03 — Job tạo GitHub Release đính kèm artifact
 - [ ] U-04 — Tích hợp package updater chính thức Wails v3 + provider GitHub Releases
