@@ -284,3 +284,9 @@ Tách logic render markdown của `renderMarkdown()` (`HoiDapView.vue`, `R-08`: 
 `HoiDapView.vue`'s khối `m.markdownFile` (D-05, "xem nội dung file dạng markdown") đã đổi từ `<pre>{{ content }}</pre>` sang `<sora-markdown-preview :source="content" />` (`V-01`). Bỏ `white-space: pre-wrap` khỏi `.sora-hoi-dap__markdown-block` — quy tắc đó chỉ đúng khi nội dung là text node thô, không còn phù hợp khi nội dung là HTML đã render.
 
 **Quy ước mới**: nhánh câu trả lời AI thường (`role === 'assistant'`, `v-html="renderMarkdown(...)"`, R-08) **chưa** đổi sang dùng `sora-markdown-preview` — vẫn giữ `renderMarkdown()` riêng trong `HoiDapView.vue`. Hai nơi này tạm thời còn trùng logic (cùng `marked`+`DOMPurify`); việc hợp nhất không nằm trong phạm vi `V-02`, cân nhắc ở hạng mục sau nếu cần giảm trùng lặp.
+
+## Toggle preview/mã nguồn trên khối markdown file (từ `V-03`)
+
+Khối `markdownFile` (`V-02`) thêm toggle 2 lựa chọn (`sora-tabs`, không tạo component mới) để chuyển giữa "Preview" (đã render qua `sora-markdown-preview`) và "Mã nguồn" (`<pre>` text thô, có class `--source` giữ `white-space: pre-wrap`).
+
+**Quy ước mới**: trạng thái toggle lưu trong `Record<number, string>` theo **index trong mảng `messages`**, không theo `message.id` — vì các message sinh ra từ nhánh "xem markdown" cục bộ trong `useChat.ts` luôn có `id = 0` (không lưu vào lịch sử hội thoại qua DB), nên dùng `id` làm key sẽ khiến nhiều khối markdown trong cùng phiên chia sẻ nhầm cùng một trạng thái toggle.

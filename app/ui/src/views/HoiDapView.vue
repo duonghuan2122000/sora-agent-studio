@@ -11,6 +11,7 @@ import SoraChatErrorCard from '../components/sora-chat-error-card/sora-chat-erro
 import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
 import SoraMarkdownPreview from '../components/sora-markdown-preview/sora-markdown-preview.vue'
+import SoraTabs, { type SoraTabItem } from '../components/sora-tabs/sora-tabs.vue'
 import ProcessingSteps from '../components/ProcessingSteps.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
@@ -105,6 +106,17 @@ function markdownFileName(name: string): string {
 
 function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
+}
+
+// V-03: toggle preview/mã nguồn độc lập theo từng khối markdownFile. `m.id` luôn là 0 (chưa lưu
+// vào lịch sử), nên dùng index trong `messages` làm key thay vì id.
+const markdownViewTabs: SoraTabItem[] = [
+  { key: 'preview', label: 'Preview' },
+  { key: 'source', label: 'Mã nguồn' },
+]
+const markdownViewModes = ref<Record<number, string>>({})
+function markdownViewMode(index: number): string {
+  return markdownViewModes.value[index] ?? 'preview'
 }
 
 async function submit() {
@@ -224,10 +236,18 @@ function onModelSelect(id: string) {
             <template v-if="m.markdownFile">
               <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
               <template v-else>
+                <sora-tabs
+                  class="sora-hoi-dap__markdown-tabs"
+                  :items="markdownViewTabs"
+                  :active-key="markdownViewMode(i)"
+                  @update:active-key="markdownViewModes[i] = $event"
+                />
                 <sora-markdown-preview
+                  v-if="markdownViewMode(i) === 'preview'"
                   class="sora-hoi-dap__markdown-block"
                   :source="m.markdownFile.content"
                 />
+                <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ m.markdownFile.content }}</pre>
                 <button
                   type="button"
                   class="sora-hoi-dap__insight-link"
@@ -456,13 +476,22 @@ function onModelSelect(id: string) {
   }
 }
 
-.sora-hoi-dap__markdown-block {
+.sora-hoi-dap__markdown-tabs {
   margin-top: v.$space-3;
+}
+
+.sora-hoi-dap__markdown-block {
+  margin-top: v.$space-2;
   padding: v.$space-4;
   background: v.$color-bg;
   border: 1px solid v.$color-border;
   border-radius: v.$radius-md;
   overflow-x: auto;
+
+  &--source {
+    white-space: pre-wrap;
+    font-size: 12.5px;
+  }
 }
 
 .sora-hoi-dap__insight-toggle {
