@@ -446,3 +446,10 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `index.md` mục kiến trúc kỹ thuật.
 - `docs/lo-trinh-v2.md` đánh `✅ V2-02`.
 - Nguồn: `.specify/specs/V2-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] ingest | V2-03 — FE render bong bóng chat theo blocks
+
+- Cập nhật `pages/kien-truc-ky-thuat.md` mục V2: `useChat.ts` thêm `ChatMessage.blocks`; `HoiDapView.vue` helper `messageBlocks()` lặp qua block render chip/markdown, `filePanelIndex` tách cặp `(index, blockIndex)`; xoá `stripChatPreamble`/`HR_LINE_RE` (hack cũ V-04).
+- Cập nhật `index.md` — hoàn tất làn V2 giai đoạn 1 (V2-01/V2-02/V2-03).
+- `docs/lo-trinh-v2.md` đánh `✅ V2-03`.
+- Nguồn: `.specify/specs/V2-03/{spec,plan,tasks}.md`, `evidence/testcases.md`.
