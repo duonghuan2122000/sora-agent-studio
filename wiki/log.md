@@ -278,3 +278,8 @@ Guide chính thức `wails.io/migration/v2-to-v3/` trả HTTP 403 khi tải tự
 Phát hiện quan trọng thay đổi quyết định cũ: Wails v3.0.0 đã **ổn định** (không còn alpha) cho Windows/macOS/Linux, và có **system tray built-in** (`app.SystemTray.New()`) — không cần thư viện ngoài `energye/systray` như `docs/lo-trinh-v2.md` dự tính ban đầu cho `T-01`.
 
 Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đối chiếu API v2→v3 đầy đủ, điểm đã/chưa xác nhận, trạng thái thi công làn `W`), `kien-truc-ky-thuat.md` (thay thế quyết định cũ "giữ nguyên Wails v2" bằng ghi chú trỏ sang `wails-v3-migration`), `index.md` (thêm mục Lộ trình v2 + page mới), `CLAUDE.md` (thêm `raw/lo-trinh-v2.md` vào danh sách nguồn). Copy `docs/lo-trinh-v2.md` → `raw/lo-trinh-v2.md`. Đã cập nhật `docs/lo-trinh-v2.md`: đánh `✅ W-01`, tick checklist mục 7.
+
+## [2026-12-29] ingest | W-02 — Migrate app/core sang Wails v3 (code thật)
+- Cập nhật `pages/wails-v3-migration.md`: xác nhận các điểm trước đây "chưa xác nhận" bằng code thật đã chạy được (BackgroundColour/RGBA, OpenFileWithOptions nhiều file, SaveFileWithOptions, test không cần app thật, đường dẫn binding, lệnh cài wails3, Show/Hide/UnMinimise/Quit), thêm mục "Môi trường: cần GTK3 + WebKit2GTK 4.1" và mục "Cấu trúc build v3" (scaffold `app/core/build/` + `Taskfile.yml`, lý do bỏ ios/android, redirect FE sang `app/ui`). Đánh dấu trạng thái thi công W-02 ✅.
+- `docs/lo-trinh-v2.md` đã đánh `✅ W-02` và tick checklist mục 10.
+- Nguồn: `.specify/specs/W-02/{spec,plan,tasks}.md`, `evidence/summary.md`.

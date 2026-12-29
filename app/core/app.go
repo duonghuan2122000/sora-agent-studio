@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"sora-agent-studio/core/internal/analysis"
 	"sora-agent-studio/core/internal/connections"
@@ -27,7 +27,7 @@ import (
 
 // App struct
 type App struct {
-	ctx         context.Context
+	app         *application.App
 	db          *sql.DB
 	connections *connections.Repository
 	history     *history.Repository
@@ -37,46 +37,43 @@ type App struct {
 }
 
 // NewApp creates a new App application struct
-func NewApp() *App {
-	return &App{}
+func NewApp(app *application.App) *App {
+	return &App{app: app}
 }
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods
-func (a *App) startup(ctx context.Context) {
-	a.ctx = ctx
-
+// ServiceStartup opens the database once the Wails app is running.
+func (a *App) ServiceStartup(ctx context.Context, options application.ServiceOptions) error {
 	dbPath, err := appDBPath()
 	if err != nil {
 		println("Error (db path):", err.Error())
-		return
+		return nil
 	}
 
 	db, err := database.Open(dbPath)
 	if err != nil {
 		println("Error (open db):", err.Error())
-		return
+		return nil
 	}
 
 	if err := database.Migrate(db); err != nil {
 		println("Error (migrate db):", err.Error())
-		return
+		return nil
 	}
 
 	keyPath, err := appMasterKeyPath()
 	if err != nil {
 		println("Error (master key path):", err.Error())
-		return
+		return nil
 	}
 	masterKey, err := crypto.LoadOrCreateMasterKey(keyPath)
 	if err != nil {
 		println("Error (master key):", err.Error())
-		return
+		return nil
 	}
 	cipher, err := crypto.NewCipher(masterKey)
 	if err != nil {
 		println("Error (cipher):", err.Error())
-		return
+		return nil
 	}
 
 	a.db = db
@@ -85,6 +82,7 @@ func (a *App) startup(ctx context.Context) {
 	a.settings = settings.New(db)
 	a.files = files.New(db)
 	a.embedding = embedding.New(db)
+	return nil
 }
 
 // ListConnections trả về toàn bộ kết nối model đã lưu.
@@ -279,28 +277,28 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 
 // emitChatStreamChunk phát event ChatStreamChunk (R-04) — không làm gì nếu chưa có ctx.
 func (a *App) emitChatStreamChunk(conversationID int64, delta string) {
-	if a.ctx == nil {
+	if a.app == nil {
 		return
 	}
-	runtime.EventsEmit(a.ctx, events.ChatStreamChunk, types.ChatStreamChunkEvent{ConversationID: conversationID, Delta: delta})
+	a.app.Event.Emit(events.ChatStreamChunk, types.ChatStreamChunkEvent{ConversationID: conversationID, Delta: delta})
 }
 
 // emitChatStreamDone phát event ChatStreamDone (R-04) ngay trước khi SendMessage trả về
 // thành công — không làm gì nếu chưa có ctx.
 func (a *App) emitChatStreamDone(conversationID int64, reply types.ChatReply) {
-	if a.ctx == nil {
+	if a.app == nil {
 		return
 	}
-	runtime.EventsEmit(a.ctx, events.ChatStreamDone, types.ChatStreamDoneEvent{ConversationID: conversationID, Reply: reply})
+	a.app.Event.Emit(events.ChatStreamDone, types.ChatStreamDoneEvent{ConversationID: conversationID, Reply: reply})
 }
 
 // emitProcessingStep phát event ChatProcessingStep (A-05) — không làm gì nếu chưa có ctx
 // (ví dụ trong test không chạy qua Wails runtime thật).
 func (a *App) emitProcessingStep(step string, status types.ProcessingStepStatus) {
-	if a.ctx == nil {
+	if a.app == nil {
 		return
 	}
-	runtime.EventsEmit(a.ctx, events.ChatProcessingStep, types.ProcessingStepEvent{Step: step, Status: status})
+	a.app.Event.Emit(events.ChatProcessingStep, types.ProcessingStepEvent{Step: step, Status: status})
 }
 
 // buildFileContextMessages dựng các message ngữ cảnh (role "user") từ nội dung file fileID
@@ -404,7 +402,7 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 		return types.FileRecord{}, err
 	}
 
-	runtime.EventsEmit(a.ctx, events.FileParsingStarted, rec)
+	a.app.Event.Emit(events.FileParsingStarted, rec)
 
 	var parseErr error
 	switch fileType {
@@ -417,14 +415,14 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 	}
 
 	if parseErr != nil {
-		runtime.EventsEmit(a.ctx, events.FileParsingDone, map[string]any{
+		a.app.Event.Emit(events.FileParsingDone, map[string]any{
 			"file":  rec,
 			"error": parseErr.Error(),
 		})
 		return types.FileRecord{}, fmt.Errorf("đọc nội dung file %q: %w", path, parseErr)
 	}
 
-	runtime.EventsEmit(a.ctx, events.FileParsingDone, map[string]any{
+	a.app.Event.Emit(events.FileParsingDone, map[string]any{
 		"file": rec,
 	})
 	return rec, nil
@@ -435,9 +433,11 @@ func (a *App) UploadFile(path string) (types.FileRecord, error) {
 // bản WebKitGTK). Trả về danh sách đường dẫn đã chọn, mảng rỗng nếu người
 // dùng hủy/đóng hộp thoại (không phải lỗi).
 func (a *App) SelectFiles() ([]string, error) {
-	paths, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
-		Title: "Chọn file đính kèm",
-	})
+	paths, err := a.app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{
+		Title:                   "Chọn file đính kèm",
+		CanChooseFiles:          true,
+		AllowsMultipleSelection: true,
+	}).PromptForMultipleSelection()
 	if err != nil {
 		return nil, fmt.Errorf("mở hộp thoại chọn file: %w", err)
 	}
@@ -525,9 +525,9 @@ func (a *App) ExportMarkdownFile(fileID int64, defaultName string) error {
 		return err
 	}
 
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
-		DefaultFilename: defaultName,
-	})
+	path, err := a.app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{
+		Filename: defaultName,
+	}).PromptForSingleSelection()
 	if err != nil {
 		return fmt.Errorf("mở hộp thoại lưu file: %w", err)
 	}
@@ -539,7 +539,7 @@ func (a *App) ExportMarkdownFile(fileID int64, defaultName string) error {
 }
 
 // writeMarkdownToPath ghi content ra path, tách riêng khỏi ExportMarkdownFile để
-// unit test được mà không cần runtime.SaveFileDialog (cần GUI thật).
+// unit test được mà không cần Dialog.SaveFileWithOptions (cần GUI thật).
 func writeMarkdownToPath(path, content string) error {
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		return fmt.Errorf("ghi file %q: %w", path, err)

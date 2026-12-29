@@ -7,7 +7,7 @@ sources: [lo-trinh-v2.md]
 
 # Migration Wails v2 → v3 (làn W)
 
-Tổng hợp từ `.specify/specs/W-01/checklist-migration.md` (hạng mục `W-01`, lộ trình v2). Xem bối cảnh quyết định ở [[kien-truc-ky-thuat]] (mục "Tách biệt Core ↔ UI"). Nguồn checklist: migration guide chính thức Wails (`wails.io/migration/v2-to-v3/`) — trang web trả 403 khi tải tự động, nên đọc bản gốc qua clone repo `wailsapp/wails` (`docs/mpress/content/migration/v2-to-v3.md`).
+Tổng hợp từ `.specify/specs/W-01/checklist-migration.md` + `.specify/specs/W-02/` (hạng mục `W-01`, `W-02`, lộ trình v2). Xem bối cảnh quyết định ở [[kien-truc-ky-thuat]] (mục "Tách biệt Core ↔ UI"). Nguồn checklist `W-01`: migration guide chính thức Wails (`wails.io/migration/v2-to-v3/`) — trang web trả 403 khi tải tự động, nên đọc bản gốc qua clone repo `wailsapp/wails` (`docs/mpress/content/migration/v2-to-v3.md`). `W-02` đã migrate thật `app/core` sang v3.0.0 và chạy được `wails3 build`/`wails3 dev` — các điểm dưới đây đã cập nhật theo code thật, không còn suy đoán từ guide tổng quan.
 
 ## Vì sao migrate
 
@@ -30,23 +30,40 @@ Package updater chính thức (làn `U`) chỉ có ở `github.com/wailsapp/wail
 | `wails.json` | Field phẳng (`frontend:install`, `frontend:build`...) | Lồng trong object `frontend: {dir, install, build, dev, devServerUrl}` |
 | CLI | `wails build`, `xvfb-run wails dev` | `wails3 build`, `wails3 dev`, `wails3 generate bindings` |
 
-## Chưa xác nhận — cần tra khi thi công `W-02`/`W-03`
+## Đã xác nhận thêm từ `W-02` (đọc source thật `wailsapp/wails/v3@v3.0.0`, không còn suy đoán)
 
-Guide tổng quan không đủ chi tiết cho các điểm sau (không suy đoán, tra API reference v3 lúc code):
+- `BackgroundColour` ở v3: field `application.WebviewWindowOptions.BackgroundColour` kiểu `application.RGBA{Red, Green, Blue, Alpha uint8}`, dựng bằng `application.NewRGBA(r,g,b,a)`.
+- Chọn **nhiều** file: `app.Dialog.OpenFileWithOptions(&application.OpenFileDialogOptions{CanChooseFiles: true, AllowsMultipleSelection: true}).PromptForMultipleSelection()` (trả `([]string, error)`).
+- Save dialog: `app.Dialog.SaveFileWithOptions(&application.SaveFileDialogOptions{Filename: ...}).PromptForSingleSelection()` (trả `(string, error)`) — field tên `Filename`, không phải `DefaultFilename` như v2.
+- Test không cần app thật: service struct (`App`) chỉ cần field `app *application.App` — khi dựng bằng `&App{...}` (không gọi `NewApp`), `app` tự nil; guard `if a.app == nil { return }` ở các hàm emit event hoạt động y hệt guard `ctx == nil` cũ, không cần mock gì thêm.
+- Đường dẫn binding: `wails3 generate bindings -d <thư-mục>` — flag `-d` tùy chỉnh được, mặc định `frontend/bindings`; project trỏ `-d ../ui/bindings` (FE ở `app/ui`, không phải `frontend/`).
+- CLI `wails3`: `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0` — môi trường này cần `GOFLAGS=-tags=gtk3` khi install (xem mục môi trường dưới), vì CLI cũng link cùng package `application` cần GTK.
+- Show/Hide/Unminimise trên `window`: `WebviewWindow` có `Show() Window`, `Hide() Window`, `UnMinimise()`, `Restore()`, `Focus()`, `Close()` (đọc từ `pkg/application/webview_window.go`) — **vẫn chưa dùng thật** (thuộc làn `T`, chưa thi công), nhưng tên hàm đã xác nhận nên `T-02`/`T-03` không cần tra lại.
+- `Quit`: `app.Quit()` (method trên `*application.App`, không nhận tham số) — khớp guide.
 
-- Field `application.WebviewWindowOptions` tương đương `BackgroundColour` (v2).
-- API chọn **nhiều** file (`OpenMultipleFilesDialog` v2 — guide chỉ có ví dụ chọn 1 file).
-- API Save dialog (`SaveFileDialog` v2 — guide không có ví dụ Save, chỉ có Open).
-- Tên chính xác method Show/Hide/Unminimise trên đối tượng `window` (cần cho làn `T` — tray/notification).
-- Cách test service không cần app thật (thay guard `ctx == nil` hiện có trong `app/core/app.go`).
-- Đường dẫn import `bindings/...` cụ thể (phụ thuộc tên service sẽ đặt ở `W-02`).
-- Lệnh cài CLI `wails3`.
+## Môi trường: cần GTK3 + WebKit2GTK 4.1, không phải GTK4
+
+Wails v3 mặc định build với GTK4 + WebKitGTK 6.0 (`pkg-config` tìm `gtk4`, `webkitgtk-6.0`). Container cloud của dự án này (và máy build Linux thực tế hiện tại) chỉ có GTK3 + WebKit2GTK 4.1 — **phải build với tag `gtk3`** (`go build -tags gtk3 ./...`, `wails3 build -tags gtk3`), cần cài thêm `libgtk-3-dev` + `libwebkit2gtk-4.1-dev` (apt) nếu máy chưa có. Không có gì trong `docs/lo-trinh-v2.md` yêu cầu đổi sang GTK4 — môi trường cloud/Linux vẫn dùng GTK3 như trước (giống v2).
 
 ## Hợp đồng IPC phải giữ nguyên
 
 Toàn bộ 18 method bind hiện có trong `app/core/app.go` (`Greet`, `ListConnections`, `SaveConnection`, `DeleteConnection`, `SetDefaultConnection`, `TestConnection`, `ListRemoteModels`, `ListConversations`, `GetConversation`, `SaveMessage`, `SendMessage`, `GetSetting`, `SaveSetting`, `UploadFile`, `SelectFiles`, `GetOrConvert`, `AnalyzeHighlights`, `ExportMarkdownFile`) phải giữ nguyên tên/chữ ký/kiểu trả về khi chuyển sang service v3 — chỉ đổi *cách đăng ký*, không đổi hợp đồng IPC (theo `CLAUDE.md`).
 
+## Cấu trúc build v3 (`app/core/build/`, `app/core/Taskfile.yml`)
+
+`W-02` scaffold lại `app/core/build/` + `app/core/Taskfile.yml` bằng `wails3 init` (chạy ở thư mục tạm rồi copy, không chạy `init` đè lên project thật) rồi chỉnh cho khớp layout hiện có:
+
+- Mọi `dir: frontend` trong `build/Taskfile.yml` → `dir: ../ui` (frontend source thật nằm ở `app/ui`, là thư mục anh em của `app/core`, không phải thư mục con `frontend/` như scaffold mặc định giả định). `app/core/frontend/dist` vẫn giữ nguyên làm đích `go:embed` (Vite `app/ui/vite.config.ts` đã build ra đúng `../core/frontend/dist` từ trước, không đổi).
+- Binding sinh ra trỏ `-d ../ui/bindings` (chưa nối import FE — việc đó thuộc `W-03`).
+- **Bỏ hẳn** `build/android/` và các file `.go` của `build/ios/` (`main_ios.go`, `app_options_ios.go`, `app_options_default.go`): các file này có build tag `!ios`/`android` nên vẫn bị Go compile trên Linux, gây lỗi `function main is undeclared in the main package` khi chạy `go build ./...`. Lý do bỏ: dự án chỉ nhắm Windows/macOS/Linux (không có mục tiêu mobile trong `docs/nghiep-vu.md`/`docs/cong-nghe.md`). Xoá `build/docker/` (server-mode, không dùng).
+- `app/ui/package.json` thêm script `"build:dev": "vite build --mode development"` — pipeline dev của v3 gọi `npm run build:dev`, script này không tồn tại trước đó (chỉ có `build` chạy kèm `vue-tsc --noEmit`).
+- `build/config.yml` → `dev_mode.executes[0].cmd` đổi thành `wails3 build DEV=true EXTRA_TAGS=gtk3` (mặc định `DEV=true` không tự thêm tag `production`/`gtk3` nào, nên `wails3 dev` sẽ lỗi thiếu GTK4 nếu không truyền `EXTRA_TAGS`).
+- Chạy `wails3 task common:update:build-assets` sau khi sửa `build/config.yml` (mục `info:` — company/product name...) để các asset (`Info.plist`, `windows/info.json`, manifest) dùng đúng tên dự án thay vì placeholder mặc định của scaffold.
+
+Kết quả: `wails3 build -tags gtk3` và `xvfb-run -a wails3 dev` (không cần truyền `-tags`, đã cấu hình sẵn trong `config.yml`) đều chạy được, app sống ổn định, binding sinh đúng 18 Methods/11 Models/1 Service khớp `App` thật.
+
 ## Trạng thái thi công
 
 - `W-01` (checklist, không sửa code) — **✅ xong**.
-- `W-02` (migrate `app/core/app.go` sang API v3), `W-03` (sinh lại binding FE), `W-04` (cập nhật tài liệu) — chưa làm; xem `docs/lo-trinh-v2.md` mục "Làn mới `W`".
+- `W-02` (migrate `app/core/app.go` + scaffold `build/` sang v3) — **✅ xong**.
+- `W-03` (sinh lại binding FE, nối import thật vào `app/ui`), `W-04` (cập nhật tài liệu `CLAUDE.md`/`cong-nghe.md`) — chưa làm; xem `docs/lo-trinh-v2.md` mục "Làn mới `W`".
