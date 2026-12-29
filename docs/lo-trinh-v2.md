@@ -210,6 +210,42 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ K-05 | Ghép vào luồng `SendMessage` (M-08): câu hỏi chứa URL (K-01) → `GetOrCrawl` (K-04) → bọc nội dung theo khối chống prompt-injection (tái dùng hàm dựng khối của `A-07`, nhãn nguồn là URL thay vì tên file) → ghép vào `chatHistory` → gọi LLM; lỗi fetch/crawl (timeout, bị chặn SSRF, HTTP lỗi) → trả lời bằng thông báo lỗi rõ ràng cho người dùng, không crash, không gọi LLM với dữ liệu rỗng; `ProcessingSteps` hiện bước "Đang tải nội dung trang web" | BE | 3 | K-02, K-03, K-04, M-08, M-09 (hđ), A-07 (hđ) | Unit test: câu hỏi có URL + mock crawl thành công → model nhận được nội dung trang trong khối dữ liệu tham khảo (không lẫn vào message `role:"system"`); mock crawl lỗi → trả lời lỗi rõ ràng, `SendMessage` không panic |
 | ✅ K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
 
+## 6d. Làn mới: `V2` — Content message có cấu trúc (thay marker-in-text)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `V2` — Content có cấu trúc | `V-06` nhận diện file kết quả bằng cách chèn 1 chỉ báo dạng text (`<!--sora-file:...-->`) vào cuối `content` (string thô) rồi regex tách ra — vẫn là "đoán" dựa trên text, dễ vỡ nếu model chèn sai vị trí/định dạng, và không mở rộng được cho nhiều khối (vd 2 file trong 1 câu trả lời). Đổi cột `content` của bảng `messages` sang lưu JSON có cấu trúc: mảng block `{type: "text"\|"file", content, filename?}` — BE parse/validate trực tiếp từ JSON LLM trả về (không còn regex trên text), FE render theo từng block thay vì 1 string | Yêu cầu từ người dùng sau khi dùng thử `V-06`: muốn nguồn dữ liệu đáng tin hơn marker-in-text |
+
+**Vì sao cần làn này**: `V-06` đã thay heuristic đoán theo câu hỏi (V-05) bằng chỉ báo text ở BE, nhưng chỉ báo đó vẫn nằm lẫn trong text trả lời, phải parse bằng regex (dễ sai khi model thêm khoảng trắng/nội dung thừa sau marker, không hỗ trợ nhiều file trong 1 câu trả lời). Lưu `content` dạng JSON có cấu trúc giải quyết tận gốc: mỗi khối (text thường / file) là 1 phần tử rõ ràng, không cần đoán qua text nữa.
+
+**Rủi ro cần lưu ý**:
+
+- **Di trú dữ liệu cũ**: các message đã lưu trước đây có `content` là plain string (hoặc string kèm marker `<!--sora-file:...-->` từ `V-06`) — phải đọc được cả định dạng cũ lẫn mới (migrate-on-read hoặc migration chuyển đổi 1 lần), không được vỡ hội thoại cũ.
+- **LLM phải trả về đúng JSON theo schema** thay vì text tự do — rủi ro model không tuân theo cấu trúc JSON (tương tự rủi ro marker ở `V-06`, nhưng JSON sai cấu trúc khó "đoán khoan dung" hơn text) → cần fallback: JSON không parse được thì coi toàn bộ response là 1 block `text` duy nhất.
+- Mọi chỗ đang xử lý `message.content` như string thô (ước lượng token, convHistory gửi lại LLM, tìm kiếm/lọc lịch sử...) đều phải cập nhật theo cấu trúc mới.
+
+**Quy ước file riêng cho làn `V2`**: `app/core/database/migrations/` chỉ thêm 1 migration mới (không sửa migration cũ); `app/core/internal/history/` sửa đọc/ghi `content`; `pkg/types/types.go` ↔ `shared/types.ts` thêm type block mới; FE `HoiDapView.vue` đổi phần render bong bóng chat sang lặp theo block.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| V2-01 | Thiết kế + migration: định nghĩa type `MessageBlock{Type: "text"\|"file", Content string, FileName string}`, `content` lưu `[]MessageBlock` dạng JSON string trong cột `content` hiện có (không đổi tên cột, không cần migration schema vì cột đã là TEXT) — viết hàm `ParseMessageContent`/`SerializeMessageContent` ở `internal/history`, đọc được cả: JSON block mới, plain string cũ (coi là 1 block `text`), string có marker `<!--sora-file:...-->` cũ (V-06, coi là 2 block: `text` + `file`) | BE | 2 | V-06 | Unit test `ParseMessageContent`: input JSON block hợp lệ → parse đúng mảng block; input plain string cũ → trả về `[{type:"text", content: <nguyên văn>}]`; input string có marker cũ → trả về 2 block đúng tên file/nội dung |
+| V2-02 | Đổi `fileMarkerInstruction` (V-06) sang yêu cầu LLM trả lời đúng JSON mảng block theo schema trên thay vì chèn marker text; `SendMessage` parse JSON từ response LLM (dùng `ParseMessageContent`, có fallback JSON lỗi → 1 block text), serialize lại bằng `SerializeMessageContent` trước khi `SaveMessage`; `ChatReply`/`Message` trả `blocks []MessageBlock` thay cho `content string` đơn (giữ `content` là bản text gộp các block `text` để không vỡ chỗ đang dùng, thêm field mới `blocks`) | BE | 3 | V2-01 | Hỏi LLM tạo file → response JSON đúng 2 block (text dẫn + file); `ChatReply.Blocks` đúng cấu trúc; response JSON sai định dạng (giả lập) → fallback đúng 1 block text, không lỗi/crash; `go test` qua |
+| V2-03 | FE: `HoiDapView.vue` đổi phần render bong bóng chat trả lời của AI sang lặp qua `m.blocks` — block `text` render markdown như cũ, block `file` hiện file chip + mở panel (tái dùng UI của `V-05`/`V-06`, bỏ hẳn `generatedFile`/`extractGeneratedFile`); hội thoại cũ chỉ có `content` (chưa có `blocks`) vẫn hiển thị đúng (FE tự suy ra 1 block `text` khi `blocks` rỗng) | FE | 3 | V2-02 | Mở hội thoại cũ (trước `V2`, chỉ có `content`) → hiện đúng như trước (text hoặc chip tuỳ dữ liệu cũ); hỏi mới sau khi có `V2` → nhiều block render đúng thứ tự, nhiều file trong 1 câu trả lời đều hiện chip riêng; `vitest run` qua |
+
+## 7b. Làn mới: `L` — Log request/response gửi LLM
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `L` — Log LLM | Ghi lại toàn bộ request (messages, model, params) và response (nội dung, lỗi nếu có) của mỗi lần gọi LLM (`llm.Chat`/`llm.ChatStream`) ra file log riêng trên máy người dùng, phục vụ debug (model không tuân theo prompt, lỗi provider...) mà không cần sửa code/thêm log tạm | Nhu cầu debug thực tế khi thi công `V-06` (kiểm tra model có nhận đúng system prompt/chỉ báo hay không phải soi qua network inspector của LM Studio) |
+
+**Vì sao cần làn này**: hiện không có cách nào xem lại chính xác request/response đã gửi/nhận với LLM sau khi app đã đóng — mỗi lần debug phải tự thêm `fmt.Println`/log tạm rồi xoá đi.
+
+**Quy ước file riêng cho làn `L`**: chỉ thêm 1 file mới `app/core/internal/llm/logger.go` (hoặc tương đương) bọc quanh `Chat`/`ChatStream` đã có trong `internal/llm/llm.go` — không sửa logic gọi API hiện tại, không tạo package riêng.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| L-01 | Ghi log mỗi lần gọi `llm.Chat`/`llm.ChatStream`: 1 dòng JSON/file con theo timestamp gồm request (toàn bộ `messages`, model, base URL) và response (nội dung đầy đủ hoặc lỗi) vào thư mục log của app (cạnh SQLite, theo `os.UserConfigDir`/tương đương đã dùng cho DB) — mặc định luôn bật (không cần bật/tắt qua Cài đặt, giữ đơn giản); không log secret ngoài những gì đã gửi cho LLM | BE | 2 | M-08 (hđ) | Gọi `SendMessage` bất kỳ → log mới xuất hiện trong thư mục log, chứa đúng toàn bộ messages đã gửi + response nhận được; `go test` qua |
+
 ## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
@@ -279,3 +315,13 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
 - [x] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
 - [x] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
+
+### Làn V2 — Content message có cấu trúc (thay marker-in-text)
+
+- [ ] V2-01 — Type `MessageBlock` + parse/serialize content (đọc được định dạng cũ)
+- [ ] V2-02 — BE: LLM trả JSON block thay marker text, fallback khi sai định dạng
+- [ ] V2-03 — FE: render bong bóng chat theo `blocks`, tương thích hội thoại cũ
+
+### Làn L — Log request/response gửi LLM
+
+- [ ] L-01 — Ghi log request/response mỗi lần gọi LLM ra file

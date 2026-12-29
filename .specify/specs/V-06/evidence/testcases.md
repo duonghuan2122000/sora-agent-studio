@@ -70,3 +70,15 @@ Phát hiện khi test thật với LM Studio (model `google/gemma-4-e2b`): reque
 - Sửa: gộp `system_prompt` (nếu có) + `fileMarkerInstruction` thành **đúng 1** system message (`systemPrompt + "\n\n" + fileMarkerInstruction`), không còn tách riêng 2 message.
 - Cập nhật `TestSendMessageInsertsSystemPrompt` (assert nội dung gộp, không còn message system thứ hai), `TestSendMessageEmptySystemPromptStillInsertsFileMarkerInstruction` (không đổi, vẫn đúng 1 message), `TestSendMessageTrimsHistoryOverTokenBudget` (chỉ assert role, không assert nội dung chính xác vì đã gộp thêm fileMarkerInstruction).
 - `go test ./...` pass lại toàn bộ sau sửa.
+
+## Bổ sung sau review: mở lại hội thoại cũ mất generatedFile (hiện full markdown thay vì chip)
+
+Phát hiện khi test thật: hỏi LLM lần đầu → đúng, hiện file chip. Thoát rồi mở lại hội thoại đó → hiện full nội dung markdown, không còn chip. Nguyên nhân: `SendMessage` lưu `clean` (đã strip chỉ báo) vào DB, nên `GetConversation` đọc lại không còn gì để tách — mất vĩnh viễn thông tin generatedFile sau lần hỏi đầu.
+
+- Sửa: `SendMessage` lưu **nguyên văn** `result.Content` (còn chỉ báo) vào DB thay vì `clean` — `ChatReply` trả về cho FE vẫn dùng `clean`/`GeneratedFile` như cũ (không đổi hành vi lần đầu).
+- `App.GetConversation` (wrapper IPC, khác `history.GetConversation` ở tầng repo) giờ chạy `extractGeneratedFile` trên từng message `assistant` mỗi lần đọc — strip chỉ báo khỏi `Content` trả về FE, gắn lại `GeneratedFile`. Tầng repo (`history.GetConversation`) giữ nguyên, không đổi (nội dung thô có chỉ báo dùng làm `convHistory` gửi lại LLM cũng không sao, chỉ là text lịch sử).
+- Thêm field `Message.GeneratedFile` (`pkg/types/types.go` ↔ `shared/types.ts`), mirror cả ở tầng `Message` (lịch sử) chứ không chỉ `ChatReply` (lần hỏi đầu).
+- FE: `loadConversation` (`useChat.ts`) coi mọi message tải từ `GetConversation` là `ChatMessage` đầy đủ (đã có `generatedFile` nếu có).
+- Test BE: cập nhật `TestSendMessageWithGeneratedFileMarker` — assert nội dung lưu trong DB (tầng repo) **còn nguyên** chỉ báo, còn `App.GetConversation` thì **đã strip** và trả đúng `GeneratedFile`.
+- Test FE: thêm "bugfix: mở lại hội thoại cũ có generatedFile từ GetConversation → vẫn hiện file chip, không hiện full markdown (V-06)" trong `HoiDapView.spec.ts`.
+- `go test ./...` và `npx vitest run` (153/153) pass sau sửa.

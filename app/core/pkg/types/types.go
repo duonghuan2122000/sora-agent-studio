@@ -55,11 +55,12 @@ type Conversation struct {
 
 // Message mô tả một tin nhắn trong một phiên hội thoại (bảng messages).
 type Message struct {
-	ID             int64  `json:"id"`
-	ConversationID int64  `json:"conversationId"`
-	Role           string `json:"role"`
-	Content        string `json:"content"`
-	CreatedAt      string `json:"createdAt"`
+	ID             int64          `json:"id"`
+	ConversationID int64          `json:"conversationId"`
+	Role           string         `json:"role"`
+	Content        string         `json:"content"`
+	CreatedAt      string         `json:"createdAt"`
+	GeneratedFile  *GeneratedFile `json:"generatedFile,omitempty"`
 }
 
 // ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho

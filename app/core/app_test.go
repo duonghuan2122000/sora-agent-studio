@@ -650,13 +650,27 @@ func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
 		t.Fatalf("Message.Content không được còn chỉ báo, got %q", reply.Message.Content)
 	}
 
-	detail, err := a.history.GetConversation(reply.Message.ConversationID)
+	// Bugfix (sau V-06): nội dung LƯU trong DB giữ nguyên chỉ báo (để mở lại hội thoại còn tái
+	// tạo được generatedFile) — chỉ `App.GetConversation` (qua IPC) mới tách/strip, repo thô thì không.
+	rawDetail, err := a.history.GetConversation(reply.Message.ConversationID)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
+	rawLast := rawDetail.Messages[len(rawDetail.Messages)-1]
+	if !strings.Contains(rawLast.Content, "sora-file") {
+		t.Fatalf("nội dung lưu trong DB phải còn nguyên chỉ báo để mở lại tái tạo được, got %q", rawLast.Content)
+	}
+
+	detail, err := a.GetConversation(reply.Message.ConversationID)
+	if err != nil {
+		t.Fatalf("App.GetConversation: %v", err)
+	}
 	last := detail.Messages[len(detail.Messages)-1]
 	if strings.Contains(last.Content, "sora-file") {
-		t.Fatalf("message đã lưu không được còn chỉ báo, got %q", last.Content)
+		t.Fatalf("App.GetConversation phải tách chỉ báo khỏi nội dung, got %q", last.Content)
+	}
+	if last.GeneratedFile == nil || last.GeneratedFile.Name != "tom-tat.md" {
+		t.Fatalf("App.GetConversation phải tái tạo đúng GeneratedFile, got %+v", last.GeneratedFile)
 	}
 }
 

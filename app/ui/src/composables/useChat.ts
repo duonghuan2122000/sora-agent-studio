@@ -200,7 +200,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   async function loadConversation(id: number) {
     const detail = await GetConversation(id)
     conversationId.value = detail.conversation.id
-    messages.value = detail.messages ?? []
+    messages.value = (detail.messages ?? []).map((m) => ({ ...m, generatedFile: m.generatedFile ?? undefined }))
     error.value = null
     errorKind.value = null
     lastFailed.value = null

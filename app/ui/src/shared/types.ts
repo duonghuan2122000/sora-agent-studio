@@ -59,6 +59,7 @@ export interface Message {
   role: string;
   content: string;
   createdAt: string;
+  generatedFile?: GeneratedFile;
 }
 
 /** ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho GetConversation. */
