@@ -295,14 +295,18 @@ func TestSendMessageInsertsSystemPrompt(t *testing.T) {
 	if len(messages) == 0 {
 		t.Fatalf("expected messages gửi tới llm.Chat, got %+v", gotBody)
 	}
+	// V-06: gộp vào đúng 1 system message duy nhất (system_prompt + fileMarkerInstruction) —
+	// một số model/template (Gemma...) chỉ đọc đúng 1 system message.
+	want := "Bạn là trợ lý hữu ích.\n\n" + fileMarkerInstruction
 	first, _ := messages[0].(map[string]any)
-	if first["role"] != "system" || first["content"] != "Bạn là trợ lý hữu ích." {
-		t.Fatalf("expected message đầu tiên là system prompt, got %+v", first)
+	if first["role"] != "system" || first["content"] != want {
+		t.Fatalf("expected message đầu tiên là system_prompt + fileMarkerInstruction gộp, got %+v", first)
 	}
-	// V-06: fileMarkerInstruction luôn là system message thứ hai, không ghi đè system_prompt.
-	second, _ := messages[1].(map[string]any)
-	if second["role"] != "system" || second["content"] != fileMarkerInstruction {
-		t.Fatalf("expected message thứ hai là fileMarkerInstruction, got %+v", second)
+	for _, m := range messages[1:] {
+		mm, _ := m.(map[string]any)
+		if mm["role"] == "system" {
+			t.Fatalf("không được có message system thứ hai, got %+v", messages)
+		}
 	}
 }
 
@@ -390,8 +394,8 @@ func TestSendMessageTrimsHistoryOverTokenBudget(t *testing.T) {
 		t.Fatalf("expected messages gửi tới llm.Chat, got %+v", gotBody)
 	}
 	first, _ := messages[0].(map[string]any)
-	if first["role"] != "system" || first["content"] != "Bạn là trợ lý hữu ích." {
-		t.Fatalf("expected message đầu tiên là system prompt, got %+v", first)
+	if first["role"] != "system" {
+		t.Fatalf("expected message đầu tiên là system, got %+v", first)
 	}
 	last, _ := messages[len(messages)-1].(map[string]any)
 	if last["content"] != "câu hỏi mới nhất" {

@@ -310,10 +310,14 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	if err != nil {
 		return types.ChatReply{}, err
 	}
-	var systemMsg *llm.ChatMessage
+	// V-06: gộp chung 1 system message duy nhất (system_prompt tuỳ chỉnh, nếu có, + hướng dẫn
+	// chỉ báo file kết quả) — một số model/template chat (vd. Gemma qua LM Studio) chỉ đọc đúng
+	// 1 message role "system", bỏ qua hoặc gộp sai khi có từ 2 system message trở lên.
+	systemContent := fileMarkerInstruction
 	if systemPrompt != "" {
-		systemMsg = &llm.ChatMessage{Role: "system", Content: systemPrompt}
+		systemContent = systemPrompt + "\n\n" + fileMarkerInstruction
 	}
+	systemMsg := llm.ChatMessage{Role: "system", Content: systemContent}
 	convHistory := make([]llm.ChatMessage, 0, len(detail.Messages))
 	for _, m := range detail.Messages {
 		convHistory = append(convHistory, llm.ChatMessage{Role: m.Role, Content: m.Content})
@@ -321,12 +325,7 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	convHistory = trimHistoryToTokenBudget(convHistory, defaultHistoryTokenBudget)
 
 	chatHistory := make([]llm.ChatMessage, 0, len(convHistory)+len(fileContextMsgs)+2)
-	if systemMsg != nil {
-		chatHistory = append(chatHistory, *systemMsg)
-	}
-	// V-06: luôn chèn hướng dẫn chỉ báo file kết quả, bất kể system_prompt tuỳ chỉnh có hay
-	// không — tách khỏi systemMsg để không ghi đè giá trị người dùng tự lưu (S-06).
-	chatHistory = append(chatHistory, llm.ChatMessage{Role: "system", Content: fileMarkerInstruction})
+	chatHistory = append(chatHistory, systemMsg)
 	chatHistory = append(chatHistory, fileContextMsgs...)
 	chatHistory = append(chatHistory, urlContextMsgs...)
 	chatHistory = append(chatHistory, convHistory...)

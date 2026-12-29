@@ -62,3 +62,11 @@ ok  	sora-agent-studio/core/internal/webcrawl
 ```
 
 Ghi chú: `golangci-lint` không có sẵn trong môi trường này (`command not found`) — đã bù bằng `go build`/`go vet`/`go test` đầy đủ, không phát hiện lỗi.
+
+## Bổ sung sau review: gộp 2 system message thành 1
+
+Phát hiện khi test thật với LM Studio (model `google/gemma-4-e2b`): request JSON gửi đúng 2 message `role: system` (system_prompt tuỳ chỉnh + `fileMarkerInstruction`) như thiết kế ban đầu, nhưng model không tuân theo chỉ báo — không emit `<!--sora-file:...-->`. Nguyên nhân nghi ngờ: chat template của một số model (Gemma...) chỉ xử lý đúng 1 message `system`, bỏ qua hoặc gộp sai khi có từ 2 trở lên.
+
+- Sửa: gộp `system_prompt` (nếu có) + `fileMarkerInstruction` thành **đúng 1** system message (`systemPrompt + "\n\n" + fileMarkerInstruction`), không còn tách riêng 2 message.
+- Cập nhật `TestSendMessageInsertsSystemPrompt` (assert nội dung gộp, không còn message system thứ hai), `TestSendMessageEmptySystemPromptStillInsertsFileMarkerInstruction` (không đổi, vẫn đúng 1 message), `TestSendMessageTrimsHistoryOverTokenBudget` (chỉ assert role, không assert nội dung chính xác vì đã gộp thêm fileMarkerInstruction).
+- `go test ./...` pass lại toàn bộ sau sửa.
