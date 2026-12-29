@@ -7,7 +7,12 @@ import (
 	"os"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"sora-agent-studio/core/internal/update"
 )
+
+// updaterRepo là repo GitHub chứa release (xem docs/release.md, U-02/U-03).
+const updaterRepo = "duonghuan2122000/sora-agent-studio"
 
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -33,6 +38,12 @@ func main() {
 	})
 
 	app.RegisterService(application.NewService(NewApp(app)))
+
+	if cfg, err := update.Config(updaterRepo, version); err != nil {
+		log.Printf("updater: không cấu hình được (%v), bỏ qua kiểm tra cập nhật", err)
+	} else if err := app.Updater.Init(cfg); err != nil {
+		log.Printf("updater: Init lỗi (%v), bỏ qua kiểm tra cập nhật", err)
+	}
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            "sora-agent-studio",
