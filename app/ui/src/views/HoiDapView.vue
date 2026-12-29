@@ -40,13 +40,41 @@ function refreshHighlights() {
   if (file) analyzeHighlights(file.id)
 }
 
+// V-05: panel bên phải dùng chung giữa "Chỉ số nổi bật" và nội dung file markdown (chip trong
+// bong bóng chat) — chỉ 1 trong 2 mở tại một thời điểm. `filePanelIndex` = index trong `messages`
+// của khối markdownFile đang mở (null = không mở panel file).
+const filePanelIndex = ref<number | null>(null)
+
+function openFilePanel(i: number) {
+  hideInsight()
+  filePanelIndex.value = i
+}
+
+function closeFilePanel() {
+  filePanelIndex.value = null
+}
+
+// V-05: panel hiện nội dung của khối markdownFile (D-05) hoặc của câu trả lời AI tự sinh markdown
+// (V-04, không có markdownFile) — tuỳ loại message đang mở.
+function filePanelTitle(): string {
+  const m = messages.value[filePanelIndex.value!]
+  return m.markdownFile ? markdownFileName(m.markdownFile.name) : 'cau-tra-loi.md'
+}
+
+function filePanelContent(): string {
+  const m = messages.value[filePanelIndex.value!]
+  return m.markdownFile ? m.markdownFile.content : stripChatPreamble(m.content)
+}
+
 function showInsightPanel() {
+  filePanelIndex.value = null
   showInsight()
   refreshHighlights()
 }
 
 function toggleInsightPanel() {
   const wasVisible = insightVisible.value
+  filePanelIndex.value = null
   toggleInsight()
   if (!wasVisible) refreshHighlights()
 }
@@ -108,11 +136,19 @@ function downloadMarkdown(file: { id: number; name: string }) {
   ExportMarkdownFile(file.id, markdownFileName(file.name)).catch(() => {})
 }
 
-// V-04: nhận diện câu trả lời của AI "đủ là markdown" (heading/bảng/danh sách/in đậm) để
-// quyết định hiện nút tải — tránh hiện nút ở mọi câu trả lời text thuần không có cấu trúc.
-const MARKDOWN_SYNTAX_RE = /^#{1,6}\s|^\s*[-*]\s|^\s*\d+\.\s|\*\*[^*]+\*\*|^\s*\|.+\|\s*$/m
-function looksLikeMarkdown(content: string): boolean {
-  return MARKDOWN_SYNTAX_RE.test(content)
+// V-04/V-05: đa số câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...) nên không
+// thể dựa vào nội dung câu trả lời để quyết định hiện file chip/nút tải — chỉ hiện khi CÂU HỎI
+// của người dùng thật sự yêu cầu xuất ra file .md/markdown (ví dụ "tạo file .md", "xuất dạng
+// markdown"), không phải mọi câu trả lời có định dạng markdown.
+const WANTS_MARKDOWN_FILE_RE = /\.md\b|\bmarkdown\b/i
+function wantsMarkdownFile(userContent: string): boolean {
+  return WANTS_MARKDOWN_FILE_RE.test(userContent)
+}
+
+// V-05: xét đúng câu hỏi ngay trước câu trả lời AI tại index i (không xét cả lịch sử).
+function precedingUserWantsMarkdownFile(i: number): boolean {
+  const prev = messages.value[i - 1]
+  return prev?.role === 'user' && wantsMarkdownFile(prev.content)
 }
 
 // V-04: LLM thường mở đầu bằng câu dẫn chat ("Tuyệt vời! Dưới đây là...") trước khi vào nội
@@ -254,33 +290,28 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <template v-if="m.role === 'assistant'">
-              <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
-              <button
-                v-if="!m.markdownFile && !m.crawledPage && looksLikeMarkdown(m.content) && !(sending && i === messages.length - 1)"
-                type="button"
-                class="sora-hoi-dap__insight-link"
-                @click="downloadMarkdownContent(m.content)"
-              >
+            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && precedingUserWantsMarkdownFile(i) && !(sending && i === messages.length - 1)">
+              <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i)">
+                <sora-file-chip :name="'cau-tra-loi.md'" ext="MD" :removable="false" />
+              </button>
+              <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(m.content)">
                 Tải file .md
               </button>
+            </template>
+            <template v-else-if="m.role === 'assistant'">
+              <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
             </template>
             <template v-else>{{ m.content }}</template>
             <template v-if="m.markdownFile">
               <div v-if="m.markdownFile.error" class="sora-hoi-dap__chat-error">{{ m.markdownFile.error }}</div>
               <template v-else>
-                <sora-tabs
-                  class="sora-hoi-dap__markdown-tabs"
-                  :items="markdownViewTabs"
-                  :active-key="markdownViewMode(i)"
-                  @update:active-key="markdownViewModes[i] = $event"
-                />
-                <sora-markdown-preview
-                  v-if="markdownViewMode(i) === 'preview'"
-                  class="sora-hoi-dap__markdown-block"
-                  :source="m.markdownFile.content"
-                />
-                <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ m.markdownFile.content }}</pre>
+                <button
+                  type="button"
+                  class="sora-hoi-dap__file-chip-trigger"
+                  @click="openFilePanel(i)"
+                >
+                  <sora-file-chip :name="markdownFileName(m.markdownFile.name)" ext="MD" :removable="false" />
+                </button>
                 <button
                   type="button"
                   class="sora-hoi-dap__insight-link"
@@ -325,44 +356,68 @@ function onModelSelect(id: string) {
           />
         </div>
 
-        <aside v-if="insightVisible" class="sora-hoi-dap__insight">
-          <div class="sora-hoi-dap__insight-header">
-            <div class="sora-hoi-dap__insight-title">Chỉ số nổi bật</div>
-            <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="hideInsight">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <div class="sora-hoi-dap__insight-meta">
-            <span class="sora-hoi-dap__insight-auto">AI tự động tạo</span>
-            <button
-              type="button"
-              class="sora-hoi-dap__insight-refresh"
-              :disabled="highlightsLoading"
-              @click="refreshHighlights"
-            >
-              Phân tích lại
-            </button>
-          </div>
-          <div v-if="highlightsLoading" class="sora-hoi-dap__insight-card">Đang phân tích...</div>
-          <template v-else-if="highlightsError">
-            <div class="sora-hoi-dap__chat-error">{{ highlightsError }}</div>
+        <aside v-if="insightVisible || filePanelIndex !== null" class="sora-hoi-dap__insight">
+          <template v-if="filePanelIndex !== null">
+            <div class="sora-hoi-dap__insight-header">
+              <div class="sora-hoi-dap__insight-title">{{ filePanelTitle() }}</div>
+              <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="closeFilePanel">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <sora-tabs
+              class="sora-hoi-dap__markdown-tabs"
+              :items="markdownViewTabs"
+              :active-key="markdownViewMode(filePanelIndex)"
+              @update:active-key="markdownViewModes[filePanelIndex] = $event"
+            />
+            <sora-markdown-preview
+              v-if="markdownViewMode(filePanelIndex) === 'preview'"
+              class="sora-hoi-dap__markdown-block"
+              :source="filePanelContent()"
+            />
+            <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ filePanelContent() }}</pre>
           </template>
-          <div v-else-if="highlightCards.length === 0" class="sora-hoi-dap__insight-card">
-            Chưa có file Excel nào trong phiên để phân tích.
-          </div>
           <template v-else>
-            <div v-for="(card, i) in highlightCards" :key="i" class="sora-hoi-dap__insight-card">
-              <div class="sora-hoi-dap__insight-card-label">{{ card.label }}</div>
-              <div class="sora-hoi-dap__insight-card-value">{{ card.value }}</div>
-              <div v-if="card.note" class="sora-hoi-dap__insight-card-delta">{{ card.note }}</div>
+            <div class="sora-hoi-dap__insight-header">
+              <div class="sora-hoi-dap__insight-title">Chỉ số nổi bật</div>
+              <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="hideInsight">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div class="sora-hoi-dap__insight-meta">
+              <span class="sora-hoi-dap__insight-auto">AI tự động tạo</span>
+              <button
+                type="button"
+                class="sora-hoi-dap__insight-refresh"
+                :disabled="highlightsLoading"
+                @click="refreshHighlights"
+              >
+                Phân tích lại
+              </button>
+            </div>
+            <div v-if="highlightsLoading" class="sora-hoi-dap__insight-card">Đang phân tích...</div>
+            <template v-else-if="highlightsError">
+              <div class="sora-hoi-dap__chat-error">{{ highlightsError }}</div>
+            </template>
+            <div v-else-if="highlightCards.length === 0" class="sora-hoi-dap__insight-card">
+              Chưa có file Excel nào trong phiên để phân tích.
+            </div>
+            <template v-else>
+              <div v-for="(card, ci) in highlightCards" :key="ci" class="sora-hoi-dap__insight-card">
+                <div class="sora-hoi-dap__insight-card-label">{{ card.label }}</div>
+                <div class="sora-hoi-dap__insight-card-value">{{ card.value }}</div>
+                <div v-if="card.note" class="sora-hoi-dap__insight-card-delta">{{ card.note }}</div>
+              </div>
+            </template>
+            <div v-if="excelFile()" class="sora-hoi-dap__insight-card">
+              <div class="sora-hoi-dap__insight-card-label">Nguồn dữ liệu</div>
+              <sora-file-chip :name="excelFile()!.name" :ext="excelFile()!.ext" :removable="false" />
             </div>
           </template>
-          <div v-if="excelFile()" class="sora-hoi-dap__insight-card">
-            <div class="sora-hoi-dap__insight-card-label">Nguồn dữ liệu</div>
-            <sora-file-chip :name="excelFile()!.name" :ext="excelFile()!.ext" :removable="false" />
-          </div>
         </aside>
       </div>
 
@@ -569,6 +624,15 @@ function onModelSelect(id: string) {
     background: v.$color-accent-soft;
     color: v.$color-accent;
   }
+}
+
+.sora-hoi-dap__file-chip-trigger {
+  display: block;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
 }
 
 .sora-hoi-dap__insight-link {

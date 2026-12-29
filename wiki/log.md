@@ -4,6 +4,26 @@
 
 Bootstrap wiki tại `wiki/` (repo `duonghuan2122000/sora-agent-studio`). Ingest 3 nguồn từ `docs/`: `nghiep-vu.md`, `cong-nghe.md`, `lo-trinh.md` (copy nguyên vào `raw/`). Tạo 5 page: `nghiep-vu-cot-loi`, `kien-truc-ky-thuat`, `moi-truong-thi-cong`, `prototype-ui`, `lo-trinh-va-lan`; `index.md` làm mục lục; `CLAUDE.md` làm schema (khi nào re-ingest, loại page nào tạo/không tạo).
 
+## [2026-12-29] ingest | V-05 — File chip gọn + panel bên phải cho markdown
+
+- Thêm `pages/kien-truc-ky-thuat.md` mục "File chip gọn + panel bên phải cho nội dung markdown (từ V-05)": khối `m.markdownFile` trong bong bóng chat đổi từ hiện toàn bộ nội dung sang chỉ hiện 1 file chip bấm được; nội dung đầy đủ (preview + toggle mã nguồn) chuyển vào panel bên phải, dùng chung `<aside class="sora-hoi-dap__insight">` với panel "Chỉ số nổi bật" (mutual-exclusive qua `filePanelIndex`/`insightVisible`).
+- Cập nhật `index.md` mục kiến trúc kỹ thuật, nhắc thêm V-05.
+- `docs/lo-trinh-v2.md` đã đánh `✅ V-05`. Tick checklist.
+- Nguồn: `.specify/specs/V-05/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-29] fix | V-05 — bổ sung thiếu phạm vi AI tự sinh markdown (V-04)
+
+- Phát hiện sau review user: `V-05` ban đầu chỉ xử lý khối `markdownFile` (D-05), bỏ sót câu trả lời AI tự sinh markdown không qua file (V-04) — đúng ra phải gồm cả hai theo mô tả hạng mục trong `docs/lo-trinh-v2.md`.
+- Sửa `pages/kien-truc-ky-thuat.md` mục "File chip gọn + panel bên phải...": nêu rõ áp dụng cho cả `markdownFile` lẫn AI tự sinh (`filePanelTitle()`/`filePanelContent()` chọn nguồn theo message).
+- Nguồn: `.specify/specs/V-05/evidence/testcases.md` (mục "Bổ sung sau review").
+
+## [2026-12-29] fix | V-05 — hiện chip theo ý định câu hỏi, không theo cú pháp trả lời
+
+- Phát hiện sau review user: hầu hết câu trả lời AI đều có chút cú pháp markdown (in đậm, danh sách...), dùng `looksLikeMarkdown(m.content)` khiến chip hiện tràn lan dù người dùng không yêu cầu file.
+- Sửa: bỏ `looksLikeMarkdown`, thêm `wantsMarkdownFile(userContent)`/`precedingUserWantsMarkdownFile(i)` — chỉ hiện chip khi **câu hỏi liền trước** chứa `.md`/`markdown`.
+- Cập nhật `pages/kien-truc-ky-thuat.md` mục "File chip gọn + panel bên phải...": thêm mục "Quy ước quan trọng (sửa sau review)".
+- Nguồn: `.specify/specs/V-05/evidence/testcases.md`.
+
 Ghi chú phát hiện khi ingest: sơ đồ cây thư mục trong `docs/cong-nghe.md` mục 2 vẫn còn sót tên thư mục cũ `be/`/`fe/` (đáng lẽ đã đổi thành `core/`/`ui/` ở lần đổi tên trước) — đã sửa trực tiếp trong `docs/cong-nghe.md` trước khi ingest, để wiki không kế thừa thông tin sai.
 
 Trạng thái dự án tại thời điểm này: giai đoạn tài liệu/kế hoạch, chưa có hạng mục nào trong `lo-trinh.md` được đánh dấu `🚧`/`✅`, chưa có code trong `app/core`/`app/ui`.
