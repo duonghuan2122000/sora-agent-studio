@@ -1,6 +1,6 @@
 ---
 description: Dọn file bằng chứng nặng (ảnh chụp màn hình, log test thô) trong .specify/specs/<mã>/evidence/ của các hạng mục đã ✅ và đã merge vào main, giữ lại các file markdown tóm tắt
-argument-hint: [mã-1] [mã-2] ... (để trống = quét toàn bộ hạng mục ✅ trong docs/lo-trinh.md)
+argument-hint: [mã-1] [mã-2] ... (để trống = quét toàn bộ hạng mục ✅ trong docs/lo-trinh-v2.md)
 allowed-tools: Read, Grep, Glob, Bash(git:*), Bash(find:*), Bash(du:*), Bash(rm:*), Bash(gh:*)
 ---
 
@@ -10,7 +10,7 @@ allowed-tools: Read, Grep, Glob, Bash(git:*), Bash(find:*), Bash(du:*), Bash(rm:
 $ARGUMENTS
 ```
 
-Danh sách mã hạng mục cần dọn, cách nhau bởi khoảng trắng. Để trống → quét toàn bộ mã đã `✅` trong `docs/lo-trinh.md` có thư mục `.specify/specs/<mã>/evidence/`.
+Danh sách mã hạng mục cần dọn, cách nhau bởi khoảng trắng. Để trống → quét toàn bộ mã đã `✅` trong `docs/lo-trinh-v2.md` có thư mục `.specify/specs/<mã>/evidence/`.
 
 ## Vì sao cần lệnh này
 
@@ -19,8 +19,8 @@ Danh sách mã hạng mục cần dọn, cách nhau bởi khoảng trắng. Đ�
 ## Phạm vi — chỉ dọn hạng mục đã xong và đã merge
 
 1. Nếu có thay đổi chưa commit ở nhánh hiện tại (`git status --short` không rỗng) → dừng, báo người dùng commit/stash trước (tránh lẫn lộn với việc đang làm).
-2. Đọc `docs/lo-trinh.md`, xác định danh sách mã cần xét:
-   - Có `$ARGUMENTS`: chỉ xét các mã đó. Mã nào **chưa `✅`** trong `docs/lo-trinh.md` → loại khỏi danh sách, báo lý do "chưa merge/chưa xong, không dọn".
+2. Đọc `docs/lo-trinh-v2.md`, xác định danh sách mã cần xét:
+   - Có `$ARGUMENTS`: chỉ xét các mã đó. Mã nào **chưa `✅`** trong `docs/lo-trinh-v2.md` → loại khỏi danh sách, báo lý do "chưa merge/chưa xong, không dọn".
    - Không có `$ARGUMENTS`: quét mọi mã `✅` có thư mục `.specify/specs/<mã>/evidence/`.
 3. Nếu không còn mã nào sau khi loại → dừng, báo "không có hạng mục nào đủ điều kiện dọn".
 
