@@ -108,6 +108,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ V-04 | Bug: nút "Tải file .md" (V-02) chỉ gắn theo khối markdown có nguồn từ file đã convert (`D-05`); câu trả lời do LLM tự sinh nội dung markdown theo yêu cầu chat (vd "tạo file .md tổng hợp...") không đi qua `D-05` nên không có nút tải. Sửa `sora-markdown-preview`/`HoiDapView.vue`: mọi khối nội dung được render bởi `sora-markdown-preview` (bất kể nguồn gốc D-05 hay message text thường được nhận diện là markdown) đều hiện nút "Tải file .md", sinh file từ đúng nội dung markdown đang hiển thị | FE | 2 | V-01, V-02 | Hỏi LLM tạo nội dung markdown bất kỳ (không upload file) → khối trả lời hiện nút "Tải file .md"; bấm tải ra đúng nội dung markdown đó; khối từ `D-05` vẫn tải đúng như cũ; `vitest run` qua |
 | ✅ V-05 | Khối markdown trong chat (file `.md` kết quả, dù từ `D-05` hay AI tự sinh — V-04) đang hiện toàn bộ nội dung ngay trong bong bóng chat, dài thì chiếm hết khung chat. Đổi thành: trong bong bóng chat chỉ hiện 1 "file chip" gọn (tên file/nhãn + icon, giống `sora-file-chip` đã có ở Component Library) kèm nút "Tải file .md" như cũ; bấm vào chip → mở nội dung đầy đủ (preview đã render + toggle mã nguồn, tái dùng `sora-markdown-preview`/`sora-tabs` của V-01/V-03) ở panel bên phải, tái dùng cấu trúc `<aside class="sora-hoi-dap__insight">` đã có (Chỉ số nổi bật) — đổi tên thành panel dùng chung nhiều loại nội dung (chỉ số nổi bật hoặc nội dung file), đóng panel này thì đóng panel kia nếu cả hai cùng mở cùng lúc | FE | 3 | V-02, V-03, V-04, C-06 (hđ) | Hỏi LLM tạo nội dung markdown dài → bong bóng chat chỉ hiện file chip gọn, không hiện toàn bộ nội dung; bấm chip → panel bên phải mở, hiện đúng nội dung (preview + toggle mã nguồn) của đúng file đó; nút "Tải file .md" trên chip vẫn tải đúng nội dung; `vitest run` qua |
 | ✅ V-06 | `V-05` hiện đang quyết định hiện file chip bằng heuristic đoán ý định từ **câu hỏi** người dùng (`wantsMarkdownFile`, regex `.md`/`markdown`) — dễ sai (từ khoá trùng ngẫu nhiên, hoặc câu hỏi diễn đạt khác không chứa đúng từ khoá). Đổi sang nguồn đáng tin hơn: ép prompt hệ thống yêu cầu LLM khi cố ý tạo nội dung dạng file `.md` phải trả về kèm chỉ báo kiểu file tường minh (ví dụ 1 dòng JSON nhỏ ở cuối: `{"fileType":"md","fileName":"..."}`, hoặc field tương tự theo định dạng response hiện có) — BE (`app/core`) phát hiện chỉ báo này khi nhận response từ LLM, tách khỏi nội dung hiển thị, gắn vào `ChatReply` (hợp đồng `pkg/types/types.go` ↔ FE `shared/types.ts`) như trường mới (ví dụ `GeneratedFile{Name, Content}` hoặc mở rộng `markdownFile`); FE bỏ hẳn `wantsMarkdownFile`/`precedingUserWantsMarkdownFile`, chỉ dựa vào trường BE trả về để quyết định hiện file chip | BE+FE | 3 | V-05 | Hỏi LLM tạo nội dung markdown theo nhiều cách diễn đạt khác nhau (không nhất thiết chứa từ "markdown"/".md") → BE nhận diện đúng chỉ báo LLM trả về, FE hiện file chip đúng các trường hợp đó; câu hỏi không có chủ ý tạo file (kể cả khi trả lời có cú pháp markdown) → không hiện chip; `go test`/`vitest run` qua |
+| ✅ V-07 | Panel bên phải xem nội dung file (`<aside class="sora-hoi-dap__insight">`, V-05) đang có width cố định — cho phép người dùng kéo cạnh trái panel để co giãn width (kéo chuột, có min/max width hợp lý), width chọn giữ nguyên trong phiên làm việc (không cần lưu lại qua lần mở app sau) | FE | 2 | V-05 | Kéo cạnh trái panel → width panel đổi theo đúng vị trí chuột, trong khoảng min/max hợp lý; thả chuột giữ nguyên width đã kéo cho các lần mở panel tiếp theo trong cùng phiên; `vitest run` qua |
 
 ## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
 
@@ -153,7 +154,8 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
+| ✅ H-01 | Sửa `SaveMessage` (`app/core/app.go`): trim khoảng trắng/xuống dòng đầu-cuối nội dung câu hỏi trước khi làm tiêu đề; cắt theo **rune** (`[]rune(content)`, không cắt theo byte) khi vượt quá độ dài giới hạn (giữ nguyên ngưỡng 80 ký tự), tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu) | BE | 1 | — | Unit test (`history`/`app_test.go`): câu hỏi tiếng Việt có dấu dài hơn 80 ký tự → tiêu đề cắt đúng 80 ký tự hiển thị được (không còn byte lỗi/`�`), không vỡ ở ranh giới ký tự có dấu cuối cùng; câu hỏi có khoảng trắng/xuống dòng ở đầu/cuối → tiêu đề đã trim sạch |
+| ✅ H-02 | `HoiDapView.vue` đang hard-code tiêu đề khung chat ("Tóm tắt báo cáo Q4", còn sót từ prototype) — đổi sang hiện đúng tiêu đề hội thoại đang mở, lấy từ `historyItems` (đã có `title` từ BE, `H-01`); hội thoại mới chưa lưu thì hiện tiêu đề mặc định | FE | 1 | H-01 (hđ) | Mở 1 hội thoại bất kỳ trong "Lịch sử hội thoại" → tiêu đề khung chat đúng tiêu đề hội thoại đó; tạo hội thoại mới gửi câu hỏi đầu tiên → tiêu đề khung chat đổi đúng theo tiêu đề vừa sinh; `vitest run` qua |
 
 ## 6c. Làn mới: `G` — Sửa lệch giao diện so với prototype (regression sau R-15)
 
@@ -286,10 +288,12 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] V-04 — Bug: nút Tải file .md thiếu cho khối markdown LLM tự sinh (không qua D-05)
 - [x] V-05 — Khối markdown trong chat chỉ hiện file chip gọn, nội dung đầy đủ xem ở panel bên phải
 - [x] V-06 — BE gắn chỉ báo kiểu file tường minh từ LLM thay heuristic đoán ý định câu hỏi ở FE
+- [x] V-07 — Panel xem file cho phép resize (kéo giãn) width
 
 ### Làn H — Sửa lỗi tiêu đề hội thoại
 
-- [ ] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
+- [x] H-01 — Sửa cắt tiêu đề theo rune (không vỡ ký tự có dấu) + trim whitespace
+- [x] H-02 — Tiêu đề khung chat theo đúng hội thoại đang mở, không còn hard-code
 
 ### Làn G — Sửa lệch giao diện so với prototype (regression R-15)
 

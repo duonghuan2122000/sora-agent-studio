@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"sora-agent-studio/core/internal/connections"
 	"sora-agent-studio/core/internal/crypto"
@@ -701,5 +702,48 @@ func TestSendMessageWithMalformedJSONWhenFileExpected(t *testing.T) {
 	}
 	if reply.Message.Content != broken {
 		t.Fatalf("expected fallback giữ nguyên văn, got %q", reply.Message.Content)
+	}
+}
+
+// H-01: tiêu đề hội thoại tự sinh phải cắt theo rune (không byte) và trim khoảng trắng,
+// tránh vỡ ký tự UTF-8 đa-byte (tiếng Việt có dấu).
+func TestSaveMessageTitleCatTheoRuneKhongVoUTF8(t *testing.T) {
+	a := newTestApp(t)
+
+	// 1 chữ "ệ" chiếm nhiều byte nhưng 1 rune; lặp để vượt 80 rune.
+	content := strings.Repeat("Xin chào các bạn, tôi muốn hỏi về vấn đề ", 5)
+	msg, err := a.SaveMessage(0, "user", content)
+	if err != nil {
+		t.Fatalf("save message: %v", err)
+	}
+
+	conv, err := a.GetConversation(msg.ConversationID)
+	if err != nil {
+		t.Fatalf("get conversation: %v", err)
+	}
+
+	wantRunes := []rune(content)[:80]
+	if conv.Conversation.Title != string(wantRunes) {
+		t.Fatalf("expected title cắt đúng 80 rune %q, got %q", string(wantRunes), conv.Conversation.Title)
+	}
+	if !utf8.ValidString(conv.Conversation.Title) {
+		t.Fatalf("title vỡ UTF-8: %q", conv.Conversation.Title)
+	}
+}
+
+func TestSaveMessageTitleTrimKhoangTrangDauCuoi(t *testing.T) {
+	a := newTestApp(t)
+
+	msg, err := a.SaveMessage(0, "user", "  \n hỏi gì đó \n\n  ")
+	if err != nil {
+		t.Fatalf("save message: %v", err)
+	}
+
+	conv, err := a.GetConversation(msg.ConversationID)
+	if err != nil {
+		t.Fatalf("get conversation: %v", err)
+	}
+	if conv.Conversation.Title != "hỏi gì đó" {
+		t.Fatalf("expected title đã trim, got %q", conv.Conversation.Title)
 	}
 }
