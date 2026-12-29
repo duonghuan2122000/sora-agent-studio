@@ -365,3 +365,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Extractor HTML → Markdown trong internal/webcrawl (từ K-03)": ưu tiên main/article/fallback body, bỏ script/style/nav/footer, golang.org/x/net/html promote lên direct dep.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-03` và tick checklist.
 - Nguồn: `.specify/specs/K-03/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | K-04 — Cache crawl theo URL (TTL)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Cache crawl theo URL + TTL trong internal/webcrawl (từ K-04)": tái dùng pattern GetOrConvert (D-04) + nowFunc test-swappable, fetched_at lưu RFC3339 tường minh.
+- `docs/lo-trinh-v2.md` đã đánh `✅ K-04` và tick checklist.
+- Nguồn: `.specify/specs/K-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
