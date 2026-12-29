@@ -396,7 +396,7 @@ describe('HoiDapView', () => {
     expect(assistantMarkdown.html()).not.toContain('onerror')
   })
 
-  it('xem nội dung file dạng markdown → render qua sora-markdown-preview, không còn text thô; tải file vẫn gọi ExportMarkdownFile (V-02)', async () => {
+  it('xem nội dung file dạng markdown → bong bóng chat chỉ hiện file chip, bấm chip mở panel bên phải render qua sora-markdown-preview; tải file vẫn gọi ExportMarkdownFile (V-02/V-05)', async () => {
     getOrConvertMock.mockResolvedValue('## Tiêu đề\n\n| A | B |\n|---|---|\n| 1 | 2 |')
     const wrapper = mount(HoiDapView)
 
@@ -406,7 +406,13 @@ describe('HoiDapView', () => {
     await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
     await askQuestion(wrapper, 'cho tôi xem nội dung file này dưới dạng markdown')
 
-    const markdownBlock = wrapper.find('.sora-hoi-dap__markdown-block')
+    // V-05: bong bóng chat không còn hiện nội dung đầy đủ, chỉ còn file chip
+    expect(wrapper.find('.sora-hoi-dap__markdown-block').exists()).toBe(false)
+    const chipTrigger = wrapper.find('.sora-hoi-dap__file-chip-trigger')
+    expect(chipTrigger.exists()).toBe(true)
+
+    await chipTrigger.trigger('click')
+    const markdownBlock = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
     expect(markdownBlock.find('h2').text()).toBe('Tiêu đề')
     expect(markdownBlock.find('table').exists()).toBe(true)
     expect(markdownBlock.text()).not.toContain('##')
@@ -469,7 +475,7 @@ describe('HoiDapView', () => {
     expect(links.some((b) => b.text() === 'Tải file .md')).toBe(false)
   })
 
-  it('toggle preview/mã nguồn trên khối markdown file, độc lập giữa 2 khối (V-03)', async () => {
+  it('toggle preview/mã nguồn trên panel bên phải, độc lập giữa 2 file chip (V-03/V-05)', async () => {
     getOrConvertMock.mockResolvedValue('## Tiêu đề')
     const wrapper = mount(HoiDapView)
 
@@ -481,22 +487,63 @@ describe('HoiDapView', () => {
     await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
     await askQuestion(wrapper, 'xem lại dưới dạng markdown')
 
-    const blocks = wrapper.findAll('.sora-hoi-dap__markdown-block')
-    expect(blocks).toHaveLength(2)
-    expect(blocks[0].find('h2').exists()).toBe(true)
-    expect(blocks[1].find('h2').exists()).toBe(true)
+    const chips = wrapper.findAll('.sora-hoi-dap__file-chip-trigger')
+    expect(chips).toHaveLength(2)
 
-    const tabsOfFirst = wrapper.findAll('.sora-hoi-dap__markdown-tabs')[0]
-    await tabsOfFirst.findAll('.sora-tabs__item')[1].trigger('click')
+    // mở chip 1, chuyển sang mã nguồn
+    await chips[0].trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block').find('h2').exists()).toBe(true)
+    await wrapper.findAll('.sora-hoi-dap__markdown-tabs .sora-tabs__item')[1].trigger('click')
+    let block = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
+    expect(block.element.tagName).toBe('PRE')
+    expect(block.text()).toContain('## Tiêu đề')
 
-    const blocksAfterToggle = wrapper.findAll('.sora-hoi-dap__markdown-block')
-    expect(blocksAfterToggle[0].element.tagName).toBe('PRE')
-    expect(blocksAfterToggle[0].text()).toContain('## Tiêu đề')
-    // khối thứ 2 vẫn ở preview (độc lập)
-    expect(blocksAfterToggle[1].find('h2').exists()).toBe(true)
+    // mở chip 2 — độc lập, vẫn ở preview mặc định (không kế thừa trạng thái mã nguồn của chip 1)
+    await chips[1].trigger('click')
+    block = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
+    expect(block.find('h2').exists()).toBe(true)
 
-    await tabsOfFirst.findAll('.sora-tabs__item')[0].trigger('click')
-    expect(wrapper.findAll('.sora-hoi-dap__markdown-block')[0].find('h2').exists()).toBe(true)
+    // quay lại chip 1 — vẫn giữ đúng trạng thái mã nguồn đã chọn trước đó
+    await chips[0].trigger('click')
+    block = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
+    expect(block.element.tagName).toBe('PRE')
+  })
+
+  it('panel file và panel chỉ số nổi bật dùng chung 1 khu vực, mở cái này tự đóng cái kia (V-05)', async () => {
+    getOrConvertMock.mockResolvedValue('## Tiêu đề')
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
+
+    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('bao-cao.md')
+
+    await askQuestion(wrapper, 'câu hỏi khác để có bong bóng cuối hiện nút chỉ số nổi bật')
+    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('Chỉ số nổi bật')
+    expect(wrapper.findAll('.sora-hoi-dap__insight')).toHaveLength(1)
+
+    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
+    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('bao-cao.md')
+    expect(wrapper.findAll('.sora-hoi-dap__insight')).toHaveLength(1)
+  })
+
+  it('khối markdownFile bị lỗi convert vẫn hiện trực tiếp trong bong bóng, không ẩn sau file chip (V-05)', async () => {
+    getOrConvertMock.mockRejectedValue(new Error('lỗi đọc file'))
+    const wrapper = mount(HoiDapView)
+
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
+
+    expect(wrapper.find('.sora-hoi-dap__chat-error').text()).toContain('lỗi đọc file')
+    expect(wrapper.find('.sora-hoi-dap__file-chip-trigger').exists()).toBe(false)
   })
 
   it('câu trả lời kèm crawledPage → hiện khối nội dung đã lấy từ URL, toggle preview/mã nguồn (K-06)', async () => {
