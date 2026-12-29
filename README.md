@@ -28,6 +28,7 @@ Chi tiết quy ước kỹ thuật: [`wiki/pages/kien-truc-ky-thuat.md`](wiki/pa
 - Bắt đầu từ [`wiki/index.md`](wiki/index.md) để tra cứu kiến thức dự án (nghiệp vụ, kiến trúc, môi trường thi công, UI prototype, lộ trình).
 - Nguồn sự thật gốc: [`docs/nghiep-vu.md`](docs/nghiep-vu.md), [`docs/cong-nghe.md`](docs/cong-nghe.md), [`docs/lo-trinh.md`](docs/lo-trinh.md).
 - Hướng dẫn cho Claude Code: [`CLAUDE.md`](CLAUDE.md).
+- Cách publish một phiên bản mới lên GitHub Releases: [`docs/release.md`](docs/release.md).
 
 ## Build/lint/test (một khi có code)
 
