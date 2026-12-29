@@ -44,7 +44,7 @@ Người dùng hỏi xem nội dung file dưới dạng markdown (hoặc yêu c�
 
 ## Giả định
 
-- Phạm vi chỉ áp dụng cho khối `markdownFile` (nội dung file `.md`, nguồn D-05/V-04) — khối "Nội dung đã lấy từ `<url>`" (crawl URL, K-06) không đổi, vẫn hiện đầy đủ trực tiếp trong bong bóng như hiện tại (không thuộc hạng mục này).
+- Áp dụng cho cả hai nguồn nội dung markdown: khối `markdownFile` (nội dung file `.md`, nguồn D-05) và câu trả lời AI tự sinh markdown không qua file (nguồn V-04) — đúng theo mô tả hạng mục ("file `.md` kết quả, dù từ D-05 hay AI tự sinh — V-04"). Khối "Nội dung đã lấy từ `<url>`" (crawl URL, K-06) không đổi, vẫn hiện đầy đủ trực tiếp trong bong bóng như hiện tại (không thuộc hạng mục này).
 - File chip tái dùng đúng hình thức hiển thị của `sora-file-chip` đã có trong Component Library (tên + icon), không cần thiết kế UI mới.
 - Panel bên phải dùng chung dùng lại đúng khung `<aside>` đã có cho "Chỉ số nổi bật" (cùng vị trí, cùng kiểu đóng/mở), chỉ đổi nội dung bên trong theo loại panel đang mở.
 

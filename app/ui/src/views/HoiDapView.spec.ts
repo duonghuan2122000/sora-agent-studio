@@ -374,7 +374,7 @@ describe('HoiDapView', () => {
     expect(setDefaultConnectionMock).toHaveBeenCalledWith(2)
   })
 
-  it('render markdown thật cho câu trả lời AI, giữ text thuần cho câu hỏi user, và sanitize HTML nguy hiểm (R-08)', async () => {
+  it('render markdown thật cho câu trả lời AI (qua panel bên phải, V-05), giữ text thuần cho câu hỏi user, và sanitize HTML nguy hiểm (R-08)', async () => {
     const reply: Message = {
       id: 2,
       conversationId: 9,
@@ -389,11 +389,15 @@ describe('HoiDapView', () => {
     const bubbles = wrapper.findAll('.sora-chat-bubble')
     expect(bubbles[0].text()).toContain('**Không phải in đậm**')
 
-    const assistantMarkdown = bubbles[1].find('.sora-hoi-dap__markdown')
-    expect(assistantMarkdown.find('strong').exists()).toBe(true)
-    expect(assistantMarkdown.find('li').exists()).toBe(true)
-    expect(assistantMarkdown.html()).not.toContain('**')
-    expect(assistantMarkdown.html()).not.toContain('onerror')
+    // V-05: câu trả lời markdown giờ chỉ hiện file chip trong bong bóng, nội dung render ở panel
+    expect(bubbles[1].find('.sora-hoi-dap__markdown').exists()).toBe(false)
+    await bubbles[1].find('.sora-hoi-dap__file-chip-trigger').trigger('click')
+
+    const panelMarkdown = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
+    expect(panelMarkdown.find('strong').exists()).toBe(true)
+    expect(panelMarkdown.find('li').exists()).toBe(true)
+    expect(panelMarkdown.html()).not.toContain('**')
+    expect(panelMarkdown.html()).not.toContain('onerror')
   })
 
   it('xem nội dung file dạng markdown → bong bóng chat chỉ hiện file chip, bấm chip mở panel bên phải render qua sora-markdown-preview; tải file vẫn gọi ExportMarkdownFile (V-02/V-05)', async () => {
@@ -456,6 +460,22 @@ describe('HoiDapView', () => {
     await downloadBtn!.trigger('click')
 
     expect(exportMarkdownContentMock).toHaveBeenCalledWith('## Tóm tắt\n\nNội dung thật.', 'cau-tra-loi.md')
+  })
+
+  it('câu trả lời AI tự sinh markdown → bong bóng chỉ hiện file chip, bấm chip mở panel đúng nội dung đã bỏ câu dẫn (V-05)', async () => {
+    const content = 'Tuyệt vời! Dưới đây là file markdown.\n\n---\n\n## Tóm tắt\n\nNội dung thật.'
+    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content, createdAt: 'x' }
+    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    const wrapper = mount(HoiDapView)
+    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+
+    const bubbles = wrapper.findAll('.sora-chat-bubble')
+    expect(bubbles[1].find('.sora-hoi-dap__markdown').exists()).toBe(false)
+    await bubbles[1].find('.sora-hoi-dap__file-chip-trigger').trigger('click')
+
+    const panelMarkdown = wrapper.find('.sora-hoi-dap__insight .sora-hoi-dap__markdown-block')
+    expect(panelMarkdown.text()).toContain('Tóm tắt')
+    expect(panelMarkdown.text()).not.toContain('Tuyệt vời')
   })
 
   it('câu trả lời AI text thuần không có cú pháp markdown → không hiện nút Tải file .md (V-04)', async () => {

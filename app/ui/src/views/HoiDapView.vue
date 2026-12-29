@@ -54,6 +54,18 @@ function closeFilePanel() {
   filePanelIndex.value = null
 }
 
+// V-05: panel hiện nội dung của khối markdownFile (D-05) hoặc của câu trả lời AI tự sinh markdown
+// (V-04, không có markdownFile) — tuỳ loại message đang mở.
+function filePanelTitle(): string {
+  const m = messages.value[filePanelIndex.value!]
+  return m.markdownFile ? markdownFileName(m.markdownFile.name) : 'cau-tra-loi.md'
+}
+
+function filePanelContent(): string {
+  const m = messages.value[filePanelIndex.value!]
+  return m.markdownFile ? m.markdownFile.content : stripChatPreamble(m.content)
+}
+
 function showInsightPanel() {
   filePanelIndex.value = null
   showInsight()
@@ -270,16 +282,16 @@ function onModelSelect(id: string) {
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
             :role="bubbleRole(m.role)"
           >
-            <template v-if="m.role === 'assistant'">
-              <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
-              <button
-                v-if="!m.markdownFile && !m.crawledPage && looksLikeMarkdown(m.content) && !(sending && i === messages.length - 1)"
-                type="button"
-                class="sora-hoi-dap__insight-link"
-                @click="downloadMarkdownContent(m.content)"
-              >
+            <template v-if="m.role === 'assistant' && !m.markdownFile && !m.crawledPage && looksLikeMarkdown(m.content) && !(sending && i === messages.length - 1)">
+              <button type="button" class="sora-hoi-dap__file-chip-trigger" @click="openFilePanel(i)">
+                <sora-file-chip :name="'cau-tra-loi.md'" ext="MD" :removable="false" />
+              </button>
+              <button type="button" class="sora-hoi-dap__insight-link" @click="downloadMarkdownContent(m.content)">
                 Tải file .md
               </button>
+            </template>
+            <template v-else-if="m.role === 'assistant'">
+              <div class="sora-hoi-dap__markdown" v-html="renderMarkdown(m.content)" />
             </template>
             <template v-else>{{ m.content }}</template>
             <template v-if="m.markdownFile">
@@ -339,7 +351,7 @@ function onModelSelect(id: string) {
         <aside v-if="insightVisible || filePanelIndex !== null" class="sora-hoi-dap__insight">
           <template v-if="filePanelIndex !== null">
             <div class="sora-hoi-dap__insight-header">
-              <div class="sora-hoi-dap__insight-title">{{ markdownFileName(messages[filePanelIndex].markdownFile!.name) }}</div>
+              <div class="sora-hoi-dap__insight-title">{{ filePanelTitle() }}</div>
               <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="closeFilePanel">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M18 6 6 18M6 6l12 12" />
@@ -355,9 +367,9 @@ function onModelSelect(id: string) {
             <sora-markdown-preview
               v-if="markdownViewMode(filePanelIndex) === 'preview'"
               class="sora-hoi-dap__markdown-block"
-              :source="messages[filePanelIndex].markdownFile!.content"
+              :source="filePanelContent()"
             />
-            <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ messages[filePanelIndex].markdownFile!.content }}</pre>
+            <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ filePanelContent() }}</pre>
           </template>
           <template v-else>
             <div class="sora-hoi-dap__insight-header">

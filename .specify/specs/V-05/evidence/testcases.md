@@ -29,6 +29,14 @@
 - **Actual**: đúng như expected
 - **Pass/Fail**: PASS
 
+## Bổ sung sau review: áp dụng chip + panel cho cả câu trả lời AI tự sinh markdown (V-04)
+
+Phát hiện: lộ trình V-05 ghi rõ phạm vi gồm "file `.md` kết quả, dù từ `D-05` hay AI tự sinh — `V-04`", nhưng bản implement đầu chỉ xử lý khối `markdownFile` (D-05), bỏ sót nhánh AI tự sinh markdown không qua file (V-04) — nhánh đó vẫn hiện toàn bộ nội dung trực tiếp trong bong bóng. Đã sửa: nhánh `m.role === 'assistant'` có `looksLikeMarkdown(m.content)` (và không phải `markdownFile`/`crawledPage`) giờ cũng chỉ hiện file chip (`cau-tra-loi.md`) + nút tải, bấm chip mở đúng nội dung (đã `stripChatPreamble`) ở panel bên phải — dùng chung `filePanelTitle()`/`filePanelContent()` với nhánh `markdownFile`.
+
+- **Test**: `render markdown thật cho câu trả lời AI (qua panel bên phải, V-05), giữ text thuần cho câu hỏi user, và sanitize HTML nguy hiểm (R-08)` — cập nhật từ kiểm tra render trực tiếp sang mở panel; PASS
+- **Test**: `câu trả lời AI tự sinh markdown → bong bóng chỉ hiện file chip, bấm chip mở panel đúng nội dung đã bỏ câu dẫn (V-05)` — PASS
+- `npx vitest run`: 29 file / 151 test PASS; `vue-tsc --noEmit`: pass
+
 ## T007 — Build & test tổng hợp
 
 ```
