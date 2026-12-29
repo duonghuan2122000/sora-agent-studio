@@ -370,3 +370,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Cache crawl theo URL + TTL trong internal/webcrawl (từ K-04)": tái dùng pattern GetOrConvert (D-04) + nowFunc test-swappable, fetched_at lưu RFC3339 tường minh.
 - `docs/lo-trinh-v2.md` đã đánh `✅ K-04` và tick checklist.
 - Nguồn: `.specify/specs/K-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | K-05 — Ghép crawl URL vào SendMessage
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Ghép crawl URL vào SendMessage (từ K-05)": nhánh song song fileContextMsgs, tái dùng BuildReferenceBlock (A-07) + GetOrCrawl (K-04), crawlURL package-level var test-swappable.
+- `docs/lo-trinh-v2.md` đã đánh `✅ K-05` và tick checklist.
+- Nguồn: `.specify/specs/K-05/{spec,plan,tasks}.md`, `evidence/summary.md`.
