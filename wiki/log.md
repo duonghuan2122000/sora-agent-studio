@@ -288,3 +288,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `pages/wails-v3-migration.md`: thêm mục "Binding FE v3 (app/ui/bindings/, W-03)" — đường dẫn import mới, khác biệt kiểu `T[] | null` cần `?? []`, đổi API event `EventsOn(name, cb)` → `Events.On(name, cb)` nhận `WailsEvent{data}`, cách mock test theo API mới. Đánh dấu trạng thái thi công W-03 ✅.
 - `docs/lo-trinh-v2.md` đã đánh `✅ W-03` và tick checklist mục 10.
 - Nguồn: `.specify/specs/W-03/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | W-04 — Cập nhật tài liệu sau migrate Wails v3
+- `docs/cong-nghe.md` + `CLAUDE.md`: thay lệnh build/dev `wails`/`wails build`/`wails dev` v2 → `wails3 build -tags gtk3`/`xvfb-run wails3 dev`; gắn nhãn lịch sử rõ ràng cho các ghi chú N-01/X-03 cũ (Wails v2), thêm đoạn hiện trạng Wails v3 song song.
+- `pages/kien-truc-ky-thuat.md`: sửa các đoạn mô tả kiến trúc Core↔UI còn nói Wails v2 là hiện trạng (mục "Tách biệt Core↔UI", "Hiện trạng sau N-01", mục binding `wailsjs` tay) — đổi khớp hiện trạng thật sau `W-02`/`W-03` (`RegisterService`, `app/ui/bindings/`, `@wailsio/runtime`), giữ nguyên đoạn lịch sử nhưng gắn nhãn rõ.
+- `docs/lo-trinh-v2.md` đã đánh `✅ W-04` và tick checklist mục 10.
+- Nguồn: `.specify/specs/W-04/{spec,plan,tasks}.md`, `evidence/summary.md`.
