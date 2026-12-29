@@ -3,14 +3,21 @@ import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import SoraButton from './sora-button/sora-button.vue'
 import SoraAvatar from './sora-avatar/sora-avatar.vue'
+import SoraUpdateBanner from './sora-update-banner/sora-update-banner.vue'
 import { useConversationHistory } from '../composables/useConversationHistory'
+import { useAppUpdate } from '../composables/useAppUpdate'
 
 // R-15: "Lịch sử hội thoại" gom lên cấp menu chính (AppShell), không còn riêng của HoiDapView —
 // luôn thấy/truy cập được dù đang ở màn nào (ví dụ Cài đặt).
 const router = useRouter()
 const { historyItems, activeConversationId, loadHistory, openFromHistory, requestNewSession } =
   useConversationHistory()
-onMounted(loadHistory)
+// U-07: kiểm tra cập nhật khi mở app, hiện banner ở cấp khung ứng dụng (thấy dù đang ở màn nào).
+const { updateInfo, dismissed, checkForUpdate, dismiss } = useAppUpdate()
+onMounted(() => {
+  loadHistory()
+  checkForUpdate()
+})
 
 function openHistoryItem(id: number) {
   openFromHistory(id)
@@ -82,6 +89,12 @@ function onNewSession() {
     </aside>
 
     <main class="sora-app-shell__content">
+      <sora-update-banner
+        v-if="updateInfo && !dismissed"
+        :version="updateInfo.version"
+        :download-url="updateInfo.downloadUrl"
+        @close="dismiss"
+      />
       <router-view />
     </main>
   </div>

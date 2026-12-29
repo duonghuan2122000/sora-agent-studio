@@ -325,3 +325,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "IPC CheckForUpdate() + event UPDATE_AVAILABLE (từ U-06)": quy ước tách hàm map thuần khỏi App để test không cần Updater thật, cách lấy DownloadURL, lưu ý flag `-d` khi chạy `wails3 generate bindings`.
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-06` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-06/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-07 — Banner thông báo cập nhật (FE)
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Banner thông báo cập nhật (FE, từ U-07)": useAppUpdate singleton, cách wire vào AppShell, sora-update-banner tái dùng sora-button, quy ước mock test khi thêm singleton mới chạm AppShell.
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-07` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-07/{spec,plan,tasks}.md`, `evidence/summary.md`.
