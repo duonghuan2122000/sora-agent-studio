@@ -299,3 +299,8 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Thêm `pages/kien-truc-ky-thuat.md` mục "Nguồn phiên bản duy nhất (VERSION, từ U-01)": file `VERSION` ở root, `scripts/version.sh`, cách inject qua ldflags (`-X main.version=...`), cờ `--version` in rồi thoát, ghi chú `build/config.yml` chưa đồng bộ (ngoài phạm vi U-01).
 - `docs/lo-trinh-v2.md` đã đánh `✅ U-01` và tick checklist mục 10.
 - Nguồn: `.specify/specs/U-01/{spec,plan,tasks}.md`, `evidence/summary.md`.
+
+## [2026-12-29] ingest | U-02 — Workflow GitHub Actions build đa nền tảng
+- Thêm `pages/kien-truc-ky-thuat.md` mục "Workflow build đa nền tảng (.github/workflows/release.yml, từ U-02)": trigger workflow_dispatch thủ công, input version tuỳ chọn (fallback scripts/version.sh), 3 job Linux/macOS/Windows, cách cài wails3 CLI trong CI, giới hạn chưa chạy thật trên GitHub (chỉ validate actionlint).
+- `docs/lo-trinh-v2.md` đã đánh `✅ U-02` và tick checklist mục 10.
+- Nguồn: `.specify/specs/U-02/{spec,plan,tasks}.md`, `evidence/summary.md`.

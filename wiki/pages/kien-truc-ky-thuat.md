@@ -184,6 +184,12 @@ wails3 build -tags gtk3 -ldflags "-X main.version=$(./scripts/version.sh)"
 
 `app/core/main.go` có `var version = "dev"` (mặc định khi build không truyền ldflags, ví dụ `go run`/test) — ghi đè bằng `-ldflags "-X main.version=..."` khi build thật. Cờ `--version`/`-version` in version ra stdout rồi thoát ngay (trước khi tạo `application.New`), nên verify được bằng CLI thuần, không cần `xvfb-run`. Khi khởi động bình thường (không cờ), version được log ở mức info. `build/config.yml` (field `info.version`, framework-managed, dùng cho metadata đóng gói native như Info.plist) **chưa** đồng bộ với `VERSION` — nằm ngoài phạm vi `U-01`, cần hạng mục khác trong làn `U` nếu muốn đồng bộ hai nơi.
 
+## Workflow build đa nền tảng (`.github/workflows/release.yml`, từ `U-02`)
+
+`workflow_dispatch` thủ công (không tự chạy push/PR), input `version` tuỳ chọn — để trống thì mỗi job tự đọc `scripts/version.sh` (fallback về `VERSION`, quy ước `U-01`). 3 job độc lập `build-linux`/`build-macos`/`build-windows` (`ubuntu-latest`/`macos-latest`/`windows-latest`), mỗi job: `actions/setup-go` (1.26) + `actions/setup-node` (20) → cài CLI `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0` → build bằng `wails3 build` (job Linux thêm `-tags gtk3` + apt `libgtk-3-dev libwebkit2gtk-4.1-dev`, theo [[wails-v3-migration]]) → `actions/upload-artifact@v4`. Bước resolve version dùng `shell: bash` ở cả 3 OS (kể cả Windows, vì GitHub-hosted Windows runner có sẵn Git Bash) để tái dùng đúng một `scripts/version.sh`.
+
+Chưa chạy thật trên GitHub Actions trong môi trường cloud (cần trigger `workflow_dispatch` thật + quyền Actions, không có runner Windows/macOS thật ở đây) — chỉ validate bằng `actionlint` (`go install github.com/rhysd/actionlint/cmd/actionlint@latest`, không có lỗi) + đọc lại cấu trúc YAML, đúng tiêu chí "xong" ghi trong `docs/lo-trinh-v2.md` cho hạng mục này. Không publish GitHub Release/đính artifact vào release (đó là hạng mục khác trong làn `U`, dùng tag release).
+
 ## Quy ước state cục bộ view: composable `ref` vs Pinia
 
 Khi lộ trình ghi "Pinia/composable cục bộ của view" (ví dụ `M-04`), ưu tiên composable `ref` đơn giản (ví dụ `useInsightPanel.ts`: `{ visible, toggle, show, hide }`) nếu Pinia **chưa** là dependency của `app/ui` và nhu cầu chỉ là 1-2 biến đơn giản trong phạm vi 1 view — tránh thêm dependency không cần thiết. Chỉ cân nhắc Pinia thật khi state cần chia sẻ giữa nhiều view/component không có quan hệ cha-con trực tiếp.
