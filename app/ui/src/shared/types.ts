@@ -81,6 +81,7 @@ export interface ChatReply {
   message: Message;
   contextUsage: ContextUsage;
   crawledPage?: CrawledPage;
+  generatedFile?: GeneratedFile;
 }
 
 /** CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06). */
@@ -88,6 +89,12 @@ export interface CrawledPage {
   url: string;
   title: string;
   content: string;
+}
+
+/** GeneratedFile đánh dấu câu trả lời AI là nội dung file kết quả, nhận diện qua chỉ báo
+ * <!--sora-file:ten-file.md--> ở cuối response LLM, do BE tách ra (V-06). */
+export interface GeneratedFile {
+  name: string;
 }
 
 /** Payload event CHAT_STREAM_CHUNK (R-04): một đoạn nội dung mới nhận được từ model. */

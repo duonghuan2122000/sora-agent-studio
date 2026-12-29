@@ -423,7 +423,7 @@ describe('HoiDapView', () => {
     expect(exportMarkdownFileMock).toHaveBeenCalledWith(5, 'bao-cao.md')
   })
 
-  it('câu trả lời AI tự sinh markdown (không qua file) → hiện nút Tải file .md, tải đúng nội dung gốc (V-04)', async () => {
+  it('BE báo generatedFile (bất kể câu hỏi diễn đạt thế nào) → hiện nút Tải file .md, tải đúng nội dung gốc với đúng tên file (V-06)', async () => {
     const reply: Message = {
       id: 2,
       conversationId: 9,
@@ -431,9 +431,14 @@ describe('HoiDapView', () => {
       content: '## Tóm tắt\n\n| A | B |\n|---|---|\n| 1 | 2 |',
       createdAt: 'x',
     }
-    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    sendMessageMock.mockResolvedValue({
+      message: reply,
+      contextUsage: { used: 10, total: 8192 },
+      generatedFile: { name: 'tom-tat.md' },
+    })
     const wrapper = mount(HoiDapView)
-    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+    // V-06: câu hỏi không chứa từ khoá ".md"/"markdown" nào — quyết định hiện chip nay nằm ở BE
+    await askQuestion(wrapper, 'làm giúp tôi 1 bản tóm tắt để tôi lưu lại')
 
     const bubbles = wrapper.findAll('.sora-chat-bubble')
     const links = bubbles[1].findAll('.sora-hoi-dap__insight-link')
@@ -441,30 +446,38 @@ describe('HoiDapView', () => {
     expect(downloadBtn).toBeTruthy()
 
     await downloadBtn!.trigger('click')
-    expect(exportMarkdownContentMock).toHaveBeenCalledWith(reply.content, 'cau-tra-loi.md')
+    expect(exportMarkdownContentMock).toHaveBeenCalledWith(reply.content, 'tom-tat.md')
   })
 
-  it('câu trả lời AI có câu dẫn chat trước dòng gạch ngang → tải file bỏ phần dẫn, chỉ giữ nội dung thật (V-04)', async () => {
+  it('câu trả lời AI có câu dẫn chat trước dòng gạch ngang → tải file bỏ phần dẫn, chỉ giữ nội dung thật (V-04/V-06)', async () => {
     const content = 'Tuyệt vời! Dưới đây là file markdown.\n\n---\n\n## Tóm tắt\n\nNội dung thật.'
     const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content, createdAt: 'x' }
-    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    sendMessageMock.mockResolvedValue({
+      message: reply,
+      contextUsage: { used: 10, total: 8192 },
+      generatedFile: { name: 'tom-tat.md' },
+    })
     const wrapper = mount(HoiDapView)
-    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt')
 
     const bubbles = wrapper.findAll('.sora-chat-bubble')
     const links = bubbles[1].findAll('.sora-hoi-dap__insight-link')
     const downloadBtn = links.find((b) => b.text() === 'Tải file .md')
     await downloadBtn!.trigger('click')
 
-    expect(exportMarkdownContentMock).toHaveBeenCalledWith('## Tóm tắt\n\nNội dung thật.', 'cau-tra-loi.md')
+    expect(exportMarkdownContentMock).toHaveBeenCalledWith('## Tóm tắt\n\nNội dung thật.', 'tom-tat.md')
   })
 
-  it('câu trả lời AI tự sinh markdown → bong bóng chỉ hiện file chip, bấm chip mở panel đúng nội dung đã bỏ câu dẫn (V-05)', async () => {
+  it('BE báo generatedFile → bong bóng chỉ hiện file chip, bấm chip mở panel đúng nội dung đã bỏ câu dẫn (V-05/V-06)', async () => {
     const content = 'Tuyệt vời! Dưới đây là file markdown.\n\n---\n\n## Tóm tắt\n\nNội dung thật.'
     const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content, createdAt: 'x' }
-    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 10, total: 8192 } })
+    sendMessageMock.mockResolvedValue({
+      message: reply,
+      contextUsage: { used: 10, total: 8192 },
+      generatedFile: { name: 'tom-tat.md' },
+    })
     const wrapper = mount(HoiDapView)
-    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt dạng .md')
+    await askQuestion(wrapper, 'tạo giúp tôi 1 bản tóm tắt')
 
     const bubbles = wrapper.findAll('.sora-chat-bubble')
     expect(bubbles[1].find('.sora-hoi-dap__markdown').exists()).toBe(false)
@@ -475,7 +488,7 @@ describe('HoiDapView', () => {
     expect(panelMarkdown.text()).not.toContain('Tuyệt vời')
   })
 
-  it('câu hỏi không yêu cầu file .md/markdown → dù trả lời có cú pháp markdown vẫn render inline, không hiện file chip (V-05)', async () => {
+  it('BE không báo generatedFile → dù trả lời có cú pháp markdown vẫn render inline, không hiện file chip (V-06)', async () => {
     const reply: Message = {
       id: 2,
       conversationId: 9,
