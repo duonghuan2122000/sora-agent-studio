@@ -1,0 +1,183 @@
+# Lộ trình triển khai v2 — Plugin & Update App
+
+Đi kèm [lộ trình v1](lo-trinh.md) (không sửa file đó — các hạng mục dưới đây là lộ trình bổ sung cho tính năng Plugin). Prototype UI tham khảo ở [`prototype/Plugins.dc.html`](../prototype/README.md) (artifact: https://claude.ai/artifact/PG89A5EsTbRb3mcDKjLdyK).
+
+Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng mục dưới 4 giờ, một PR nhỏ hoàn thiện cả thi công lẫn test, hợp đồng kiểu dữ liệu/IPC đi trước, UI dựng theo prototype với mock trước rồi mới nối dữ liệu thật.
+
+## 1. Làn mới: `P` — Plugin (Connectors & Skills)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `P` — Plugin | Tool-calling core cho LLM, CRUD + thực thi Connector (gọi API ngoài thay vì model tự đoán), lưu trữ + nạp Skill (hướng dẫn agent theo progressive disclosure), màn hình Plugin (tab Connectors/Skills) | `prototype/Plugins.dc.html`, nghiên cứu "tính năng plugin cho app" |
+
+**Phụ thuộc vào lộ trình v1**: `M-08` (gọi LLM cơ bản), `M-09` (system prompt), `S-01` (khung Cài đặt) phải `✅` trước khi bắt đầu làn `P`; `M-10`/`A-07` không bắt buộc nhưng nên xong trước `P-05` để tránh sửa lại cách ghép prompt nhiều lần.
+
+**Quy ước file riêng cho làn `P`** (tránh xung đột với làn `M`/`S` đã có):
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/internal/connectors/` | Package riêng cho CRUD + thực thi connector, không sửa `internal/llm` ngoài phần thêm `tools`/`tool_calls` |
+| `app/core/internal/skills/` | Package riêng cho lưu trữ + nạp skill (tier 2/3) |
+| `app/core/database/migrations/` | Chỉ thêm file migration mới (`connectors`, `skills`), không sửa migration làn khác |
+| `app/ui/src/views/Plugins.vue` (mới) | View riêng cho màn Plugin, không sửa view Hỏi đáp/Cài đặt |
+| `app/ui/src/components/sora-connector-*`, `sora-skill-*` | Component riêng cho 2 tab Connectors/Skills |
+
+## 2. Các hạng mục
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| P-01 | Hợp đồng kiểu dữ liệu `Connector`, `Skill`, `ToolCall` trong `app/core/pkg/types/types.go` + `app/ui/src/shared/types.ts`; event `TOOL_CALL_STARTED`/`TOOL_CALL_DONE` trong `events.go`/`events.ts` | N (hợp đồng) | 2 | M-08 (hđ) | Build Go + `vue-tsc --noEmit` qua; review hợp đồng khớp field dùng ở P-02..P-07 |
+| P-02 | Tool-calling core: mở rộng `internal/llm.Chat` nhận danh sách `tools` (OpenAI-compatible) và trả về `tool_calls` thay vì chỉ `content`; vòng lặp model → tool_call → (app thực thi) → `role:"tool"` → gọi lại model, có giới hạn số vòng lặp | BE | 3 | P-01 | Unit test: mock response có `tool_calls` → `Chat` trả đúng struct; vòng lặp dừng đúng khi vượt giới hạn cấu hình |
+| P-03 | Bảng `connectors` (migration `.sql`) + CRUD trong `internal/connectors`: tạo/sửa/xoá/bật-tắt, lưu `name, description, method, url_template, headers_json, params_schema_json, response_mapping, auth_type, enabled`; API key mã hoá tại rest dùng `internal/crypto` (như `model_connections`) | BE | 3 | N-02 (hđ), P-01 | Unit test CRUD qua SQLite in-memory/tmp file; API key lưu DB không ở dạng plaintext |
+| P-04 | Executor connector: từ 1 bản ghi `connectors` + tham số do model cung cấp → dựng HTTP request (URL template, headers, auth), gọi, validate response theo `params_schema_json`, map lỗi (timeout, 4xx/5xx) thành thông báo rõ ràng cho model; allowlist domain nếu cấu hình; audit log mỗi lần gọi | BE | 3 | P-03 | Unit test: given connector mẫu (mock HTTP server) → gọi đúng request, parse đúng response; request tới domain ngoài allowlist (khi bật) bị chặn |
+| P-05 | Ghép tool-calling vào luồng `SendMessage` (M-08): danh sách connector đang bật (P-03) được build thành `tools` gửi kèm `internal/llm.Chat` (P-02); khi model trả `tool_calls` → gọi executor (P-04) → ghép kết quả vào `chatHistory` → gọi lại model; nối `ProcessingSteps` hiển thị bước "Gọi connector X" | BE | 3 | P-02, P-04, M-08, M-09 (hđ) | Hỏi một câu khớp mô tả connector mẫu (vd "thời tiết hôm nay ở Hà Nội") → model gọi đúng connector thay vì tự bịa; `ProcessingSteps` hiện bước gọi connector |
+| P-06 | Bảng `skills` (migration `.sql`) + lưu trữ skill theo progressive disclosure: metadata (`id, name, description, enabled`) trong DB, nội dung `SKILL.md` + file đính kèm trong `<user-data>/skills/<id>/` (`internal/skills`) | BE | 2 | N-02 (hđ) | Unit test: tạo skill → đọc lại đúng metadata từ DB và đúng nội dung từ file; xoá skill xoá cả thư mục |
+| P-07 | Nạp skill vào prompt: khi `SendMessage` build system layer (M-09), luôn kèm metadata (name + description) của mọi skill đang bật (tier 1); khi model/luồng xác định skill khớp (theo mô tả hoặc model tự chọn qua tool `load_skill`), nạp toàn bộ nội dung `SKILL.md` (tier 2) vào context cho lượt đó | BE | 3 | P-06, P-05, M-09 | Unit test: có 2 skill bật, câu hỏi khớp mô tả skill A → context gửi lên model chứa nội dung `SKILL.md` của A, không chứa của skill B (chỉ metadata) |
+| P-08 | FE: dựng `app/ui/src/views/Plugins.vue` + route `/plugins` đúng `prototype/Plugins.dc.html` (tab Connectors/Skills, sidebar có mục "Plugin" đứng trước "Cài đặt"), dữ liệu mock trước | FE | 3 | C-01..C-08 (hđ) | So khớp bằng mắt với `prototype/Plugins.dc.html`; chuyển tab Connectors/Skills hoạt động; `vitest run` qua |
+| P-09 | FE: nối tab Connectors trong `Plugins.vue` với IPC thật (P-03/P-04) — danh sách, thêm/sửa/xoá, bật/tắt, "Thử gọi connector" gọi executor và hiện kết quả | FE | 3 | P-03, P-04, P-08 | Thêm 1 connector mới qua form → lưu DB thật, hiện trong danh sách; bấm "Thử gọi" trả về kết quả thật (hoặc lỗi rõ ràng) |
+| P-10 | FE: nối tab Skills trong `Plugins.vue` với IPC thật (P-06) — danh sách, thêm/sửa/xoá, bật/tắt, upload file `.md` hoặc nhập trực tiếp nội dung `SKILL.md` | FE | 2 | P-06, P-08 | Thêm 1 skill mới (nhập trực tiếp hoặc upload `.md`) → lưu thật, hiện trong danh sách; bật/tắt skill cập nhật đúng trạng thái |
+
+## 3. Làn mới: `W` — Nâng cấp Wails v2 → v3 (tiền đề cho Update App)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `W` — Nâng cấp Wails v3 | Migrate khung ứng dụng từ Wails v2 sang v3 (API `application.New`, CLI `wails3`, binding FE mới) để dùng được package updater chính thức ở làn `U` | https://v3.wails.io/migration/v2-to-v3/ |
+
+**Vì sao cần làn này**: guide `wails.io/guides/updater/` (dùng ở làn `U`) thuộc **Wails v3** (`github.com/wailsapp/wails/v3/pkg/updater`), phụ thuộc API `application.New`/`app.Updater` chỉ có ở v3 — không gắn được vào Wails v2 hiện tại của dự án (xem ghi chú đổi quyết định ở `lo-trinh.md` mục 1, "Ghi chú cơ chế Wails"). Làn `W` migrate khung sang v3 **trước**, để làn `U` dùng thẳng package updater chính thức thay vì tự xây cơ chế tương đương.
+
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails) phải `✅` trước khi bắt đầu `W`. Làn `W` phải `✅` trước khi bắt đầu `U-04`/`U-05` (các hạng mục còn lại của `U` không cần v3, xem cột Phụ thuộc).
+
+**Quy ước khi thi công làn `W`**: vì đây là đổi khung nền tảng (ảnh hưởng mọi làn), chỉ thi công khi đã gom đủ các làn khác đang dang dở về trạng thái ổn định (không có PR đang mở sửa `app/core/app.go`/`app/ui/wailsjs/`), tránh conflict lớn khi rebase. Nên làm trong 1 nhánh riêng, review kỹ trước khi merge.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| ✅ W-01 | Cài CLI `wails3` (song song `wails` v2 trong lúc migrate), tạo nhánh thử nghiệm, đối chiếu migration guide v3 để liệt kê checklist thay đổi cần thiết cho `app/core` (chuyển `wails.Run(&options.App{...})` sang `application.New(application.Options{...})` + `app.Run()`, cách bind method/event mới) — chỉ lập checklist, chưa sửa code | N (chuẩn bị) | 2 | N-01 | Checklist migration viết ra đầy đủ, liệt kê từng điểm khác biệt API v2→v3 ảnh hưởng tới `app/core/app.go` và các file bind method hiện có |
+| W-02 | Migrate `app/core/app.go` + entrypoint sang API Wails v3 (`application.New`, đăng ký service/method binding kiểu mới) theo checklist `W-01`; giữ nguyên toàn bộ method/event hiện có (không đổi hợp đồng IPC) | BE | 4 | W-01 | `go build ./...` qua; toàn bộ `go test ./...` hiện có vẫn pass không sửa test; app chạy được qua `wails3 dev` (dùng `xvfb-run` như hướng dẫn môi trường Linux) |
+| W-03 | Cập nhật sinh binding FE: chạy `wails3 generate bindings`, thay thế `app/ui/wailsjs/` cũ bằng binding v3 mới; sửa các import ở `app/ui/src/composables`/`views` nếu đường dẫn/API gọi đổi tên, không đổi logic nghiệp vụ | FE | 3 | W-02 | `vue-tsc --noEmit` + `vitest run` qua; toàn bộ composable gọi IPC (vd `useChat`, `useConnections`) hoạt động đúng như trước (test cũ không cần sửa logic, chỉ sửa import nếu cần) |
+| W-04 | Cập nhật tài liệu: sửa `CLAUDE.md`/`wiki/pages/kien-truc-ky-thuat.md`/`cong-nghe.md` — bỏ ghi chú "giữ nguyên Wails v2", thay bằng hướng dẫn build/dev theo CLI `wails3`; cập nhật script `scripts/` nếu có script gọi `wails` v2 trực tiếp | N (tài liệu) | 1 | W-03 | Review tài liệu không còn chỗ nào nhắc "Wails v2" là quyết định hiện tại; lệnh build/dev ghi trong tài liệu chạy đúng với `wails3` |
+
+## 4. Làn mới: `U` — Update App (CD build + thông báo phiên bản mới)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `U` — Update App | Luồng CD build/publish app trên GitHub Actions (trigger thủ công), kiểm tra phiên bản mới + thông báo trong app | GitHub Actions, https://wails.io/guides/updater/ |
+
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails) phải `✅` trước khi bắt đầu `U-01`..`U-03`/`U-06`/`U-07`; **`U-04`/`U-05` phụ thuộc làn `W` đã `✅`** (dùng package updater chính thức của Wails v3 thay vì tự xây). Làn `U` không phụ thuộc làn `P`.
+
+**Quy ước file riêng cho làn `U`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `.github/workflows/release.yml` (mới) | Workflow riêng cho build/publish, không sửa workflow CI test đã có |
+| `app/core/internal/updater/` | Package riêng cho logic kiểm tra/so sánh phiên bản, không sửa `internal/llm`/`internal/settings` |
+| `app/ui/src/composables/useAppUpdate.ts` (mới) | Composable riêng cho state "có bản cập nhật mới", không sửa composable khác |
+| `VERSION` (file mới ở root) | Nguồn phiên bản duy nhất — CI và app đều đọc từ đây, không hard-code version rải rác |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| U-01 | Thêm file `VERSION` ở root (semver, vd `0.1.0`) làm nguồn phiên bản duy nhất; script `scripts/version.sh` đọc file này, dùng trong cả CI lẫn build local (`wails build -ldflags "-X main.version=$(cat VERSION)"`) | N (hạ tầng) | 1 | N-01 | Chạy `wails build` local → binary in ra đúng version từ `VERSION` (qua lệnh `--version` hoặc log khởi động) |
+| U-02 | Workflow GitHub Actions `.github/workflows/release.yml`, trigger `workflow_dispatch` (thủ công — khớp yêu cầu "khi tôi yêu cầu publish app"), input `version` (hoặc đọc từ `VERSION`); job matrix build Wails cho `windows-latest`, `macos-latest`, `ubuntu-latest` | N (CI) | 3 | U-01 | Chạy `workflow_dispatch` trên GitHub (hoặc `act`/dry-run cấu hình YAML hợp lệ qua `actionlint`) → 3 job build chạy, mỗi job tạo ra artifact binary tương ứng OS |
+| U-03 | Job release: sau khi build xong cả 3 OS, tạo GitHub Release với tag `vX.Y.Z` (từ `VERSION`), đính kèm 3 artifact; publish release notes tự động từ commit log (hoặc file `CHANGELOG.md` nếu có) | N (CI) | 2 | U-02 | Chạy workflow → có 1 GitHub Release mới đúng tag, đủ 3 file đính kèm, ở trạng thái "Latest release" |
+| U-04 | Tích hợp package updater chính thức `github.com/wailsapp/wails/v3/pkg/updater` + provider GitHub Releases (theo `W` đã migrate xong v3): cấu hình `app.Updater` trỏ repo GitHub, kiểm tra bản mới dựa trên tag release (từ `U-03`) so với version hiện tại (`U-01`) | BE | 2 | W (✅), U-03 (hđ) | Unit test/tích hợp: mock provider trả về release mới hơn/cũ hơn/bằng version hiện tại → updater báo đúng 3 trường hợp; lỗi mạng không làm app crash |
+| U-05 | Ký bản phát hành: tạo cặp khoá Ed25519 theo đúng hướng dẫn `v3.wails.io/guides/updater` (`ssh-keygen`), lưu private key trong GitHub Secrets để CI ký asset khi publish release (U-03), public key nhúng vào binary lúc build (qua `W-02`); updater (U-04) xác thực chữ ký trước khi coi bản tải về là hợp lệ | BE+N (CI) | 3 | U-04, W (✅) | Unit test/tích hợp: asset có chữ ký hợp lệ → verify pass; asset bị sửa (giả lập tấn công) → verify fail, app không coi là bản phát hành hợp lệ |
+| U-06 | IPC + event: method `CheckForUpdate()` bind cho FE gọi `internal/updater` (U-04), event `UPDATE_AVAILABLE` kèm version mới + link tải khi có bản mới; hợp đồng trong `types.go`/`types.ts`, `events.go`/`events.ts` | N (hợp đồng) + BE | 1 | U-04 | Build Go + `vue-tsc --noEmit` qua; unit test method trả đúng event khi checker báo có bản mới |
+| U-07 | FE: composable `useAppUpdate.ts` gọi `CheckForUpdate` khi mở app (hoặc định kỳ), lắng nghe `UPDATE_AVAILABLE`; banner/toast thông báo "Có bản cập nhật mới vX.Y.Z" kèm nút mở link tải, dùng lại component `sora-*` sẵn có (không tạo component mới nếu đã có mẫu phù hợp trong `Components.dc.html`) | FE | 2 | U-06, C-01..C-08 (hđ) | Mở app với bản mock "có update" → banner hiện đúng version + link; đóng banner không hiện lại trong cùng phiên; `vitest run` qua |
+
+## 5. Làn mới: `V` — Preview Markdown trong khung chat
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `V` — Preview Markdown | Render nội dung `.md` (đã convert ở làn `D`) thành HTML có định dạng thật (heading, bảng, bold, list...) ngay trong khung chat Hỏi đáp, thay vì chỉ hiện text thô | `prototype/Main.dc.html` (lượt 2), `D-05` |
+
+**Vì sao cần làn này**: `D-05` (đã `✅`) mới hiện nội dung `.md` dạng text thô trong khối `<pre>` (đúng như prototype gốc lúc đó). Làn `V` nâng cấp khối đó thành preview render thật, giữ nguyên nút "Tải file .md" đã có.
+
+**Phụ thuộc vào lộ trình v1**: `D-05` (✅) phải xong trước khi bắt đầu `V`.
+
+**Quy ước file riêng cho làn `V`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/ui/src/components/sora-markdown-preview/` (mới) | Component riêng, không sửa các component `sora-*` khác |
+| `app/ui/src/views/HoiDapView.vue`, `useChat.ts` | Chỉ thay phần render khối markdown đã có (D-05), không sửa logic chat/IPC khác |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| V-01 | Thêm dependency `marked` (hỗ trợ GFM, kể cả bảng — khớp mẫu bảng trong `Main.dc.html`) + `dompurify` (sanitize HTML chống XSS vì nội dung `.md` có thể bắt nguồn từ file người dùng tải lên); dựng component `sora-markdown-preview` (Vue, SCSS BEM `sora-markdown-preview__*`, tái dùng biến màu/typography đã có) nhận prop `source: string` → render HTML đã sanitize | FE | 3 | — | Unit test (`vitest`): heading/bold/list/bảng render đúng thẻ HTML tương ứng; nội dung chứa `<script>`/`onerror=` bị loại bỏ sau sanitize, không còn thực thi được |
+| V-02 | Thay khối `<pre>` hiển thị "Nội dung đã chuyển đổi sang Markdown" trong `HoiDapView.vue` (nối từ `D-05`) bằng `sora-markdown-preview` (V-01); giữ nguyên nút "Tải file .md" đã có | FE | 2 | V-01, D-05 | Hỏi "xem nội dung file dạng markdown" → khối trả lời hiện bảng/heading/bold được render thật (không còn text thô có ký tự `#`/`|`/`**`); nút "Tải file .md" vẫn hoạt động đúng |
+| V-03 | Thêm toggle "Xem preview / Xem mã nguồn" trên khối markdown (V-02) — mặc định hiện preview đã render, bấm chuyển sang xem `.md` thô (dùng lại pattern tabs `sora-tabs` đã có ở Component Library) | FE | 2 | V-02, C-06 (hđ) | So khớp bằng mắt với pattern tabs trong `Components.dc.html`; bấm toggle chuyển qua lại đúng giữa preview và mã nguồn thô; `vitest run` qua |
+
+## 6. Làn mới: `T` — Thu gọn System Tray & Thông báo khi có trả lời
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `T` — Tray & Notification | Bấm nút X thu nhỏ app xuống system tray thay vì thoát; khi đang ở tray và một phiên hỏi đáp nhận đủ câu trả lời → gửi OS notification; click notification → khôi phục cửa sổ và mở đúng phiên đó | Yêu cầu nghiệp vụ mới |
+
+**Phụ thuộc vào lộ trình v1**: `N-01` (scaffold Wails), `M-08` (gọi LLM, có `conversationID`) phải `✅` trước khi bắt đầu.
+
+**Lưu ý môi trường**: icon tray thật và popup OS notification thật **không kiểm chứng được bằng mắt** trong môi trường cloud Linux không GUI (xem `cong-nghe.md` mục 0, giống ghi chú ở `X-03`) — mỗi hạng mục dưới đây vẫn yêu cầu build/test tự động qua được; phần hiển thị thật trên Windows/macOS/Linux desktop cần verify thủ công trên máy thật trước khi đánh dấu `✅` cuối cùng của cả làn.
+
+**Quy ước file riêng cho làn `T`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/internal/tray/` (mới) | Package riêng cho systray + override đóng cửa sổ, không sửa `internal/llm`/`internal/history` ngoài điểm móc sự kiện ở `SendMessage` |
+| `app/core/internal/notify/` (mới) | Package riêng cho gửi OS notification + xử lý click |
+| `app/ui/src/composables/useFocusConversation.ts` (mới) | Composable riêng lắng nghe event focus phiên, không sửa `useChat.ts` ngoài 1 điểm gọi |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| T-01 | Thêm thư viện systray cross-platform (vd `github.com/energye/systray`, hỗ trợ Windows/macOS/Linux, phổ biến với Wails v2) vào `internal/tray`; khởi tạo icon tray khi app start, menu gồm "Hiện ứng dụng" và "Thoát hẳn" | BE | 3 | N-01 | `go build ./...` qua; unit test callback menu dùng mock/interface (không cần icon thật hiện ra) — "Thoát hẳn" gọi đúng hàm thoát, "Hiện ứng dụng" gọi đúng hàm khôi phục cửa sổ (verify thật icon tray để riêng, ghi chú cần máy thật) |
+| T-02 | Override sự kiện đóng cửa sổ: cấu hình `OnBeforeClose` trong `options.App` (`app/core/app.go`) — khi người dùng bấm nút X, gọi `runtime.WindowHide` thay vì để Wails thoát app mặc định; app chỉ thoát thật khi chọn "Thoát hẳn" từ tray (T-01) gọi `runtime.Quit` | BE | 2 | T-01 | Unit test: giả lập callback `OnBeforeClose` → trả về giá trị chặn đóng cửa sổ mặc định + gọi đúng hàm ẩn cửa sổ; gọi hành động "Thoát hẳn" → đúng hàm `Quit` được gọi (không gọi `WindowHide`) |
+| T-03 | Click "Hiện ứng dụng" trên tray (T-01) hoặc double-click icon → gọi `runtime.WindowShow` + `WindowUnminimise` khôi phục đúng cửa sổ đang ẩn | BE | 1 | T-01, T-02 | Unit test: gọi hàm xử lý click tray → đúng 2 hàm runtime được gọi theo thứ tự hợp lý, không lỗi khi cửa sổ đã đang hiện sẵn (gọi lại không crash) |
+| T-04 | Theo dõi trạng thái ẩn/hiện cửa sổ (field trong `App` struct hoặc package `internal/tray`) + móc vào cuối luồng `SendMessage` (M-08, và cả nhánh tool-calling `P-05` nếu làn `P` đã xong): khi trả lời đã hoàn tất hẳn (không phải đang stream dở) **và** cửa sổ đang ở trạng thái ẩn → phát sự kiện nội bộ kèm `conversationID` + đoạn preview nội dung trả lời (cắt ngắn, không lộ toàn bộ nội dung nhạy cảm trong thông báo) | BE | 3 | T-02, M-08 | Unit test: `SendMessage` hoàn tất khi cửa sổ đang ẩn → sự kiện nội bộ được phát đúng 1 lần kèm đúng `conversationID`/preview; khi cửa sổ đang hiện → không phát sự kiện (tránh thông báo thừa khi người dùng đang nhìn thấy câu trả lời) |
+| T-05 | Gửi OS notification: thêm thư viện thông báo gốc cross-platform (vd `gen2brain/beeep`) trong `internal/notify`, lắng nghe sự kiện từ `T-04` để hiển thị tiêu đề (tên phiên) + preview; xử lý callback khi người dùng click vào notification → gọi `runtime.WindowShow`/`WindowUnminimise` (tái dùng T-03) rồi phát event IPC `FOCUS_CONVERSATION` (hợp đồng mới trong `events.go`/`events.ts`) kèm `conversationID` cho FE | BE | 3 | T-04, T-03 | `go build ./...` qua; `vue-tsc --noEmit` qua (hợp đồng event mới); unit test: nhận sự kiện nội bộ → gọi đúng hàm hiển thị notification với đúng nội dung; giả lập click notification → đúng thứ tự gọi khôi phục cửa sổ rồi phát event `FOCUS_CONVERSATION` |
+| T-06 | FE: composable `useFocusConversation.ts` lắng nghe event `FOCUS_CONVERSATION` (T-05), tự động chuyển route/active conversation đúng phiên trong `HoiDapView.vue`/`useChat.ts` khi nhận được | FE | 2 | T-05 (hđ) | Unit test (`vitest`): phát event `FOCUS_CONVERSATION` với `conversationID` mẫu → state active conversation của `useChat` chuyển đúng sang phiên đó |
+| T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
+
+## 7. Checklist tiến độ thi công
+
+### Làn P — Plugin (Connectors & Skills)
+
+- [ ] P-01 — Hợp đồng kiểu dữ liệu Connector/Skill/ToolCall
+- [ ] P-02 — Tool-calling core trong `internal/llm.Chat`
+- [ ] P-03 — Bảng `connectors` + CRUD
+- [ ] P-04 — Executor connector (gọi HTTP + validate + allowlist)
+- [ ] P-05 — Ghép tool-calling vào `SendMessage`
+- [ ] P-06 — Bảng `skills` + lưu trữ SKILL.md
+- [ ] P-07 — Nạp skill vào prompt (progressive disclosure)
+- [ ] P-08 — FE màn Plugin (mock)
+- [ ] P-09 — FE tab Connectors (dữ liệu thật)
+- [ ] P-10 — FE tab Skills (dữ liệu thật)
+
+### Làn W — Nâng cấp Wails v2 → v3
+
+- [x] W-01 — Checklist migration API v2→v3
+- [ ] W-02 — Migrate `app/core/app.go` sang `application.New`
+- [ ] W-03 — Sinh lại binding FE (`wails3 generate bindings`)
+- [ ] W-04 — Cập nhật tài liệu (CLAUDE.md/wiki/cong-nghe.md)
+
+### Làn U — Update App
+
+- [ ] U-01 — File `VERSION` + script đọc version
+- [ ] U-02 — Workflow GitHub Actions build matrix (thủ công)
+- [ ] U-03 — Job tạo GitHub Release đính kèm artifact
+- [ ] U-04 — Tích hợp package updater chính thức Wails v3 + provider GitHub Releases
+- [ ] U-05 — Ký + xác thực chữ ký bản phát hành (Ed25519)
+- [ ] U-06 — IPC/event `CheckForUpdate`/`UPDATE_AVAILABLE`
+- [ ] U-07 — FE banner thông báo bản cập nhật mới
+
+### Làn V — Preview Markdown trong khung chat
+
+- [ ] V-01 — Component `sora-markdown-preview` (marked + dompurify)
+- [ ] V-02 — Nối vào khối markdown trong `HoiDapView.vue`
+- [ ] V-03 — Toggle Xem preview / Xem mã nguồn
+
+### Làn T — Thu gọn Tray & Thông báo
+
+- [ ] T-01 — Systray + menu Hiện ứng dụng/Thoát hẳn
+- [ ] T-02 — Override đóng cửa sổ → ẩn xuống tray
+- [ ] T-03 — Khôi phục cửa sổ từ tray
+- [ ] T-04 — Theo dõi trạng thái ẩn/hiện + phát sự kiện khi trả lời xong
+- [ ] T-05 — Gửi OS notification + xử lý click
+- [ ] T-06 — FE focus đúng phiên khi click notification
+- [ ] T-07 — Tuỳ chọn bật/tắt thông báo trong Cài đặt

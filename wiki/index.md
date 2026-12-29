@@ -17,10 +17,13 @@ Wiki tổng hợp kiến thức dự án từ `docs/` của repo, theo pattern L
 
 - [[prototype-ui]] — 3 artboard Claude Artifacts (Components, Main "Hỏi đáp", Settings "Cài đặt"), state đã thiết kế.
 
+- [[wails-v3-migration]] — bảng đối chiếu API Wails v2→v3 (khởi tạo app, service/bind, event, dialog, tray, CLI, `wails.json`), lý do migrate (package updater chính thức + v3 đã ổn định), điểm đã/chưa xác nhận, dùng cho làn `W` trong `docs/lo-trinh-v2.md`.
+
 ## Lộ trình & vận hành
 
-- [[lo-trinh-va-lan]] — 8 làn (N/C/M/S/F/D/A/X), mốc M1–M4, đường găng, nguyên tắc chia việc, quy trình `/sora-new-feature`, trạng thái tiến độ hiện tại.
+- [[lo-trinh-va-lan]] — 8 làn (N/C/M/S/F/D/A/X) **lộ trình v1**, mốc M1–M4, đường găng, nguyên tắc chia việc, quy trình `/sora-new-feature`, trạng thái tiến độ hiện tại.
+- Lộ trình v2 (`docs/lo-trinh-v2.md`, bổ sung, không sửa v1): 5 làn mới `P` (Plugin — Connectors & Skills), `W` (nâng cấp Wails v3, xem [[wails-v3-migration]]), `U` (Update App), `V` (preview Markdown trong chat), `T` (tray & notification). Chưa có page vận hành riêng cho v2 — tra trực tiếp `raw/lo-trinh-v2.md` cho chi tiết từng hạng mục.
 
 ## Nguồn (raw)
 
-- `raw/nghiep-vu.md`, `raw/cong-nghe.md`, `raw/lo-trinh.md` — bản sao gốc từ `docs/` tại thời điểm ingest gần nhất (xem `log.md`).
+- `raw/nghiep-vu.md`, `raw/cong-nghe.md`, `raw/lo-trinh.md`, `raw/lo-trinh-v2.md` — bản sao gốc từ `docs/` tại thời điểm ingest gần nhất (xem `log.md`).

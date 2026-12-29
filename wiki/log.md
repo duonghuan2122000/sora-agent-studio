@@ -268,3 +268,13 @@ Tóm tắt:
 Ghi nhận thêm (không sửa, ngoài phạm vi): test có sẵn `HoiDapView.spec.ts > "hiện panel Chỉ số nổi bật..."` vẫn fail từ trước, không liên quan R-14/R-15 (đã xác nhận lại bằng git stash ở từng agent, và lại một lần nữa khi resolve conflict).
 
 Page đã cập nhật: `man-hinh-hoi-dap-cai-dat.md` (mục "Đã hoàn thành" — làn R nay xong hết 100%, R-01…R-15), `kien-truc-ky-thuat.md` (bổ sung R-14/R-15 + quy ước composable singleton dùng chung AppShell/view con), `lo-trinh-va-lan.md` (trạng thái tiến độ), `moi-truong-thi-cong.md` (bổ sung năng lực test tương tác GUI thật qua Xvfb+fluxbox+xdotool). Đã cập nhật `docs/lo-trinh.md`: đánh `✅ R-14`/`✅ R-15`, tick checklist mục 11, sync `wiki/raw/lo-trinh.md`. **Làn `R` nay đã hoàn tất toàn bộ (R-01…R-15).**
+
+## [2026-12-29] ingest | W-01 — Checklist migration Wails v2 → v3
+
+Nguồn: `.specify/specs/W-01/spec.md`, `plan.md`, `tasks.md`, `checklist-migration.md`. Hạng mục đầu tiên của lộ trình v2 (`docs/lo-trinh-v2.md`, làn `P`/`W`/`U`/`V`/`T` — bổ sung cho v1, không sửa `docs/lo-trinh.md`) được ingest vào wiki.
+
+Guide chính thức `wails.io/migration/v2-to-v3/` trả HTTP 403 khi tải tự động (`WebFetch`/subagent đều gặp) — đọc được bản gốc tiếng Anh bằng cách clone shallow repo `wailsapp/wails` và đọc `docs/mpress/content/migration/v2-to-v3.md` (khớp slug `migration/v2-to-v3`, không phải bản dịch). Checklist liệt kê 25 điểm đã xác nhận (có nguồn guide hoặc code) và 7 điểm chưa xác nhận (cần tra API reference cụ thể khi thi công `W-02`/`W-03`): field `BackgroundColour` tương đương, API chọn nhiều file, API Save dialog, tên method Show/Hide/Unminimise trên window, cách test service không cần app thật, đường dẫn `bindings/...` cụ thể, lệnh cài CLI `wails3`.
+
+Phát hiện quan trọng thay đổi quyết định cũ: Wails v3.0.0 đã **ổn định** (không còn alpha) cho Windows/macOS/Linux, và có **system tray built-in** (`app.SystemTray.New()`) — không cần thư viện ngoài `energye/systray` như `docs/lo-trinh-v2.md` dự tính ban đầu cho `T-01`.
+
+Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đối chiếu API v2→v3 đầy đủ, điểm đã/chưa xác nhận, trạng thái thi công làn `W`), `kien-truc-ky-thuat.md` (thay thế quyết định cũ "giữ nguyên Wails v2" bằng ghi chú trỏ sang `wails-v3-migration`), `index.md` (thêm mục Lộ trình v2 + page mới), `CLAUDE.md` (thêm `raw/lo-trinh-v2.md` vào danh sách nguồn). Copy `docs/lo-trinh-v2.md` → `raw/lo-trinh-v2.md`. Đã cập nhật `docs/lo-trinh-v2.md`: đánh `✅ W-01`, tick checklist mục 7.
