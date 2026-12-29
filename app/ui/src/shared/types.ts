@@ -60,6 +60,7 @@ export interface Message {
   content: string;
   createdAt: string;
   generatedFile?: GeneratedFile;
+  blocks?: MessageBlock[];
 }
 
 /** ConversationDetail gộp Conversation và toàn bộ Message của nó, dùng cho GetConversation. */
@@ -83,6 +84,7 @@ export interface ChatReply {
   contextUsage: ContextUsage;
   crawledPage?: CrawledPage;
   generatedFile?: GeneratedFile;
+  blocks?: MessageBlock[];
 }
 
 /** CrawledPage mang nội dung trang web đã crawl cho câu trả lời (K-06). */
@@ -92,10 +94,23 @@ export interface CrawledPage {
   content: string;
 }
 
-/** GeneratedFile đánh dấu câu trả lời AI là nội dung file kết quả, nhận diện qua chỉ báo
- * <!--sora-file:ten-file.md--> ở cuối response LLM, do BE tách ra (V-06). */
+/** GeneratedFile đánh dấu câu trả lời AI là nội dung file kết quả, nhận diện qua MessageBlock
+ * loại "file" (V2-02, trước đó là chỉ báo <!--sora-file:ten-file.md--> cuối response — V-06). */
 export interface GeneratedFile {
   name: string;
+}
+
+/** Loại của một MessageBlock (V2-01/V2-02). */
+export const BLOCK_TYPE_TEXT = 'text';
+export const BLOCK_TYPE_FILE = 'file';
+
+/** MessageBlock là một phần nội dung của tin nhắn: đoạn text thường, hoặc file kết quả AI tự
+ * sinh (filename chỉ có ý nghĩa khi type === BLOCK_TYPE_FILE) — thay cho chỉ báo marker-in-text
+ * cũ (V-06). */
+export interface MessageBlock {
+  type: string;
+  content: string;
+  filename?: string;
 }
 
 /** Payload event CHAT_STREAM_CHUNK (R-04): một đoạn nội dung mới nhận được từ model. */

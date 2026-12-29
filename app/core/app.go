@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
 
@@ -182,19 +181,42 @@ func (a *App) GetConversation(id int64) (types.ConversationDetail, error) {
 	if err != nil {
 		return types.ConversationDetail{}, err
 	}
-	// V-06 (bugfix): message assistant lưu nguyên văn kèm chỉ báo file kết quả (xem SendMessage) —
-	// tách lại ở đây mỗi lần đọc, để mở lại hội thoại cũ vẫn hiện đúng file chip thay vì full nội dung.
+	// V2-02: content lưu dạng block (JSON mới, hoặc tương thích đọc cách cũ của V-06) — tách
+	// lại ở đây mỗi lần đọc, để mở lại hội thoại cũ vẫn hiện đúng file chip thay vì full nội dung.
 	for i, m := range detail.Messages {
 		if m.Role != "assistant" {
 			continue
 		}
-		clean, name, ok := extractGeneratedFile(m.Content)
-		detail.Messages[i].Content = clean
-		if ok {
-			detail.Messages[i].GeneratedFile = &types.GeneratedFile{Name: name}
+		blocks := history.ParseMessageContent(m.Content)
+		detail.Messages[i].Content = joinTextBlocks(blocks)
+		detail.Messages[i].Blocks = blocks
+		if gf := firstFileBlock(blocks); gf != nil {
+			detail.Messages[i].GeneratedFile = gf
 		}
 	}
 	return detail, nil
+}
+
+// joinTextBlocks nối nội dung các block "text" bằng dòng trống, dùng làm Content hiển thị/
+// tương thích ngược cho các phần FE chưa đọc Blocks (V2-02 — FE sẽ đổi ở V2-03).
+func joinTextBlocks(blocks []types.MessageBlock) string {
+	texts := make([]string, 0, len(blocks))
+	for _, b := range blocks {
+		if b.Type == types.BlockTypeText {
+			texts = append(texts, b.Content)
+		}
+	}
+	return strings.Join(texts, "\n\n")
+}
+
+// firstFileBlock trả về GeneratedFile của block "file" đầu tiên, nil nếu không có.
+func firstFileBlock(blocks []types.MessageBlock) *types.GeneratedFile {
+	for _, b := range blocks {
+		if b.Type == types.BlockTypeFile {
+			return &types.GeneratedFile{Name: b.FileName}
+		}
+	}
+	return nil
 }
 
 // SaveMessage thêm một message vào phiên hội thoại conversationId. Nếu conversationId == 0,
@@ -245,38 +267,18 @@ func trimHistoryToTokenBudget(history []llm.ChatMessage, budget int64) []llm.Cha
 // topKChunksForQuestion là số chunk liên quan nhất lấy ra cho mỗi câu hỏi về file lớn (A-05).
 const topKChunksForQuestion = 3
 
-// fileMarkerInstruction (V-06): hướng dẫn AI tự báo hiệu khi nó cố ý tạo ra nội dung dạng file
-// kết quả, thay vì FE phải đoán ý định từ câu hỏi theo từ khoá (V-05, dễ sai). Luôn được chèn
-// làm 1 system message riêng, độc lập với system_prompt tuỳ chỉnh của người dùng (S-06) — vẫn
-// hoạt động kể cả khi người dùng để system_prompt rỗng.
-const fileMarkerInstruction = `Khi và chỉ khi người dùng yêu cầu xuất/tạo ra một file kết quả ` +
-	`(ví dụ "tạo giúp tôi file .md", "xuất báo cáo dạng markdown", "viết ra file tổng hợp"...), ` +
-	`hãy kết thúc TOÀN BỘ câu trả lời bằng đúng 1 dòng duy nhất ở cuối cùng, không có bất kỳ nội ` +
-	`dung nào sau dòng đó: <!--sora-file:ten-file.md--> (thay ten-file.md bằng tên file phù hợp ` +
-	`với nội dung, luôn kết thúc bằng đuôi .md). Nếu câu hỏi không yêu cầu xuất ra file, tuyệt ` +
-	`đối không thêm dòng này vào câu trả lời.`
-
-// fileMarkerRe khớp đúng chỉ báo <!--sora-file:ten-file.md--> ở cuối chuỗi (kèm khoảng trắng/
-// xuống dòng thừa trước đó), bắt nhóm tên file.
-var fileMarkerRe = regexp.MustCompile(`(?s)\n*<!--sora-file:([^\n>]+)-->\s*$`)
-
-// extractGeneratedFile tách chỉ báo file kết quả (nếu có) khỏi cuối content, trả về nội dung
-// đã sạch (không còn chỉ báo) và tên file. ok=false nếu không có chỉ báo hợp lệ (thiếu tên file,
-// sai định dạng) — khi đó clean == content nguyên văn, coi như câu trả lời thường (FR-003).
-func extractGeneratedFile(content string) (clean string, fileName string, ok bool) {
-	loc := fileMarkerRe.FindStringSubmatchIndex(content)
-	if loc == nil {
-		return content, "", false
-	}
-	fileName = strings.TrimSpace(content[loc[2]:loc[3]])
-	if fileName == "" {
-		return content, "", false
-	}
-	if !strings.HasSuffix(strings.ToLower(fileName), ".md") {
-		fileName += ".md"
-	}
-	return content[:loc[0]], fileName, true
-}
+// fileMarkerInstruction (V-06, đổi sang JSON block ở V2-02): hướng dẫn AI luôn trả lời theo
+// cấu trúc block (thay vì chỉ khi cố ý tạo file) — mọi câu trả lời, kể cả text thường, đều là
+// 1 mảng JSON gồm ít nhất 1 phần tử type "text"; chỉ thêm phần tử type "file" khi người dùng
+// yêu cầu xuất/tạo file kết quả. Luôn được chèn làm 1 system message riêng, độc lập với
+// system_prompt tuỳ chỉnh của người dùng (S-06) — vẫn hoạt động kể cả khi system_prompt rỗng.
+const fileMarkerInstruction = `Luôn trả lời TOÀN BỘ bằng đúng 1 mảng JSON duy nhất, không kèm ` +
+	`bất kỳ text nào khác ngoài mảng đó, mỗi phần tử có dạng ` +
+	`{"type":"text"|"file","content":"...","filename":"ten-file.md" (bắt buộc khi type là ` +
+	`"file", luôn kết thúc bằng đuôi .md)}. Câu trả lời bình thường (không yêu cầu xuất file) ` +
+	`vẫn phải theo đúng định dạng này, chỉ gồm 1 phần tử type "text" chứa nội dung trả lời. ` +
+	`Chỉ thêm phần tử type "file" khi và chỉ khi người dùng yêu cầu xuất/tạo ra một file kết ` +
+	`quả (ví dụ "tạo giúp tôi file .md", "xuất báo cáo dạng markdown", "viết ra file tổng hợp"...).`
 
 // SendMessage lưu câu hỏi content của người dùng vào phiên hội thoại conversationID
 // (tạo phiên mới nếu conversationID == 0), gọi model của kết nối mặc định (làn S) kèm
@@ -369,17 +371,19 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 	}
 	a.emitProcessingStep("Soạn câu trả lời", types.ProcessingStepDone)
 
-	// V-06: tách chỉ báo file kết quả (nếu AI có thêm) khỏi nội dung hiển thị ngay (FR-005) —
-	// nhưng vẫn LƯU NGUYÊN VĂN (kèm chỉ báo) vào lịch sử, để mở lại hội thoại sau vẫn tái tạo
-	// được generatedFile qua GetConversation (bugfix: trước đây lưu bản đã sạch nên mở lại
-	// mất luôn thông tin, FE lại hiện full markdown thay vì file chip).
-	clean, generatedFileName, hasGeneratedFile := extractGeneratedFile(result.Content)
+	// V2-02: đọc câu trả lời của AI theo block (ParseMessageContent đọc được cả JSON mảng
+	// block mới lẫn chỉ báo marker cũ của V-06, fallback 1 block text nếu không khớp gì —
+	// FR-002/FR-003) — LƯU LẠI theo đúng cấu trúc mới (SerializeMessageContent) để mở lại hội
+	// thoại sau không cần đoán qua chỉ báo text nữa (FR-005).
+	blocks := history.ParseMessageContent(result.Content)
+	clean := joinTextBlocks(blocks)
 
-	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", result.Content)
+	assistantMsg, err := a.history.SaveMessage(userMsg.ConversationID, "assistant", history.SerializeMessageContent(blocks))
 	if err != nil {
 		return types.ChatReply{}, err
 	}
 	assistantMsg.Content = clean
+	assistantMsg.Blocks = blocks
 
 	used := result.UsageTokens
 	if used == 0 {
@@ -389,16 +393,12 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		used += llm.EstimateTokens(clean)
 	}
 
-	var generatedFile *types.GeneratedFile
-	if hasGeneratedFile {
-		generatedFile = &types.GeneratedFile{Name: generatedFileName}
-	}
-
 	reply := types.ChatReply{
 		Message:       assistantMsg,
 		ContextUsage:  types.ContextUsage{Used: used, Total: defaultContextWindow},
 		CrawledPage:   crawledPage,
-		GeneratedFile: generatedFile,
+		GeneratedFile: firstFileBlock(blocks),
+		Blocks:        blocks,
 	}
 	a.emitChatStreamDone(userMsg.ConversationID, reply)
 	return reply, nil
