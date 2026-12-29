@@ -12,7 +12,7 @@ effort: low
 $ARGUMENTS
 ```
 
-Tham số đầu tiên (`$1`) là **Mã PBI** (bắt buộc) — mã hạng mục trong `docs/lo-trinh.md` (dạng `N-01`, `A-05`, `RT-03`...) hoặc mã tự chọn cùng dạng cho tính năng ngoài lộ trình.
+Tham số đầu tiên (`$1`) là **Mã PBI** (bắt buộc) — mã hạng mục trong `docs/lo-trinh-v2.md` (dạng `N-01`, `A-05`, `RT-03`...) hoặc mã tự chọn cùng dạng cho tính năng ngoài lộ trình.
 
 ## Kiểm tra đầu vào
 

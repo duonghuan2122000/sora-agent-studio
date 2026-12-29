@@ -12,7 +12,7 @@ effort: low
 $ARGUMENTS
 ```
 
-Tham số đầu tiên (`$1`) là **Mã PBI** (bắt buộc) — mã hạng mục trong `docs/lo-trinh.md` (dạng `N-01`, `A-05`, `RT-03`...) hoặc mã tự chọn cùng dạng cho tính năng ngoài lộ trình. Không cần thêm mô tả — lệnh này chỉ đọc dữ liệu đã có trong `.specify/specs/$1/`. Nếu người dùng cung cấp thêm văn bản sau `$1`, coi đó là ghi chú ngữ cảnh bổ sung cho việc chia task (ví dụ ưu tiên story nào trước).
+Tham số đầu tiên (`$1`) là **Mã PBI** (bắt buộc) — mã hạng mục trong `docs/lo-trinh-v2.md` (dạng `N-01`, `A-05`, `RT-03`...) hoặc mã tự chọn cùng dạng cho tính năng ngoài lộ trình. Không cần thêm mô tả — lệnh này chỉ đọc dữ liệu đã có trong `.specify/specs/$1/`. Nếu người dùng cung cấp thêm văn bản sau `$1`, coi đó là ghi chú ngữ cảnh bổ sung cho việc chia task (ví dụ ưu tiên story nào trước).
 
 > **Lưu ý**: Kết quả của lệnh này là file **`tasks.md`**, không phải `spec.md` — không được ghi đè lên spec.md gốc.
 
