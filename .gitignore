@@ -58,6 +58,10 @@ coverage/
 
 # ---- Wails ----
 package.json.md5
+/app/ui/bindings/
+
+# ---- npm lockfile (platform optional-deps regen noise) ----
+/app/ui/package-lock.json
 
 # ---- Claude Code worktrees (agent song song) ----
 .claude/worktrees/
