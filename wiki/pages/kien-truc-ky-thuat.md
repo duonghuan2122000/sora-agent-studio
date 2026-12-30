@@ -389,6 +389,16 @@ Trong `SendMessage`, ngay sau khi có `clean` (nội dung text cuối cùng, đ�
 
 Vì `T-05` chưa nối `OnClick` với một click thật trên OS notification (xem mục `T-05` ở trên), `FOCUS_CONVERSATION` hiện **chưa có nơi nào phát thật** ngoài test — `useFocusConversation` đã sẵn sàng và sẽ tự chạy đúng ngay khi `T-05` nối xong click thật, không cần sửa gì thêm ở composable này.
 
+## Tuỳ chọn bật/tắt thông báo trong Cài đặt (từ `T-07`, khép làn `T`)
+
+`notifyIfHidden` (`app.go`, từ `T-04`) thêm 1 điều kiện: `a.settings.Get("notifications_enabled") == "false"` → bỏ qua, không gọi `replyNotifier`. Không có IPC/method mới — tái dùng thẳng `GetSetting`/`SaveSetting` generic đã có từ `S-06` (key `notifications_enabled`, giá trị chuỗi `"true"`/`"false"`; thiếu/rỗng = bật, theo đúng pattern settings hiện có, không cần bảng hay cơ chế lưu riêng).
+
+FE: `useNotificationSettings()` (`app/ui/src/composables/useNotificationSettings.ts`) — `enabled`/`refresh()`/`setEnabled(value)`, cùng khuôn với `usePromptSettings` (`S-06`). Checkbox nối vào tab "Prompt & Instruction" của `CaiDatView.vue` (không có tab nào khác phù hợp hơn cho 1 tuỳ chọn đơn, không tạo tab mới); tự lưu ngay khi đổi, không qua nút "Lưu thay đổi" chung của tab.
+
+Dự án vẫn chưa có component `sora-toggle` tái dùng được — dùng checkbox gốc `<input type="checkbox">` + class `sora-cai-dat__toggle`. Nếu sau này có nhiều chỗ cần toggle, nên trích thành component `sora-*` riêng thay vì lặp lại pattern này.
+
+Với `T-07`, làn `T` đã **hoàn tất toàn bộ `T-01`→`T-07`**. Giới hạn nền tảng ở `T-05` (click thật trên OS notification chưa nối — cần máy có desktop thật để verify, không khả thi trong container cloud) **vẫn còn nguyên** dù làn đã xong theo nghĩa mọi hạng mục lộ trình đã implement+test — đây là giới hạn môi trường đã chấp nhận, không phải việc còn thiếu của `T-07`.
+
 ## Log request/response gửi LLM (từ `L-01`)
 
 `internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).

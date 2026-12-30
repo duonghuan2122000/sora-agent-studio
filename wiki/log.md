@@ -555,3 +555,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 5/7 → 6/7), `[[kien-truc-ky-thuat]]` (mục mới, nối tiếp mục `T-05`).
 - Ghi chú: composable đã sẵn sàng, tự chạy đúng khi `T-05` nối xong click thật trên OS notification (hiện `FOCUS_CONVERSATION` chưa có nơi phát thật ngoài test, như đã ghi ở `T-05`).
 - Nguồn: `.specify/specs/T-06/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | T-07 — Tuỳ chọn bật/tắt thông báo khi có câu trả lời mới (khép làn T)
+- `notifyIfHidden` (`app.go`) kiểm thêm `a.settings.Get("notifications_enabled") == "false"` để bỏ qua gửi notification — không IPC mới, tái dùng `GetSetting`/`SaveSetting` chung từ `S-06`. Mặc định bật khi chưa cấu hình.
+- FE: `useNotificationSettings.ts` (giống `usePromptSettings`) + checkbox trong tab Prompt & Instruction của `CaiDatView.vue`, tự lưu khi đổi.
+- Phát hiện khi chạy full `vitest`: `AppShell.spec.ts` mount `CaiDatView` qua route nhưng thiếu mock `GetSetting`/`SaveSetting` → unhandled rejection; đã thêm 2 mock đó.
+- Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 6/7 → **✅ toàn bộ 7/7**), `[[kien-truc-ky-thuat]]` (mục mới nối tiếp `T-06`), `index.md`.
+- Ghi chú: giới hạn click thật trên OS notification ở `T-05` vẫn còn nguyên dù làn `T` đã xong — là giới hạn môi trường đã chấp nhận, không phải việc `T-07` còn thiếu.
+- Nguồn: `.specify/specs/T-07/{spec,plan,tasks}.md`, `evidence/testcases.md`.

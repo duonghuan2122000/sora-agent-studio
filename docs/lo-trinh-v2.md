@@ -136,7 +136,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ T-04 | Theo dõi trạng thái ẩn/hiện cửa sổ (field trong `App` struct hoặc package `internal/tray`) + móc vào cuối luồng `SendMessage` (M-08, và cả nhánh tool-calling `P-05` nếu làn `P` đã xong): khi trả lời đã hoàn tất hẳn (không phải đang stream dở) **và** cửa sổ đang ở trạng thái ẩn → phát sự kiện nội bộ kèm `conversationID` + đoạn preview nội dung trả lời (cắt ngắn, không lộ toàn bộ nội dung nhạy cảm trong thông báo) | BE | 3 | T-02, M-08 | Unit test: `SendMessage` hoàn tất khi cửa sổ đang ẩn → sự kiện nội bộ được phát đúng 1 lần kèm đúng `conversationID`/preview; khi cửa sổ đang hiện → không phát sự kiện (tránh thông báo thừa khi người dùng đang nhìn thấy câu trả lời) |
 | ✅ T-05 | Gửi OS notification: thêm thư viện thông báo gốc cross-platform (vd `gen2brain/beeep`) trong `internal/notify`, lắng nghe sự kiện từ `T-04` để hiển thị tiêu đề (tên phiên) + preview; xử lý callback khi người dùng click vào notification → gọi `runtime.WindowShow`/`WindowUnminimise` (tái dùng T-03) rồi phát event IPC `FOCUS_CONVERSATION` (hợp đồng mới trong `events.go`/`events.ts`) kèm `conversationID` cho FE | BE | 3 | T-04, T-03 | `go build ./...` qua; `vue-tsc --noEmit` qua (hợp đồng event mới); unit test: nhận sự kiện nội bộ → gọi đúng hàm hiển thị notification với đúng nội dung; giả lập click notification → đúng thứ tự gọi khôi phục cửa sổ rồi phát event `FOCUS_CONVERSATION` |
 | ✅ T-06 | FE: composable `useFocusConversation.ts` lắng nghe event `FOCUS_CONVERSATION` (T-05), tự động chuyển route/active conversation đúng phiên trong `HoiDapView.vue`/`useChat.ts` khi nhận được | FE | 2 | T-05 (hđ) | Unit test (`vitest`): phát event `FOCUS_CONVERSATION` với `conversationID` mẫu → state active conversation của `useChat` chuyển đúng sang phiên đó |
-| T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
+| ✅ T-07 | FE: thêm tuỳ chọn bật/tắt "Thông báo khi có câu trả lời mới" trong tab Cài đặt (tái dùng pattern toggle đã có ở `Settings.dc.html`/`Plugins.dc.html`), lưu vào `app_settings` (giống pattern `system_prompt` ở `S-06`); khi tắt, `T-05` không gửi notification | BE+FE | 2 | T-05, S-06 (hđ) | Bật/tắt tuỳ chọn → lưu đúng giá trị trong DB; tắt tuỳ chọn và giả lập điều kiện phát notification (T-04/T-05) → không có notification nào được gửi |
 
 ## 6b. Làn mới: `H` — Sửa lỗi tiêu đề hội thoại
 
@@ -352,7 +352,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] T-04 — Theo dõi trạng thái ẩn/hiện + phát sự kiện khi trả lời xong
 - [x] T-05 — Gửi OS notification + xử lý click (xử lý click chỉ test bằng mock, chưa nối click OS thật — xem wiki)
 - [x] T-06 — FE focus đúng phiên khi click notification
-- [ ] T-07 — Tuỳ chọn bật/tắt thông báo trong Cài đặt
+- [x] T-07 — Tuỳ chọn bật/tắt thông báo trong Cài đặt
 
 ### Làn K — Crawl URL trong Hỏi đáp
 
