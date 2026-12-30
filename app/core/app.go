@@ -145,12 +145,29 @@ const webCrawlCacheTTL = 6 * time.Hour
 
 // crawlURL tải trang và trích Markdown, package-level var để test swap (giống fetchClient
 // ở internal/webcrawl) thay vì phải mock mạng/SSRF thật.
+// minCrawledContentLen là ngưỡng tối thiểu (ký tự) để coi nội dung trích được là hợp lệ (K-08) —
+// trang SPA (React/Vue render bằng JS) có HTML thô gần rỗng, trích ra gần như không có gì.
+const minCrawledContentLen = 200
+
 var crawlURL = func(rawURL string) (title, md string, err error) {
 	res, err := webcrawl.Fetch(context.Background(), rawURL)
 	if err != nil {
 		return "", "", err
 	}
-	return webcrawl.ExtractMarkdown(string(res.Body))
+	return extractCrawledMarkdown(res.Body)
+}
+
+// extractCrawledMarkdown trích Markdown từ HTML thô rồi áp ngưỡng nội dung tối thiểu (K-08) —
+// tách riêng khỏi crawlURL để test được bằng HTML mẫu, không cần network thật.
+func extractCrawledMarkdown(htmlBody []byte) (title, md string, err error) {
+	title, md, err = webcrawl.ExtractMarkdown(string(htmlBody))
+	if err != nil {
+		return "", "", err
+	}
+	if len(md) < minCrawledContentLen {
+		return "", "", fmt.Errorf("trang này cần JavaScript để hiển thị nội dung, không crawl được")
+	}
+	return title, md, nil
 }
 
 // buildURLContextMessages lấy nội dung trang (K-02+K-03, qua cache K-04) cho url trong câu

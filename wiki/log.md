@@ -570,3 +570,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Research cách ChatGPT browsing/Perplexity xử lý fetch 1 trang do người dùng dán link — ghi vào `[[kien-truc-ky-thuat]]`, đồng thời thêm làn `LG` (Logo & mô tả ứng dụng) và `K-08`/`K-09` (ngưỡng nội dung quá ngắn cho SPA, nâng cấp extractor kiểu Readability) vào lộ trình trong phiên này.
 - Cập nhật `[[kien-truc-ky-thuat]]` (mục mới nối tiếp `K-02`), `index.md`. Không cần mục mới trong `[[lo-trinh-va-lan]]` (chưa đổi tổng trạng thái làn, chỉ 1 hạng mục con).
 - Nguồn: `.specify/specs/K-07/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | K-08 — Báo lỗi rõ ràng khi crawl trang không đủ nội dung (SPA)
+- Tách phần trích + kiểm ngưỡng của `crawlURL` ra hàm riêng `extractCrawledMarkdown` trong `app.go` (test được bằng HTML mẫu, không cần network). Ngưỡng `minCrawledContentLen = 200` ký tự.
+- Nếu Markdown trích được dưới ngưỡng (trang SPA, HTML thô gần rỗng) → trả lỗi rõ ràng thay vì coi là thành công — tự động không bị cache (K-04) và tự động hiển thị cho người dùng (K-05), không cần sửa gì ở 2 chỗ đó.
+- Cập nhật `[[kien-truc-ky-thuat]]` (mục mới trước `K-06`), `index.md`.
+- Nguồn: `.specify/specs/K-08/{spec,plan,tasks}.md`, `evidence/testcases.md`.

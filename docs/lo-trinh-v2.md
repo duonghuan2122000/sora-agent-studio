@@ -217,7 +217,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ K-07 | Set `User-Agent` giống trình duyệt thật (vd Chrome trên Windows) + header `Accept`/`Accept-Language` cho request trong `internal/webcrawl/fetch.go` | BE | 1 | K-02 | Unit test (mock HTTP server local) kiểm tra request gửi đi có đúng header `User-Agent`/`Accept`/`Accept-Language`; crawl thử URL thật trước đây bị `403` (vd Wikipedia) → `200`, có nội dung |
-| K-08 | Ngưỡng nội dung quá ngắn sau `ExtractMarkdown` (K-03): nếu Markdown trích được dưới ngưỡng ký tự cấu hình được (vd 200) → trả lỗi rõ ràng "trang này cần JavaScript để hiển thị nội dung, không crawl được" thay vì coi là thành công với nội dung gần rỗng; lỗi này được `buildURLContextMessages`/`SendMessage` (K-05) hiển thị cho người dùng giống các lỗi crawl khác | BE | 1 | K-03, K-05 (hđ) | Unit test: HTML mẫu dạng SPA rỗng (chỉ có `<div id="root"></div>`) → `ExtractMarkdown`/hàm kiểm ngưỡng trả lỗi rõ ràng, không trả `(title, md, nil)` với `md` gần rỗng; HTML bài viết bình thường vẫn qua ngưỡng, không bị báo lỗi nhầm |
+| ✅ K-08 | Ngưỡng nội dung quá ngắn sau `ExtractMarkdown` (K-03): nếu Markdown trích được dưới ngưỡng ký tự cấu hình được (vd 200) → trả lỗi rõ ràng "trang này cần JavaScript để hiển thị nội dung, không crawl được" thay vì coi là thành công với nội dung gần rỗng; lỗi này được `buildURLContextMessages`/`SendMessage` (K-05) hiển thị cho người dùng giống các lỗi crawl khác | BE | 1 | K-03, K-05 (hđ) | Unit test: HTML mẫu dạng SPA rỗng (chỉ có `<div id="root"></div>`) → `ExtractMarkdown`/hàm kiểm ngưỡng trả lỗi rõ ràng, không trả `(title, md, nil)` với `md` gần rỗng; HTML bài viết bình thường vẫn qua ngưỡng, không bị báo lỗi nhầm |
 | K-09 | Nâng cấp `extractBlocks` (K-03) sang thuật toán kiểu Readability: chấm điểm mật độ text/thẻ (ưu tiên node có nhiều đoạn văn dài, phạt node có nhiều link/thẻ con là list điều hướng) để chọn đúng vùng nội dung chính, thay vì chỉ tìm cứng thẻ đầu tiên khớp `main`/`article`/`body` — giữ nguyên `skippedTags`/convert heading/list hiện có, chỉ đổi cách chọn `root` | BE | 3 | K-03 | Unit test với HTML mẫu có nhiều khối giống nội dung (sidebar nhiều link ngắn, nav lặp lại) xen giữa bài viết thật — thuật toán mới chọn đúng vùng bài viết chính, không bị sidebar/nav có vẻ giống `article` đánh lừa; toàn bộ test cũ của `K-03` vẫn qua |
 
 ## 6d. Làn mới: `V2` — Content message có cấu trúc (thay marker-in-text)
@@ -391,7 +391,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
 - [x] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
 - [x] K-07 — Set `User-Agent` giống trình duyệt thật cho request crawl
-- [ ] K-08 — Ngưỡng nội dung quá ngắn → báo lỗi rõ ràng (SPA)
+- [x] K-08 — Ngưỡng nội dung quá ngắn → báo lỗi rõ ràng (SPA)
 - [ ] K-09 — Nâng cấp extractor sang thuật toán kiểu Readability
 
 ### Làn V2 — Content message có cấu trúc (thay marker-in-text)
