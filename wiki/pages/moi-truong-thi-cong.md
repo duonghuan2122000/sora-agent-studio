@@ -22,6 +22,12 @@ Mọi hạng mục trong [[lo-trinh-va-lan]] phải thi công **và** test đư�
 - Tiêu chí "xong" luôn dựa trên: build không lỗi, `go test ./...`, `vitest run`, lint pass, test tự động — **không** dựa trên thao tác tay trên GUI thật.
 - So khớp UI với [[prototype-ui]] (`prototype/*.dc.html`) bằng cách đọc code/snapshot, không mở app bằng mắt thường.
 
+## Cập nhật (`T-04`, 2026-12-30): `package main` (`app/core`, chứa `app.go`/`app_test.go`) nay build/test được
+
+Trước đây một số phiên ghi nhận `apt-get install libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev` thất bại ("no installation candidate") trong container cloud, khiến `go build`/`go test`/`go vet` trên **toàn bộ `package main`** (không chỉ phần CGO thật) không chạy được — `go list ./...`/`go vet`/`go test ./...` cần parse được cả package `main` dù chỉ muốn test package khác. Ở phiên `T-04`, `apt-get update && apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev` **chạy thành công** — không rõ lý do khác biệt (có thể do base image/cache apt khác giữa các phiên), nhưng khi cài được, `go build -tags gtk3 ./...`/`go vet -tags gtk3 ./...`/`go test -tags gtk3 ./...` chạy sạch cho **mọi package kể cả `main`**, không cần loại trừ `grep -v '^sora-agent-studio/core$'` như trước nữa — vẫn cần `npm run build` trong `app/ui` trước (do `//go:embed all:frontend/dist` trong `main.go`), và vẫn cần `rm -rf app/core/frontend/dist` (+ `bindings/` nếu có) trước khi commit để không dính artifact build.
+
+**Hệ quả quan trọng đã xảy ra**: vì `package main` chưa từng build/test được trong môi trường cloud suốt từ `PG-01`, một lỗi biên dịch thật trong `app_test.go` (7 lời gọi `GetConversation` thiếu tham số sau khi `PG-01` đổi chữ ký) đã tồn tại không bị phát hiện qua nhiều lần merge — chỉ lộ ra và được sửa khi `T-04` lần đầu chạy `go vet -tags gtk3 .` thành công. Bài học: **khi gói GTK3 cài được**, luôn chạy `go vet -tags gtk3 ./...`/`go test -tags gtk3 ./...` (không loại trừ `main`) như một bước kiểm tra, không giả định môi trường vẫn như lần trước.
+
 ## Giới hạn
 
 - **Build/test cho Windows và macOS không thực hiện được trong môi trường cloud** (thiếu toolchain + máy thật). Các hạng mục liên quan (đóng gói đa nền tảng, kiểm thử UI theo từng OS) chỉ làm được khi có máy thật tương ứng.

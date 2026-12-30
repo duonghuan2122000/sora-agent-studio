@@ -531,3 +531,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 2/7 → 3/7) và `[[kien-truc-ky-thuat]]` (mục mới nối tiếp `T-01`/`T-02`).
 - `docs/lo-trinh-v2.md` đánh `✅ T-03`.
 - Nguồn: `.specify/specs/T-03/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | T-04: Theo dõi trạng thái ẩn/hiện cửa sổ + tín hiệu nội bộ khi trả lời xong lúc ẩn
+- `App` thêm `windowHidden atomic.Bool`, `replyNotifier ReplyNotifier`, `SetWindowHidden`, `SetReplyNotifier`, `previewText`, `notifyIfHidden` (`app/core/app.go`); `SendMessage` gọi `notifyIfHidden` trước `emitChatStreamDone`.
+- `main.go`: giữ biến `coreApp`, nối `SetWindowHidden(false)` vào `appWindowController.Show()` và `SetWindowHidden(true)` vào hide callback của `tray.HandleClosing`.
+- Dùng callback Go thuần (không qua `a.app.Event.Emit`/IPC) — `T-05` chỉ cần `SetReplyNotifier` để nối OS notification thật.
+- Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 3/7 → 4/7), `[[kien-truc-ky-thuat]]` (mục mới), `[[moi-truong-thi-cong]]` (gói GTK3 dev nay cài được qua apt-get trong phiên này, khác các lần thử trước).
+- Phát hiện + sửa bug tồn đọng từ `PG-01`: `app_test.go` gọi `GetConversation` thiếu tham số — lộ ra lần đầu vì `package main` build/test được (trước đó không bao giờ chạy được do thiếu GTK3 dev packages).
+- Nguồn: `.specify/specs/T-04/{spec,plan,tasks}.md`, `evidence/testcases.md`.

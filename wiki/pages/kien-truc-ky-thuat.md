@@ -369,6 +369,12 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 
 Nối tiếp `T-01`: thêm `WireDoubleClick(ctrl WindowController) func(systray.IMenu)` trong `internal/tray/tray.go`, trả về closure gọi `ctrl.Show()` — cùng hành vi khôi phục với menu "Hiện ứng dụng" (không viết logic khôi phục riêng). `Run` gọi `systray.SetOnDClick(WireDoubleClick(ctrl))` (hàm package-level của `energye/systray`, khác `item.Click` theo method như menu). Test bằng mock `WindowController` giống `WireMenu` — không test `systray.SetOnDClick` thật (cần icon tray thật). "Không lỗi khi cửa sổ đã hiện sẵn" không cần thêm kiểm tra trạng thái: dựa vào `Restore()/Show()/Focus()` của Wails vốn an toàn khi gọi lại (đã đúng từ `T-01`).
 
+## Theo dõi trạng thái ẩn/hiện cửa sổ để chuẩn bị gửi thông báo (từ `T-04`)
+
+`App` (`app.go`) thêm field `windowHidden atomic.Bool` + `replyNotifier ReplyNotifier` (`ReplyNotifier func(conversationID int64, preview string)`). `SetWindowHidden(hidden bool)` được `main.go` gọi ở 2 chỗ: `appWindowController.Show()` (khôi phục → `false`) và hide callback của `tray.HandleClosing` (`win.Hide()` → `true`) — dùng chính `App` thật (`coreApp`, nay được giữ biến thay vì tạo ẩn danh trong `RegisterService`), không qua interface `WindowController` của `internal/tray` (hai cơ chế độc lập: một cái điều khiển cửa sổ Wails thật, một cái chỉ là cờ trạng thái trong business logic).
+
+Trong `SendMessage`, ngay sau khi có `clean` (nội dung text cuối cùng, đã join từ blocks) và **trước** `emitChatStreamDone` — đảm bảo "đã hoàn tất hẳn, không phải đang stream dở" — gọi `a.notifyIfHidden(conversationID, clean)`: nếu `windowHidden` đang `true` và có `replyNotifier` (chưa nil) thì gọi nó với preview đã cắt ngắn (`previewText`, cắt theo rune để không vỡ UTF-8 đa byte, ngưỡng 120 rune + `"..."`). Đây là **callback Go thuần, không phải `a.app.Event.Emit`** (kênh đó phát cho FE qua IPC) — cùng nguyên tắc tối thiểu-hoá interface đã dùng cho `WindowController`/`closeCanceller` ở làn `T`, để `T-05` chỉ cần gọi `SetReplyNotifier(fn)` đăng ký hàm gửi OS notification thật, không cần sửa `SendMessage`.
+
 ## Log request/response gửi LLM (từ `L-01`)
 
 `internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).
