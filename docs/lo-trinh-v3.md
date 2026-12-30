@@ -48,7 +48,49 @@
 | MEM-04 | Nạp toàn bộ memory đang có vào system prompt mỗi `SendMessage` (M-09) — ghép ngay sau phần system prompt gốc, trước lịch sử hội thoại; nếu không có memory nào thì không thêm đoạn nào (giữ nguyên prompt như hiện tại) | BE | 1 | MEM-01, M-09 | Unit test: có memory → `chatHistory` gửi lên LLM chứa đúng nội dung memory trong system message; không có memory → system message giữ nguyên như trước khi có `MEM-04` |
 | MEM-05 | FE: thêm section "Memory" trong `CaiDatView.vue` — danh sách memory (nội dung + thời gian cập nhật), sửa nội dung tay, xoá từng dòng, công tắc bật/tắt toàn bộ tính năng memory (khi tắt: MEM-03 không chạy job mới, MEM-04 không nạp vào prompt) | FE | 3 | MEM-01, MEM-04, S-01 | Sửa 1 memory qua UI → lưu đúng DB thật, hiện lại đúng nội dung mới; xoá 1 memory → biến mất khỏi danh sách và không còn trong system prompt lượt chat kế tiếp; tắt công tắc → tạm dừng cả tổng hợp lẫn nạp prompt |
 
-## 4. Checklist tiến độ thi công
+## 4. Bối cảnh & research — nén hội thoại dài (làn `CP`)
+
+**Vấn đề**: `trimHistoryToTokenBudget` (`app/core/app.go`, hằng `defaultHistoryTokenBudget` = 4096 token) hiện cắt cứng — khi lịch sử hội thoại vượt ngân sách token, các tin nhắn cũ nhất bị **bỏ hẳn** (chỉ giữ tin nhắn cuối). Hội thoại dài → model "quên sạch" phần đầu.
+
+**Các bên xử lý "nén" hội thoại dài ra sao**:
+
+- **Sliding window** (cách hiện tại): đơn giản, rẻ, nhưng mất thông tin hoàn toàn.
+- **Rolling summary** (LangChain `ConversationSummaryBufferMemory`, nhiều chatbot thương mại): khi vượt ngân sách, không xoá — gọi LLM tóm tắt đúng phần sắp bị cắt thành vài câu, giữ bản tóm tắt thay cho tin nhắn gốc; lần sau tóm tắt gộp (tóm tắt cũ + phần mới sắp cắt) nên không phình to vô hạn.
+- **Hierarchical/recursive summary** (MemGPT, cơ chế `/compact` của chính Claude Code): tóm tắt theo tầng, giữ đuôi gần nhất nguyên văn, phần xa hơn càng nén chặt hơn.
+- **Truy xuất theo ngữ nghĩa (RAG over history)**: nhúng từng đoạn hội thoại cũ, chỉ kéo lại đoạn liên quan tới câu hỏi hiện tại thay vì tóm tắt tuyến tính — dự án đã có hạ tầng này cho file (`internal/embedding`: `SaveChunks`, `FetchEmbeddings`, `GenerateAndSave`, `TopKChunks`), có thể tái dùng.
+
+**Lưu ý**: tóm tắt hội thoại (nén) và `memory` (làn `MEM` ở mục 1-3) là hai việc khác nhau nhưng bổ trợ — `memory` giữ fact bền vững xuyên hội thoại, nén giữ mạch chuyện trong 1 hội thoại dài không bị cắt cụt.
+
+**Giải pháp chọn**:
+
+- Mức 1 (bắt buộc, thay cơ chế cắt cứng hiện tại): Rolling summary — khi sắp cắt tin nhắn cũ, gọi LLM tóm tắt gộp (tóm tắt cũ nếu có + phần sắp cắt) thành 1 đoạn ngắn, lưu lại theo hội thoại, chèn làm 1 system message trước phần lịch sử còn giữ nguyên văn.
+- Mức 2 (tuỳ chọn, nâng cao hơn): khi câu hỏi hiện tại cần chi tiết cụ thể đã bị tóm gọn, nhúng từng đoạn hội thoại cũ (tái dùng `internal/embedding`), lấy lại top-k đoạn liên quan nhất bổ sung thêm vào context thay vì chỉ dựa vào bản tóm tắt chung.
+- Ngoài phạm vi: không tóm tắt mọi lúc (tốn thêm 1 lượt gọi LLM mỗi câu hỏi) — chỉ kích hoạt khi thực sự vượt ngân sách, giống cơ chế cắt hiện tại.
+
+## 5. Làn mới: `CP` — Compact (nén hội thoại dài)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `CP` — Compact | Thay cắt cứng lịch sử hội thoại bằng rolling summary qua LLM; tuỳ chọn truy xuất ngữ nghĩa đoạn cũ liên quan khi cần | Research ở mục 4 (LangChain summary buffer, MemGPT, `/compact` của Claude Code) |
+
+**Phụ thuộc vào lộ trình v1/v2/v3**: `N-02` (hđ), `M-08`, `M-09` phải `✅`; `MEM-01` không bắt buộc nhưng nên xong trước để tránh 2 làn cùng sửa cách build `chatHistory` trong `SendMessage` nhiều lần.
+
+**Quy ước file riêng cho làn `CP`**:
+
+| Chỗ | Cách tránh |
+| --- | --- |
+| `app/core/internal/compact/` | Package riêng cho logic tóm tắt gộp + lưu/đọc bản tóm tắt, không sửa `internal/embedding` ngoài phần gọi API công khai đã có |
+| `app/core/database/migrations/` | Chỉ thêm file migration mới (`conversation_summaries`), không sửa migration làn khác |
+| `app/core/app.go` | Chỉ sửa đúng `trimHistoryToTokenBudget`/chỗ build `chatHistory` trong `SendMessage`, không đổi logic khác |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| CP-01 | Bảng `conversation_summaries` (migration `.sql`: `conversation_id` (unique), `summary`, `updated_at`) + CRUD `GetSummary`/`SaveSummary` trong `internal/compact` | BE | 1 | N-02 (hđ) | Unit test CRUD qua SQLite in-memory/tmp file; `SaveSummary` gọi lần 2 cho cùng `conversation_id` thì cập nhật (upsert), không tạo thêm dòng |
+| CP-02 | Hàm tóm tắt gộp: nhận bản tóm tắt cũ (nếu có, từ `GetSummary`) + danh sách tin nhắn sắp bị cắt, gọi `internal/llm.Chat` với prompt tóm tắt (giữ ý chính, loại chi tiết thừa), trả về đoạn tóm tắt mới (giới hạn độ dài qua `llm.EstimateTokens`) | BE | 2 | CP-01, M-08 | Unit test với mock LLM: có tóm tắt cũ + tin nhắn mới sắp cắt → prompt gửi lên gồm cả hai; tóm tắt trả về không vượt ngưỡng độ dài cấu hình |
+| CP-03 | Thay `trimHistoryToTokenBudget` trong `SendMessage`: khi lịch sử vượt ngân sách, trước khi cắt bỏ các tin nhắn cũ nhất → gọi CP-02 tóm tắt đúng phần sắp cắt, `SaveSummary` (CP-01), rồi chèn 1 system message "Tóm tắt phần đầu hội thoại: ..." ngay trước phần lịch sử còn giữ nguyên văn trong `chatHistory`; lỗi gọi LLM khi tóm tắt → rơi về hành vi cắt cứng cũ (không chặn `SendMessage`) | BE | 2 | CP-02 | Hội thoại dài vượt ngân sách → `chatHistory` gửi lên LLM chứa system message tóm tắt + các tin nhắn gần nhất nguyên văn, không còn tin nhắn cũ bị mất hẳn không dấu vết; lỗi tóm tắt (mock LLM lỗi) → vẫn cắt cứng như hành vi cũ, `SendMessage` không lỗi |
+| CP-04 | (Mức 2, tuỳ chọn) Khi có bản tóm tắt (CP-01) và câu hỏi hiện tại cần chi tiết: nhúng từng tin nhắn đã bị tóm gọn (lưu lại nguyên văn trong bảng mới hoặc tái dùng `history`), dùng `internal/embedding.TopKChunks`-style truy xuất lấy top-k đoạn liên quan nhất theo câu hỏi hiện tại, bổ sung vào `chatHistory` cùng system message tóm tắt | BE | 3 | CP-03, N-0x (hđ, nơi có embedding model cấu hình — tái dùng cấu hình model embedding của làn A/file) | Unit test: câu hỏi khớp ngữ nghĩa với 1 đoạn cũ đã bị tóm gọn → đoạn đó được kéo lại nguyên văn vào `chatHistory`; câu hỏi không liên quan → không kéo thêm gì ngoài bản tóm tắt |
+
+## 6. Checklist tiến độ thi công
 
 ### Làn MEM — Memory
 
@@ -57,3 +99,10 @@
 - [ ] MEM-03 — Job tổng hợp (trích + merge fact mới qua LLM, chạy nền)
 - [ ] MEM-04 — Nạp memory vào system prompt
 - [ ] MEM-05 — FE màn hình quản lý memory trong Cài đặt
+
+### Làn CP — Compact (nén hội thoại dài)
+
+- [ ] CP-01 — Bảng `conversation_summaries` + CRUD
+- [ ] CP-02 — Hàm tóm tắt gộp qua LLM
+- [ ] CP-03 — Thay cắt cứng bằng rolling summary trong `SendMessage`
+- [ ] CP-04 — (Mức 2) Truy xuất ngữ nghĩa đoạn cũ liên quan khi cần
