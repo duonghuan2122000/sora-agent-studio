@@ -576,3 +576,9 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Nếu Markdown trích được dưới ngưỡng (trang SPA, HTML thô gần rỗng) → trả lỗi rõ ràng thay vì coi là thành công — tự động không bị cache (K-04) và tự động hiển thị cho người dùng (K-05), không cần sửa gì ở 2 chỗ đó.
 - Cập nhật `[[kien-truc-ky-thuat]]` (mục mới trước `K-06`), `index.md`.
 - Nguồn: `.specify/specs/K-08/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | K-09 — Nâng cấp trích nội dung chính theo thuật toán kiểu Readability
+- Khép toàn bộ làn K (K-01→K-09). Thay cách chọn vùng nội dung chính từ "tìm cứng main→article→body" sang heuristic chấm điểm kiểu Readability: `pickContentRoot`/`collectCandidates`/`contentScoreText` trong `internal/webcrawl/extract.go`, điểm = textLen(p/li/h1-6) - 2*linkLen(a) — sidebar dạng danh sách link luôn điểm âm.
+- Toàn bộ test cũ của K-03 vẫn pass; thêm test mới xác nhận không bị sidebar (tag article, toàn link) đánh lừa.
+- Cập nhật `[[kien-truc-ky-thuat]]` (mục K-03 mở rộng thêm phần K-09), `index.md` (làn K ✅ toàn bộ).
+- Nguồn: `.specify/specs/K-09/{spec,plan,tasks}.md`, `evidence/testcases.md`.

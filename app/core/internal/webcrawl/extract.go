@@ -79,6 +79,74 @@ func extractBlocks(n *html.Node, blocks *[]string) {
 	}
 }
 
+// candidateTags là các thẻ có thể là vùng nội dung chính — ứng viên cho pickContentRoot (K-09).
+var candidateTags = map[string]bool{"article": true, "main": true, "div": true, "section": true, "body": true}
+
+// contentScoreText duyệt đệ quy subtree của n (bỏ qua skippedTags), trả về tổng độ dài text của
+// các thẻ mang nội dung thật (p/li/h1-h6) và tổng độ dài text nằm trong thẻ a (K-09) — dùng để
+// chấm điểm candidate: textLen - 2*linkLen. Một khối toàn link (sidebar/nav dạng danh sách link)
+// có text vừa tính vào textLen (qua li) vừa tính vào linkLen (qua a) nên điểm luôn âm.
+func contentScoreText(n *html.Node) (textLen, linkLen int) {
+	if n.Type == html.ElementNode {
+		if skippedTags[n.Data] {
+			return 0, 0
+		}
+		switch n.Data {
+		case "p", "li", "h1", "h2", "h3", "h4", "h5", "h6":
+			textLen += len(textOf(n))
+		case "a":
+			linkLen += len(textOf(n))
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		ct, cl := contentScoreText(c)
+		textLen += ct
+		linkLen += cl
+	}
+	return textLen, linkLen
+}
+
+// collectCandidates gom mọi node mang tag trong candidateTags, bỏ qua hẳn subtree skippedTags.
+func collectCandidates(n *html.Node, out *[]*html.Node) {
+	if n.Type == html.ElementNode {
+		if skippedTags[n.Data] {
+			return
+		}
+		if candidateTags[n.Data] {
+			*out = append(*out, n)
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		collectCandidates(c, out)
+	}
+}
+
+// pickContentRoot chọn vùng nội dung chính theo điểm mật độ nội dung (K-09) — thay cho cách tìm
+// cứng thẻ đầu tiên khớp main/article/body trước đây, không bị đánh lừa bởi sidebar/nav có tag
+// giống article/main nhưng toàn link ngắn.
+func pickContentRoot(doc *html.Node) *html.Node {
+	var candidates []*html.Node
+	collectCandidates(doc, &candidates)
+
+	var best *html.Node
+	bestScore := 0
+	for _, c := range candidates {
+		textLen, linkLen := contentScoreText(c)
+		score := textLen - 2*linkLen
+		if best == nil || score > bestScore {
+			best = c
+			bestScore = score
+		}
+	}
+	if best == nil || bestScore <= 0 {
+		if body := findFirst(doc, "body"); body != nil {
+			return body
+		}
+		return doc
+	}
+	return best
+}
+
 // ExtractMarkdown trích tiêu đề + nội dung chính từ HTML thô, bỏ script/style/nav/footer,
 // trả về Markdown cơ bản (heading/đoạn văn/danh sách).
 func ExtractMarkdown(htmlSrc string) (title string, markdown string, err error) {
@@ -91,14 +159,7 @@ func ExtractMarkdown(htmlSrc string) (title string, markdown string, err error) 
 		title = textOf(titleNode)
 	}
 
-	root := doc
-	if main := findFirst(doc, "main"); main != nil {
-		root = main
-	} else if article := findFirst(doc, "article"); article != nil {
-		root = article
-	} else if body := findFirst(doc, "body"); body != nil {
-		root = body
-	}
+	root := pickContentRoot(doc)
 
 	var blocks []string
 	extractBlocks(root, &blocks)
