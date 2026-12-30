@@ -291,6 +291,26 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | --- | --- | --- | --- | --- | --- |
 | ✅ RM-01 | Gỡ bỏ toàn bộ tính năng "Chỉ số nổi bật" theo phạm vi ở trên (BE: `AnalyzeHighlights`, `internal/analysis/highlight.go`, type `HighlightResult`; FE: `useHighlights.ts`, nút/khối hiển thị trong `HoiDapView.vue`, mirror type trong `shared/types.ts`) — panel bên phải vẫn hoạt động bình thường cho xem nội dung file (không đụng `V-05`/`V-07`) | BE+FE | 3 | — | Không còn nút/khối "Chỉ số nổi bật" nào trong giao diện Hỏi đáp; mở file `.md` xem nội dung (file chip, resize panel) vẫn hoạt động đúng như trước; `go build`/`go test ./...` và `vue-tsc`/`vitest run` đều qua, không còn tham chiếu nào tới `AnalyzeHighlights`/`HighlightResult`/`useHighlights` trong mã nguồn |
 
+## 7e. Làn mới: `LG` — Logo & mô tả ứng dụng
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `LG` — Logo & mô tả ứng dụng | Thay icon mặc định (Wails placeholder) bằng logo thật của app ở mọi nơi hiển thị (icon ứng dụng trên start bar/taskbar/dock, icon system tray, icon trong cửa sổ app); viết mô tả ứng dụng thật thay cho placeholder hiện có | Yêu cầu người dùng: bổ sung logo + mô tả cho app |
+
+**Hiện trạng** (rà theo mã nguồn):
+
+| Chỗ | Hiện tại |
+| --- | --- |
+| `app/core/build/appicon.png`, `build/windows/icon.ico`, `build/darwin/icons.icns`, `build/darwin/dmg-*` | Icon mặc định do `wails3 init` sinh ra, chưa thay logo thật — dùng cho icon ứng dụng (taskbar/dock/start bar, title bar cửa sổ) |
+| `app/core/internal/tray/tray.go` (`Run`) | `systray.AddMenuItem`/`systray.Run` chưa từng gọi `systray.SetIcon(...)` — icon tray hiện là icon trắng/mặc định của thư viện `energye/systray`, chưa gắn logo app |
+| `app/core/build/config.yml` (`description`, `comments`) | `description: "Sora Agent Studio"` (chỉ lặp lại tên, không phải mô tả thật), `comments: "Some Product Comments"` (placeholder mẫu chưa sửa) |
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| LG-01 | Thay icon ứng dụng (start bar/taskbar/dock + title bar cửa sổ): cập nhật `build/appicon.png` (1024×1024), `build/windows/icon.ico`, `build/darwin/icons.icns`/`dmg-file-icon.icns`/`dmg-file-icon.png` bằng logo thật của app (file nguồn do người dùng cung cấp hoặc thiết kế trong PBI này) | D (đóng gói) | 2 | — | Build Linux (`wails3 build -tags gtk3`) chạy được, cửa sổ app hiện đúng icon mới ở title bar; icon `.ico`/`.icns` đã thay file thật (không phải icon mặc định Wails), kiểm bằng `file`/mở thử ảnh xem đúng logo |
+| LG-02 | Icon system tray dùng logo thật: thêm hàm nạp icon (PNG/ICO nhúng qua `//go:embed`) trong `internal/tray` và gọi `systray.SetIcon(...)` trong `Run`, dùng cùng nguồn logo với `LG-01` (thu nhỏ phù hợp kích thước tray) | BE | 1 | LG-01 | `go build -tags gtk3 ./...` qua; icon tray hiển thị đúng logo app thay vì icon mặc định/trắng (xác nhận bằng ảnh chụp `xvfb-run -a wails3 dev`) |
+| LG-03 | Viết mô tả ứng dụng thật: sửa `description`/`comments` trong `build/config.yml` cho đúng với nghiệp vụ thật của app (tham khảo `docs/nghiep-vu.md` mục tổng quan) | D (đóng gói) | 1 | — | `build/config.yml` không còn placeholder "Some Product Comments"; `description` mô tả đúng chức năng app (đọc/chuyển đổi/phân tích file + hỏi đáp AI), không chỉ lặp lại tên app |
+
 ## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
@@ -381,3 +401,9 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 ### Làn RM — Bỏ tính năng Chỉ số nổi bật
 
 - [x] RM-01 — Gỡ bỏ toàn bộ tính năng Chỉ số nổi bật (BE+FE)
+
+### Làn LG — Logo & mô tả ứng dụng
+
+- [ ] LG-01 — Thay icon ứng dụng (start bar/taskbar/dock + title bar cửa sổ) bằng logo thật
+- [ ] LG-02 — Icon system tray dùng logo thật
+- [ ] LG-03 — Viết mô tả ứng dụng thật thay placeholder
