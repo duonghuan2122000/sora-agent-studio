@@ -88,7 +88,8 @@ describe('HoiDapView', () => {
     const wrapper = mount(HoiDapView)
     await flushPromises()
 
-    expect(wrapper.find('.sora-hoi-dap__files').text()).not.toContain('bao-cao-q4.xlsx')
+    // G-01: "File trong phiên này" đã chuyển lên sidebar chung của AppShell, không còn cột riêng ở đây.
+    expect(wrapper.find('.sora-hoi-dap__files').exists()).toBe(false)
     // R-15: "Lịch sử hội thoại"/"Phiên hỏi đáp mới" đã chuyển lên AppShell, không còn ở đây.
     expect(wrapper.find('.sora-hoi-dap__new-session').exists()).toBe(false)
     expect(wrapper.find('.sora-hoi-dap__history').exists()).toBe(false)
@@ -319,7 +320,7 @@ describe('HoiDapView', () => {
     expect(wrapper.find('.sora-drag-overlay').exists()).toBe(false)
   })
 
-  it('kéo-thả file thật vào khung chat → gọi UploadFile và file lên sidebar với trạng thái từ event (F-06)', async () => {
+  it('kéo-thả file thật vào khung chat → gọi UploadFile (F-06); hiển thị danh sách file đã chuyển lên AppShell, G-01', async () => {
     const wrapper = mount(HoiDapView)
     const body = wrapper.find('.sora-hoi-dap__body')
     const files = [new File(['x'], 'a.pdf')]
@@ -330,8 +331,7 @@ describe('HoiDapView', () => {
     emit(FILE_PARSING_STARTED, { id: 1, path: 'a.pdf', name: 'a.pdf', fileType: 'pdf', createdAt: '' })
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('a.pdf')
-    expect(wrapper.find('.sora-hoi-dap__files').text()).toContain('Đang xử lý...')
+    expect(wrapper.find('.sora-hoi-dap__files').exists()).toBe(false)
   })
 
   it('bấm icon đính kèm file → mở dialog chọn file native (SelectFiles), chọn xong vẫn gọi UploadFile (F-06)', async () => {

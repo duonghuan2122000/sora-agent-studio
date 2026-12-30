@@ -470,3 +470,10 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - `HoiDapView.vue` thêm `conversationTitle` computed từ `historyItems` (useConversationHistory), thay chữ cứng "Tóm tắt báo cáo Q4".
 - `docs/lo-trinh-v2.md` đánh `✅ H-02`.
 - Nguồn: `.specify/specs/H-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | G-01: Gộp "File trong phiên này" vào sidebar chung
+
+- `AppShell.vue` thêm khối "File trong phiên này" (gọi riêng `useSessionFiles()`, chỉ hiện ở route `/hoi-dap`), dưới "Lịch sử hội thoại"; `HoiDapView.vue` bỏ hẳn `<aside class="sora-hoi-dap__sidebar">` (cột thứ 3) — màn Hỏi đáp còn đúng 2 cột, khớp prototype.
+- Cập nhật `[[lo-trinh-va-lan]]` (thêm mục "Lộ trình v2" — lần ingest đầu tiên cho `lo-trinh-v2.md` vào page vận hành, trước đó chỉ nhắc ở `index.md`) và `[[man-hinh-hoi-dap-cai-dat]]` (sửa mô tả M-01 đã lỗi thời, nối R-15 → G-01).
+- `docs/lo-trinh-v2.md` đánh `✅ G-01`.
+- Nguồn: `.specify/specs/G-01/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/result.png`.

@@ -57,11 +57,12 @@ describe('R-10: khoá chiều cao AppShell, cuộn riêng sidebar/chat', () => {
     expect(css).toMatch(/&__history\s*\{[^}]*overflow:\s*auto/)
   })
 
-  it('HoiDapView khoá height:100% + overflow:hidden ở gốc, sidebar/main có min-height:0 để cuộn riêng', () => {
+  it('HoiDapView khoá height:100% + overflow:hidden ở gốc, main có min-height:0 để cuộn riêng', () => {
     const css = hoiDapViewSource
     expect(css).toMatch(/\.sora-view--hoi-dap\s*\{[^}]*height:\s*100%/)
     expect(css).toMatch(/\.sora-view--hoi-dap\s*\{[^}]*overflow:\s*hidden/)
-    expect(css).toMatch(/\.sora-hoi-dap__sidebar\s*\{[^}]*min-height:\s*0/)
+    // G-01: không còn cột "File trong phiên này" riêng trong HoiDapView.
+    expect(css).not.toMatch(/\.sora-hoi-dap__sidebar\s*\{/)
     expect(css).toMatch(/\.sora-hoi-dap__main\s*\{[^}]*min-height:\s*0/)
     // vùng cuộn riêng của khung chat đã có sẵn từ trước, vẫn phải giữ nguyên
     expect(css).toMatch(/\.sora-hoi-dap__chat\s*\{[^}]*overflow:\s*auto/)
