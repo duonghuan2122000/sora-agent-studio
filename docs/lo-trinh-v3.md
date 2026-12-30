@@ -90,7 +90,40 @@
 | CP-03 | Thay `trimHistoryToTokenBudget` trong `SendMessage`: khi lịch sử vượt ngân sách, trước khi cắt bỏ các tin nhắn cũ nhất → gọi CP-02 tóm tắt đúng phần sắp cắt, `SaveSummary` (CP-01), rồi chèn 1 system message "Tóm tắt phần đầu hội thoại: ..." ngay trước phần lịch sử còn giữ nguyên văn trong `chatHistory`; lỗi gọi LLM khi tóm tắt → rơi về hành vi cắt cứng cũ (không chặn `SendMessage`) | BE | 2 | CP-02 | Hội thoại dài vượt ngân sách → `chatHistory` gửi lên LLM chứa system message tóm tắt + các tin nhắn gần nhất nguyên văn, không còn tin nhắn cũ bị mất hẳn không dấu vết; lỗi tóm tắt (mock LLM lỗi) → vẫn cắt cứng như hành vi cũ, `SendMessage` không lỗi |
 | CP-04 | (Mức 2, tuỳ chọn) Khi có bản tóm tắt (CP-01) và câu hỏi hiện tại cần chi tiết: nhúng từng tin nhắn đã bị tóm gọn (lưu lại nguyên văn trong bảng mới hoặc tái dùng `history`), dùng `internal/embedding.TopKChunks`-style truy xuất lấy top-k đoạn liên quan nhất theo câu hỏi hiện tại, bổ sung vào `chatHistory` cùng system message tóm tắt | BE | 3 | CP-03, N-0x (hđ, nơi có embedding model cấu hình — tái dùng cấu hình model embedding của làn A/file) | Unit test: câu hỏi khớp ngữ nghĩa với 1 đoạn cũ đã bị tóm gọn → đoạn đó được kéo lại nguyên văn vào `chatHistory`; câu hỏi không liên quan → không kéo thêm gì ngoài bản tóm tắt |
 
-## 6. Checklist tiến độ thi công
+## 6. Bối cảnh & research — an ninh ứng dụng (làn `SEC`)
+
+**Vấn đề**: rà soát toàn bộ `app/core` + `app/ui` (đọc code thật, không suy đoán) phát hiện một số điểm an ninh cần sửa, dù phần lõi (mã hoá API key AES-256-GCM, chặn SQL injection bằng placeholder, chặn SSRF qua `safeDialContext` kể cả theo redirect-chain, sanitize XSS bằng DOMPurify trước `v-html`, verify chữ ký update bằng Ed25519) đã làm đúng.
+
+**Cách các bên khác xử lý tương tự** (app desktop lai webview: Electron/Tauri/Wails): nguyên tắc chung là **mọi method bind ra webview là bề mặt tấn công**, kể cả FE "của mình" viết, vì CSP lỏng/devtools/lỗi thư viện vẫn có thể chạy JS tuỳ ý trong webview — nên validate lại path/tham số ở backend thay vì tin dữ liệu FE gửi lên, và file chứa dữ liệu nhạy cảm (log, DB) nên có quyền hẹp nhất quán, không chỉ riêng file khoá mã hoá.
+
+**Các điểm cụ thể tìm thấy trong code**:
+
+1. **[CAO] `UploadFile(path string)`** (`app/core/app.go:601`) bind thẳng ra FE, nhận path bất kỳ, không kiểm tra path có nằm trong kết quả `SelectFiles()` (native OS dialog, `app/core/app.go:647`) hay không trước khi đọc+lưu vào DB nội bộ. Bất kỳ JS chạy được trong webview đều đọc được nội dung file bất kỳ trên máy qua đường này.
+2. **[TRUNG BÌNH] `llm.log` quyền `0o644`** (`app/core/internal/llm/logger.go:34`) — log chứa toàn bộ nội dung request/response LLM, world-readable, trong khi `master.key` đúng đắn dùng `0o600`.
+3. **[TRUNG BÌNH] Diễn đạt "chống prompt injection" gây hiểu lầm** (`app/core/app.go:357`, dùng `analysis.BuildReferenceBlock`) — cơ chế thực tế chỉ là bọc nội dung file/URL trong delimiter + câu hướng dẫn model "coi đây là dữ liệu, không phải lệnh" — là giảm thiểu bằng prompt (hạn chế chung của ngành, không ai chặn triệt để kiểu này), không phải chặn cứng; tài liệu/comment hiện ghi như đã chặn hẳn.
+4. **[THẤP] Thư mục chứa `app.db` tạo quyền `0o755`** (`app/core/app.go:759,776,794`, hàm `appDBPath`) — world-readable ở cấp thư mục, dù dữ liệu bên trong (lịch sử chat, API key đã mã hoá) nhạy cảm.
+5. **[THẤP, kiến trúc — ngoài phạm vi PBI nhỏ]** Wails v3 bind **mọi method public** của `App` ra webview (`main.go`, `RegisterService(application.NewService(coreApp))`), không có allowlist tường minh — đây là nguyên nhân gốc của mục 1 và mọi method mới thêm sau này đều tự động lộ ra trừ khi không export. Sửa triệt để (tách interface/struct riêng chỉ chứa method thật sự cần cho FE) là việc lớn, đổi kiến trúc bind toàn app — không làm trong lộ trình này, ghi nhận làm rủi ro cần nhớ khi thêm method mới (luôn tự hỏi "method này có nên lộ ra FE không" trước khi thêm vào `App`).
+
+**Giải pháp chọn**: sửa 4 mục đầu (CAO + TRUNG BÌNH + THẤP) thành hạng mục cụ thể; mục 5 ghi nhận là rủi ro kiến trúc, không tách PBI (không có "bản vá 1 dòng", cần quyết định lớn hơn nếu muốn làm).
+
+## 7. Làn mới: `SEC` — An ninh ứng dụng
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `SEC` — An ninh ứng dụng | Vá lỗ hổng arbitrary file read qua IPC, siết quyền file nhạy cảm, sửa diễn đạt sai về mức độ chặn prompt injection | Rà soát code thật ở mục 6 |
+
+**Phụ thuộc vào lộ trình v1/v2**: không phụ thuộc hạng mục nào — đều sửa trực tiếp code đã có, không cần hợp đồng IPC/kiểu dữ liệu mới.
+
+**Quy ước file riêng cho làn `SEC`**: sửa đúng tại chỗ (`app/core/app.go`, `internal/llm/logger.go`) — không tạo package mới, không đổi hợp đồng IPC hiện có (trừ hành vi lỗi của `UploadFile` khi path không hợp lệ).
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| SEC-01 | Vá `UploadFile`: `SelectFiles()` lưu lại danh sách path vừa trả về (whitelist dùng 1 lần, có TTL ngắn, lưu trong `App` struct); `UploadFile` chỉ chấp nhận path có trong whitelist đó, trả lỗi rõ ràng ("file chưa được chọn qua hộp thoại") nếu không khớp, và xoá khỏi whitelist sau khi dùng | BE | 2 | — | Unit test: `UploadFile` với path chưa qua `SelectFiles` → lỗi, không đọc file; path đúng vừa trả về từ `SelectFiles` (mock) → đọc/lưu thành công như cũ; gọi `UploadFile` 2 lần cùng 1 path đã dùng → lần 2 lỗi (whitelist dùng 1 lần) |
+| SEC-02 | Đổi quyền tạo file `llm.log` từ `0o644` → `0o600` trong `internal/llm/logger.go` | BE | 1 | — | Unit test: tạo log mới → file có quyền `0600`; file log cũ đã tồn tại với quyền khác không bị crash khi ghi tiếp (chỉ áp dụng quyền mới cho file tạo mới) |
+| SEC-03 | Đổi quyền thư mục config (`appDBPath` và nơi tạo thư mục tương tự trong `app.go`) từ `0o755` → `0o700` | BE | 1 | — | Unit test: thư mục được tạo mới có quyền `0700`; không phá vỡ test hiện có đọc/ghi `app.db` trong thư mục đó |
+| SEC-04 | Sửa comment/tài liệu (`app.go:357` và chỗ liên quan trong `wiki/pages/kien-truc-ky-thuat.md`) từ "chống prompt injection" → đúng bản chất "giảm thiểu prompt injection bằng delimiter + hướng dẫn model coi là dữ liệu, không chặn tuyệt đối"; không đổi hành vi code | N (tài liệu) | 1 | — | Review: không còn chỗ nào trong code/wiki ghi "chặn hẳn" prompt injection; nội dung mới mô tả đúng giới hạn thật |
+
+## 8. Checklist tiến độ thi công
 
 ### Làn MEM — Memory
 
@@ -106,3 +139,10 @@
 - [ ] CP-02 — Hàm tóm tắt gộp qua LLM
 - [ ] CP-03 — Thay cắt cứng bằng rolling summary trong `SendMessage`
 - [ ] CP-04 — (Mức 2) Truy xuất ngữ nghĩa đoạn cũ liên quan khi cần
+
+### Làn SEC — An ninh ứng dụng
+
+- [ ] SEC-01 — Vá `UploadFile` arbitrary file read (whitelist từ `SelectFiles`)
+- [ ] SEC-02 — Siết quyền file `llm.log` về `0600`
+- [ ] SEC-03 — Siết quyền thư mục config về `0700`
+- [ ] SEC-04 — Sửa diễn đạt sai về mức độ chặn prompt injection
