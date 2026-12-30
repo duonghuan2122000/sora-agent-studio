@@ -7,6 +7,7 @@ import SoraSelect, { type SoraSelectOption } from '../components/sora-select/sor
 import SoraTextarea from '../components/sora-textarea/sora-textarea.vue'
 import { useConnections } from '../composables/useConnections'
 import { usePromptSettings } from '../composables/usePromptSettings'
+import { useNotificationSettings } from '../composables/useNotificationSettings'
 import type { ConnectionTestResult, ModelConnection, RemoteModel } from '../shared/types'
 
 const tabs: SoraTabItem[] = [
@@ -37,6 +38,14 @@ const {
   restoreDefault: restoreDefaultPrompt,
 } = usePromptSettings()
 onMounted(refreshPrompt)
+
+const { enabled: notificationsEnabled, refresh: refreshNotifications, setEnabled: setNotificationsEnabled } =
+  useNotificationSettings()
+onMounted(refreshNotifications)
+
+function onToggleNotifications(e: Event) {
+  setNotificationsEnabled((e.target as HTMLInputElement).checked)
+}
 
 const authHeaderOptions: SoraSelectOption[] = [
   { value: 'bearer', label: 'Authorization: Bearer' },
@@ -298,6 +307,18 @@ async function handleSavePrompt() {
           {{ savingPrompt ? 'Đang lưu...' : 'Lưu thay đổi' }}
         </SoraButton>
       </div>
+
+      <section class="sora-cai-dat__form">
+        <label class="sora-cai-dat__toggle">
+          <input
+            type="checkbox"
+            class="sora-cai-dat__toggle-input"
+            :checked="notificationsEnabled"
+            @change="onToggleNotifications"
+          />
+          Thông báo khi có câu trả lời mới
+        </label>
+      </section>
     </div>
   </div>
 </template>
@@ -497,6 +518,13 @@ async function handleSavePrompt() {
     display: flex;
     gap: v.$space-3;
     flex: 0 0 auto;
+  }
+
+  &__toggle {
+    display: flex;
+    align-items: center;
+    gap: v.$space-2;
+    cursor: pointer;
   }
 }
 </style>

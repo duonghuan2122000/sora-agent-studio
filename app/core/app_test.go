@@ -164,6 +164,57 @@ func TestSendMessageNotifiesOnlyWhenWindowHidden(t *testing.T) {
 	}
 }
 
+// TestSendMessageNotifierTatTuyChon (T-07): tắt notifications_enabled + cửa sổ ẩn → notifier
+// không được gọi; mặc định (chưa cấu hình) + cửa sổ ẩn → vẫn gọi bình thường.
+func TestSendMessageNotifierTatTuyChon(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat("ok")))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	calls := 0
+	a.SetReplyNotifier(func(conversationID int64, preview string) { calls++ })
+	a.SetWindowHidden(true)
+
+	// FR-003: chưa cấu hình gì (mặc định) → vẫn gửi.
+	reply, err := a.SendMessage(0, "câu hỏi 1", 0)
+	if err != nil {
+		t.Fatalf("send message (mặc định): %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("mặc định chưa cấu hình phải bật, calls=%d", calls)
+	}
+
+	// FR-002: tắt tuỳ chọn → không gửi nữa.
+	if err := a.settings.Save("notifications_enabled", "false"); err != nil {
+		t.Fatalf("save setting: %v", err)
+	}
+	if _, err := a.SendMessage(reply.Message.ConversationID, "câu hỏi 2", 0); err != nil {
+		t.Fatalf("send message (tắt): %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("không được gọi notifier khi đã tắt tuỳ chọn, calls=%d", calls)
+	}
+
+	// Bật lại → gửi bình thường.
+	if err := a.settings.Save("notifications_enabled", "true"); err != nil {
+		t.Fatalf("save setting: %v", err)
+	}
+	if _, err := a.SendMessage(reply.Message.ConversationID, "câu hỏi 3", 0); err != nil {
+		t.Fatalf("send message (bật lại): %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("expected gọi lại sau khi bật, calls=%d", calls)
+	}
+}
+
 // TestPreviewTextCatNganTheoRune (T-04): preview không vỡ ký tự UTF-8 đa byte.
 func TestPreviewTextCatNganTheoRune(t *testing.T) {
 	if got := previewText("ngắn", 120); got != "ngắn" {

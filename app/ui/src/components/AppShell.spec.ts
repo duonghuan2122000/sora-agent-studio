@@ -40,6 +40,9 @@ vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   ListConversations: () => listConversationsMock(),
   GetConversation: (id: number) => getConversationMock(id),
   CheckForUpdate: () => checkForUpdateMock(),
+  // CaiDatView mount qua route /cai-dat dùng usePromptSettings/useNotificationSettings (S-07/T-07).
+  GetSetting: vi.fn(async () => ''),
+  SaveSetting: vi.fn(async () => {}),
 }))
 
 // R-15: useConversationHistory là state singleton — tránh watcher của instance mount() trước rò

@@ -62,6 +62,10 @@ func (a *App) notifyIfHidden(conversationID int64, content string) {
 	if !a.windowHidden.Load() || a.replyNotifier == nil {
 		return
 	}
+	// T-07: tuỳ chọn bật/tắt trong Cài đặt — thiếu/rỗng (chưa cấu hình) mặc định là bật.
+	if enabled, _ := a.settings.Get("notifications_enabled"); enabled == "false" {
+		return
+	}
 	a.replyNotifier(conversationID, previewText(content, 120))
 }
 

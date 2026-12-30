@@ -142,4 +142,17 @@ describe('CaiDatView — tab Prompt & Instruction (S-07, IPC thật)', () => {
 
     expect(wrapper.findAll('textarea')[0].element.value).toContain('Sora Agent Studio')
   })
+
+  it('T-07: checkbox thông báo mặc định bật khi chưa cấu hình, tắt đi thì gọi SaveSetting', async () => {
+    const { SaveSetting } = await import('../../bindings/sora-agent-studio/core/app')
+    const wrapper = await openPromptTab()
+
+    const checkbox = wrapper.find('.sora-cai-dat__toggle-input')
+    expect((checkbox.element as HTMLInputElement).checked).toBe(true)
+
+    await checkbox.setValue(false)
+    await flushPromises()
+
+    expect(SaveSetting).toHaveBeenCalledWith('notifications_enabled', 'false')
+  })
 })
