@@ -48,6 +48,20 @@ func TestWireMenu_ThoatHanGoiDungHamThoat(t *testing.T) {
 	}
 }
 
+func TestWireDoubleClick_GoiDungHamKhoiPhuc(t *testing.T) {
+	ctrl := &mockController{}
+	onDClick := WireDoubleClick(ctrl)
+
+	onDClick(nil)
+
+	if !ctrl.showCalled {
+		t.Fatal("Show không được gọi")
+	}
+	if ctrl.quitCalled {
+		t.Fatal("Quit không được gọi nhầm khi double-click")
+	}
+}
+
 type mockCloseCanceller struct {
 	cancelled bool
 }

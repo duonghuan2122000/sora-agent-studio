@@ -67,7 +67,7 @@ Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**,
 | `V` — Preview Markdown trong chat | Render `.md` thật (marked+dompurify), file chip gọn + panel xem nội dung, chỉ báo file tường minh từ LLM | ✅ toàn bộ (V-01…V-07) |
 | `H` — Fix tiêu đề hội thoại | Cắt tiêu đề theo rune (không vỡ ký tự có dấu), tiêu đề khung chat theo đúng hội thoại | ✅ toàn bộ (H-01, H-02) |
 | `G` — Fix lệch giao diện (regression sau `R-15`) | Gộp cột "File trong phiên này" vào sidebar chung, ẩn "Lịch sử hội thoại" ở màn khác Hỏi đáp, soát lại layout Cài đặt | ✅ toàn bộ (G-01, G-02, G-03) |
-| `T` — Thu gọn Tray & Thông báo | Thu nhỏ xuống system tray, OS notification khi có trả lời, focus đúng phiên khi click | 🚧 2/7 (`T-01`, `T-02` ✅) |
+| `T` — Thu gọn Tray & Thông báo | Thu nhỏ xuống system tray, OS notification khi có trả lời, focus đúng phiên khi click | 🚧 3/7 (`T-01`, `T-02`, `T-03` ✅) |
 | `K` — Crawl URL trong Hỏi đáp | Tự tải nội dung trang web khi câu hỏi có URL, chống SSRF, cache, hiện preview | ✅ toàn bộ (K-01…K-06) |
 | `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
 | `L` — Log request/response LLM | Ghi log mỗi lần gọi `llm.Chat`/`ChatStream` ra file, phục vụ debug | ✅ toàn bộ (L-01) |

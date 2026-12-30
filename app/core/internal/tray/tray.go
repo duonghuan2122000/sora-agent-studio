@@ -23,12 +23,22 @@ func WireMenu(show, quit menuClicker, ctrl WindowController) {
 	quit.Click(ctrl.Quit)
 }
 
+// WireDoubleClick trả về callback cho double-click icon tray, gọi đúng hành động khôi
+// phục cửa sổ (ctrl.Show()) — cùng hành vi với menu "Hiện ứng dụng" (T-01). Tách thành
+// hàm thuần để test bằng mock WindowController, không cần icon tray thật (T-03).
+func WireDoubleClick(ctrl WindowController) func(systray.IMenu) {
+	return func(systray.IMenu) {
+		ctrl.Show()
+	}
+}
+
 // Run khởi động systray thật (blocking) — gọi trong goroutine riêng từ main.go.
 func Run(ctrl WindowController) {
 	systray.Run(func() {
 		show := systray.AddMenuItem("Hiện ứng dụng", "")
 		quit := systray.AddMenuItem("Thoát hẳn", "")
 		WireMenu(show, quit, ctrl)
+		systray.SetOnDClick(WireDoubleClick(ctrl))
 	}, func() {})
 }
 
