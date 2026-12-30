@@ -289,7 +289,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| RM-01 | Gỡ bỏ toàn bộ tính năng "Chỉ số nổi bật" theo phạm vi ở trên (BE: `AnalyzeHighlights`, `internal/analysis/highlight.go`, type `HighlightResult`; FE: `useHighlights.ts`, nút/khối hiển thị trong `HoiDapView.vue`, mirror type trong `shared/types.ts`) — panel bên phải vẫn hoạt động bình thường cho xem nội dung file (không đụng `V-05`/`V-07`) | BE+FE | 3 | — | Không còn nút/khối "Chỉ số nổi bật" nào trong giao diện Hỏi đáp; mở file `.md` xem nội dung (file chip, resize panel) vẫn hoạt động đúng như trước; `go build`/`go test ./...` và `vue-tsc`/`vitest run` đều qua, không còn tham chiếu nào tới `AnalyzeHighlights`/`HighlightResult`/`useHighlights` trong mã nguồn |
+| ✅ RM-01 | Gỡ bỏ toàn bộ tính năng "Chỉ số nổi bật" theo phạm vi ở trên (BE: `AnalyzeHighlights`, `internal/analysis/highlight.go`, type `HighlightResult`; FE: `useHighlights.ts`, nút/khối hiển thị trong `HoiDapView.vue`, mirror type trong `shared/types.ts`) — panel bên phải vẫn hoạt động bình thường cho xem nội dung file (không đụng `V-05`/`V-07`) | BE+FE | 3 | — | Không còn nút/khối "Chỉ số nổi bật" nào trong giao diện Hỏi đáp; mở file `.md` xem nội dung (file chip, resize panel) vẫn hoạt động đúng như trước; `go build`/`go test ./...` và `vue-tsc`/`vitest run` đều qua, không còn tham chiếu nào tới `AnalyzeHighlights`/`HighlightResult`/`useHighlights` trong mã nguồn |
 
 ## 8. Checklist tiến độ thi công
 
@@ -380,4 +380,4 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn RM — Bỏ tính năng Chỉ số nổi bật
 
-- [ ] RM-01 — Gỡ bỏ toàn bộ tính năng Chỉ số nổi bật (BE+FE)
+- [x] RM-01 — Gỡ bỏ toàn bộ tính năng Chỉ số nổi bật (BE+FE)

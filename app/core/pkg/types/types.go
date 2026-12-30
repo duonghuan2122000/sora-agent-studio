@@ -146,20 +146,6 @@ type FileRecord struct {
 	CreatedAt string `json:"createdAt"`
 }
 
-// HighlightCard là một chỉ số nổi bật trong panel "Chỉ số nổi bật" (A-06),
-// ví dụ {Label: "Doanh thu Q4", Value: "4.82 tỷ ₫", Note: "↑ 12.4% so với Q3"}.
-type HighlightCard struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
-	Note  string `json:"note"`
-}
-
-// HighlightResult là kết quả IPC AnalyzeHighlights: danh sách chỉ số nổi bật LLM
-// tóm tắt từ nội dung .md đã convert của file Excel (A-06).
-type HighlightResult struct {
-	Cards []HighlightCard `json:"cards"`
-}
-
 // ProcessingStepStatus là trạng thái của một bước trong ProcessingStepEvent (A-05).
 type ProcessingStepStatus string
 

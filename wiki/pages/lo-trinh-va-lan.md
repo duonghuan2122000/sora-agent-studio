@@ -72,7 +72,7 @@ Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**,
 | `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
 | `L` — Log request/response LLM | Ghi log mỗi lần gọi `llm.Chat`/`ChatStream` ra file, phục vụ debug | ✅ toàn bộ (L-01) |
 | `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | ✅ toàn bộ (PG-01, PG-02) |
-| `RM` — Bỏ tính năng Chỉ số nổi bật | Gỡ `AnalyzeHighlights`/`HighlightResult`/`useHighlights`, giữ nguyên panel xem file | Chưa làm (RM-01) |
+| `RM` — Bỏ tính năng Chỉ số nổi bật | Gỡ `AnalyzeHighlights`/`HighlightResult`/`useHighlights`, giữ nguyên panel xem file | ✅ toàn bộ (RM-01) |
 
 ### `G-01` — Gộp cột "File trong phiên này" vào sidebar chung
 
@@ -114,3 +114,7 @@ Hoàn thiện UX phân trang ở `useChat.ts`/`HoiDapView.vue`, dùng `HasMore` 
 - Spec/plan/test case: `.specify/specs/PG-02/`.
 
 **Làn `PG` hoàn tất toàn bộ (PG-01, PG-02)** sau mục này.
+
+### `RM-01` — Gỡ bỏ toàn bộ tính năng "Chỉ số nổi bật"
+
+Khép làn `RM` (1 hạng mục). Gỡ sạch tính năng từng thêm ở `M-04`/`A-06`: BE xóa `AnalyzeHighlights` (`app.go`), `internal/analysis/highlight.go`, type `HighlightCard`/`HighlightResult`; FE xóa `useHighlights.ts`, `useInsightPanel.ts`, mirror type trong `shared/types.ts`; `HoiDapView.vue` thu hẹp panel bên phải (`aside.sora-hoi-dap__insight`, V-05/V-07) còn đúng 1 chế độ (xem file), bỏ hẳn nhánh hiển thị highlight cards và các nút liên quan. Chi tiết: [[man-hinh-hoi-dap-cai-dat]] mục `RM-01`. Spec/plan/test case: `.specify/specs/RM-01/`.
