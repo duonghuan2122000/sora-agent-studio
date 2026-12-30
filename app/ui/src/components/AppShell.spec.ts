@@ -95,7 +95,7 @@ describe('AppShell', () => {
     expect(wrapper.find('.sora-view--hoi-dap').exists()).toBe(false)
   })
 
-  it('R-15: hiện danh sách lịch sử hội thoại ở menu chính kể cả khi đang ở màn Cài đặt', async () => {
+  it('G-02: ẩn khối "Lịch sử hội thoại" khi ở màn Cài đặt, hiện lại khi quay về Hỏi đáp', async () => {
     const router = createTestRouter()
     router.push('/cai-dat')
     await router.isReady()
@@ -104,13 +104,21 @@ describe('AppShell', () => {
     await flushPromises()
 
     expect(wrapper.find('.sora-view--hoi-dap').exists()).toBe(false)
+    // Dữ liệu vẫn tải ngầm (không ẩn bằng cách bỏ tải), chỉ ẩn phần render.
     expect(listConversationsMock).toHaveBeenCalled()
+    expect(wrapper.find('.sora-app-shell__history').exists()).toBe(false)
+    expect(wrapper.findAll('.sora-app-shell__history-item')).toHaveLength(0)
+
+    await router.push('/hoi-dap')
+    await flushPromises()
+
+    expect(wrapper.find('.sora-app-shell__history').exists()).toBe(true)
     expect(wrapper.findAll('.sora-app-shell__history-item')).toHaveLength(2)
   })
 
-  it('R-15: bấm 1 mục lịch sử từ màn Cài đặt → chuyển sang Hỏi đáp và mở đúng hội thoại đó', async () => {
+  it('G-02/R-15: bấm 1 mục lịch sử ở màn Hỏi đáp → mở đúng hội thoại đó', async () => {
     const router = createTestRouter()
-    router.push('/cai-dat')
+    router.push('/hoi-dap')
     await router.isReady()
 
     const wrapper = mount(AppShell, { global: { plugins: [router] } })

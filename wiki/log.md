@@ -477,3 +477,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (thêm mục "Lộ trình v2" — lần ingest đầu tiên cho `lo-trinh-v2.md` vào page vận hành, trước đó chỉ nhắc ở `index.md`) và `[[man-hinh-hoi-dap-cai-dat]]` (sửa mô tả M-01 đã lỗi thời, nối R-15 → G-01).
 - `docs/lo-trinh-v2.md` đánh `✅ G-01`.
 - Nguồn: `.specify/specs/G-01/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/result.png`.
+
+## [2026-12-30] ingest | G-02: Ẩn "Lịch sử hội thoại" ở các màn khác Hỏi đáp
+
+- `AppShell.vue` bọc khối "Lịch sử hội thoại" trong `v-if="isHoiDap"` (tái dùng computed từ G-01), chỉ hiện ở `/hoi-dap`.
+- Viết lại 2 bài test `R-15` cũ ở `AppShell.spec.ts` khẳng định hành vi ngược (hiện/bấm được từ Cài đặt) — thay đổi hành vi có chủ đích, không phải hồi quy.
+- Cập nhật `[[lo-trinh-va-lan]]` (mục "Lộ trình v2" + mục riêng `G-02`) và `[[man-hinh-hoi-dap-cai-dat]]` (ghi chú R-15 mục mô tả hành vi cũ đã bị thay thế).
+- `docs/lo-trinh-v2.md` đánh `✅ G-02`.
+- Nguồn: `.specify/specs/G-02/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/result.png`.
