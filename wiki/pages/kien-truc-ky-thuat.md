@@ -411,3 +411,13 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 - **Đã xoá** `fileMarkerRe`/`extractGeneratedFile` (regex riêng ở `app.go`) — thay bằng gọi thẳng `history.ParseMessageContent`/`SerializeMessageContent` (đã có từ `V2-01`, đọc được cả JSON mới lẫn marker cũ) ở cả `SendMessage` (lưu DB) lẫn `App.GetConversation` (đọc lại) — một nguồn đọc/ghi duy nhất, không còn 2 nơi tự đoán định dạng.
 - `app.go` thêm 2 helper nhỏ dùng ở cả `SendMessage`/`GetConversation`: `joinTextBlocks(blocks) string` (nối các block `text` bằng `"\n\n"`, dùng làm `Content` hiển thị — tương thích ngược cho FE chưa đổi) và `firstFileBlock(blocks) *types.GeneratedFile` (lấy block `file` đầu tiên).
 - Nội dung lưu trong cột `content` của DB giờ **luôn là JSON mảng block** (kể cả câu trả lời thường, 1 block `text` duy nhất) — không còn lưu raw text kèm marker như `V-06`. Dữ liệu cũ (plain string, marker cũ) vẫn đọc đúng qua `ParseMessageContent`, không cần di trú.
+
+### `PG-01` — `GetConversation` đổi hẳn sang phân trang (breaking IPC change)
+
+- Hợp đồng IPC đổi: `GetConversation(id int64)` → `GetConversation(id int64, beforeMessageID int64, limit int)`; `types.ConversationDetail` thêm `HasMore bool` (mirror `types.ts`). Đây là thay đổi phá vỡ chữ ký cũ có chủ đích (lộ trình chấp nhận, ghi rõ trong `docs/lo-trinh-v2.md`: "giữ nguyên hành vi hiện có khi không truyền tham số phân trang là không khả thi").
+- **`limit` có 2 tầng ý nghĩa khác nhau theo lớp gọi** — điểm dễ nhầm khi đọc code sau này:
+  - Tầng `internal/history.Repository.GetConversation`: `limit <= 0` = **không giới hạn** (lấy toàn bộ, ASC, đúng hành vi trước `PG-01`).
+  - Tầng `App.GetConversation` (IPC công khai FE gọi): `limit <= 0` bị **ép thành 20** trước khi gọi repository — đáp ứng tiêu chí "mặc định trả 20 message gần nhất".
+  - Call site nội bộ trong `SendMessage` (build ngữ cảnh gửi model) gọi thẳng repository với `limit=0` → không giới hạn, mục đích giữ nguyên toàn bộ lịch sử cho model, tránh hồi quy chất lượng trả lời khi hội thoại dài (không đi qua lớp ép-20 của `App.GetConversation`).
+- Phân trang dựa thẳng vào `id` tăng dần (không thêm cột/migration mới): trang đầu lấy `limit+1` dòng mới nhất (DESC) để biết `HasMore`, cắt về đúng `limit`, đảo lại ASC; trang sau truyền `beforeMessageID` = id message cũ nhất đã có.
+- `useChat.ts` (`loadConversation`) gọi `GetConversation(id, 0, 0)` — chỉ để khớp chữ ký IPC mới, **chưa có** UX tải thêm khi cuộn lên đầu (đó là `PG-02`, làm sau).

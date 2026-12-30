@@ -265,7 +265,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
-| PG-01 | BE: `GetConversation` (`app/core/app.go`, `internal/history`) nhận thêm tham số phân trang (ví dụ `beforeMessageID int64, limit int`) — mặc định trả về **20 message gần nhất** (sắp theo thời gian, mới nhất ở cuối như hiện tại) kèm cờ/giá trị cho biết còn message cũ hơn hay không (ví dụ `HasMore bool`); giữ nguyên hành vi hiện có khi không truyền tham số phân trang là không khả thi — đổi hẳn `GetConversation` sang luôn phân trang, cập nhật mọi nơi gọi (`FE`, test) theo hợp đồng mới | BE | 2 | — | Hội thoại có trên 20 message → gọi `GetConversation` lần đầu chỉ trả về đúng 20 message gần nhất + `HasMore=true`; gọi tiếp với `beforeMessageID` của message cũ nhất đã có → trả về tối đa 20 message cũ hơn kế tiếp, đúng thứ tự; hội thoại ≤ 20 message → trả đủ toàn bộ, `HasMore=false`; `go test` qua |
+| ✅ PG-01 | BE: `GetConversation` (`app/core/app.go`, `internal/history`) nhận thêm tham số phân trang (ví dụ `beforeMessageID int64, limit int`) — mặc định trả về **20 message gần nhất** (sắp theo thời gian, mới nhất ở cuối như hiện tại) kèm cờ/giá trị cho biết còn message cũ hơn hay không (ví dụ `HasMore bool`); giữ nguyên hành vi hiện có khi không truyền tham số phân trang là không khả thi — đổi hẳn `GetConversation` sang luôn phân trang, cập nhật mọi nơi gọi (`FE`, test) theo hợp đồng mới | BE | 2 | — | Hội thoại có trên 20 message → gọi `GetConversation` lần đầu chỉ trả về đúng 20 message gần nhất + `HasMore=true`; gọi tiếp với `beforeMessageID` của message cũ nhất đã có → trả về tối đa 20 message cũ hơn kế tiếp, đúng thứ tự; hội thoại ≤ 20 message → trả đủ toàn bộ, `HasMore=false`; `go test` qua |
 | PG-02 | FE: `HoiDapView.vue`/`useChat.ts` — khi chọn 1 phiên chat (`openFromHistory`), hiện loading state (skeleton/spinner) trong lúc gọi `GetConversation`, thay khung chat trống; sau khi tải xong hiện đúng 20 message gần nhất (theo `PG-01`). Khi người dùng cuộn lên **đầu** khung chat và còn message cũ hơn (`HasMore`), tự động gọi tải tiếp 20 message kế tiếp, nối vào đầu danh sách, giữ nguyên vị trí cuộn hiện tại (không bị nhảy xuống/lên) | FE | 3 | PG-01 | Mở hội thoại dài → thấy loading rồi mới hiện tin nhắn; cuộn lên đầu khung chat → tự động tải thêm 20 message cũ hơn, vị trí cuộn không nhảy; hội thoại đã tải hết (`HasMore=false`) → cuộn lên đầu không gọi thêm API; `vitest run` qua |
 
 ## 7d. Làn mới: `RM` — Bỏ tính năng Chỉ số nổi bật
@@ -375,7 +375,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 
 ### Làn PG — Phân trang tin nhắn hội thoại
 
-- [ ] PG-01 — BE phân trang GetConversation, mặc định 20 message gần nhất + HasMore
+- [x] PG-01 — BE phân trang GetConversation, mặc định 20 message gần nhất + HasMore
 - [ ] PG-02 — FE loading khi mở hội thoại + tải thêm khi cuộn lên đầu
 
 ### Làn RM — Bỏ tính năng Chỉ số nổi bật

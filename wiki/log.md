@@ -493,3 +493,12 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `G-03`, chốt làn `G` ✅ toàn bộ) và `[[man-hinh-hoi-dap-cai-dat]]` (ghi chú lưu ý khi soát layout tương lai).
 - `docs/lo-trinh-v2.md` đánh `✅ G-03`.
 - Nguồn: `.specify/specs/G-03/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/{before,result}.png`.
+
+## [2026-12-30] ingest | PG-01: BE phân trang GetConversation
+- Đổi hẳn `Repository.GetConversation`/`App.GetConversation` sang nhận `beforeMessageID, limit`, thêm `HasMore` vào `ConversationDetail`.
+- Quyết định quan trọng: `limit` mang 2 nghĩa khác nhau theo lớp gọi — repository (`0`=không giới hạn) vs App/IPC (`0`→ép 20) — để call site nội bộ ở `SendMessage` tiếp tục nhận toàn bộ lịch sử cho model, tránh hồi quy.
+- `useChat.ts` gọi `GetConversation(id, 0, 0)` để khớp chữ ký mới, chưa có UX tải thêm (PG-02).
+- `go test ./internal/history/...` + `vitest run`/`vue-tsc`/`eslint` qua. `go test`/`go build` gốc (`sora-agent-studio/core`) vẫn không chạy được trong môi trường này do thiếu header dev gtk3/webkit2gtk (hạn chế có từ trước, không liên quan PG-01).
+- Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `PG-01`) và `[[kien-truc-ky-thuat]]` (mục riêng, lưu ý 2 tầng ý nghĩa `limit`) và `[[man-hinh-hoi-dap-cai-dat]]`.
+- `docs/lo-trinh-v2.md` đánh `✅ PG-01`.
+- Nguồn: `.specify/specs/PG-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
