@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /home/user/sora-agent-studio/app/ui
+
+
+ Test Files  30 passed (30)
+      Tests  159 passed (159)
+   Start at  02:12:43
+   Duration  4.44s (environment 72%, tests 15%, import 10%, transform 3%, worker 1%)
+
+Environment  jsdom was created 30 times · 7.81s total, 72% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
