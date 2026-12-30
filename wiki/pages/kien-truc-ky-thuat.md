@@ -375,6 +375,14 @@ Nối tiếp `T-01`: thêm `WireDoubleClick(ctrl WindowController) func(systray.
 
 Trong `SendMessage`, ngay sau khi có `clean` (nội dung text cuối cùng, đã join từ blocks) và **trước** `emitChatStreamDone` — đảm bảo "đã hoàn tất hẳn, không phải đang stream dở" — gọi `a.notifyIfHidden(conversationID, clean)`: nếu `windowHidden` đang `true` và có `replyNotifier` (chưa nil) thì gọi nó với preview đã cắt ngắn (`previewText`, cắt theo rune để không vỡ UTF-8 đa byte, ngưỡng 120 rune + `"..."`). Đây là **callback Go thuần, không phải `a.app.Event.Emit`** (kênh đó phát cho FE qua IPC) — cùng nguyên tắc tối thiểu-hoá interface đã dùng cho `WindowController`/`closeCanceller` ở làn `T`, để `T-05` chỉ cần gọi `SetReplyNotifier(fn)` đăng ký hàm gửi OS notification thật, không cần sửa `SendMessage`.
 
+## Gửi OS notification khi trả lời xong lúc cửa sổ ẩn (từ `T-05`)
+
+`internal/notify` (gói mới): `Send(conversationID int64, title, message string) error` gọi thẳng `github.com/gen2brain/beeep` (`beeep.Notify`) — best-effort, lỗi bị bỏ qua (`main.go` chỉ `log.Printf`, không propagate — FR-002). `main.go` nối `coreApp.SetReplyNotifier(...)` (hạ tầng từ `T-04`) gọi `notify.Send` với preview đã cắt ngắn.
+
+`notify.OnClick(ctrl WindowController, emitFocus func(conversationID int64)) func()` là logic thuần (cùng pattern `tray.WireMenu`/`WireDoubleClick`): trả về closure gọi `ctrl.Show()` rồi `emitFocus` với `conversationID` của lần `Send` gần nhất (biến `atomic.Int64` cấp package — *shortcut*: chỉ đúng khi có 1 notification đang chờ click, nhiều cái chồng nhau sẽ lấy nhầm ID mới nhất). `WindowController` ở đây là interface tối giản riêng của `internal/notify` (không import `internal/tray`), khớp `appWindowController` thật sẵn có.
+
+**Giới hạn quan trọng, chưa làm**: `beeep.Notify` không có API click callback cross-platform (fire-and-forget). `OnClick` có logic đúng + unit test, nhưng **main.go chưa nối nó với một click thật** trên notification OS thật — cần API riêng từng nền tảng (D-Bus action trên Linux, Toast Activation COM trên Windows, `NSUserNotificationCenter` delegate macOS) và desktop thật để verify (một số desktop environment không kích hoạt action khi click thân thông báo) — không làm được trong môi trường cloud (cùng loại giới hạn đã chấp nhận ở `X-03`). Hệ quả: `events.FocusConversation`/`FOCUS_CONVERSATION` (payload `FocusConversationEvent{ConversationID}`) đã **chốt hợp đồng** cho `T-06` dùng (`(hđ)` trong bảng phụ thuộc), nhưng **chưa có nơi nào thật sự phát event này** — cần nối khi có máy thật.
+
 ## Log request/response gửi LLM (từ `L-01`)
 
 `internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).

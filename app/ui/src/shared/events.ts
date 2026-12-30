@@ -29,3 +29,6 @@ export const CHAT_STREAM_DONE = "chat:stream-done";
 
 /** Phát khi CheckForUpdate (U-06) phát hiện bản phát hành mới hơn version hiện tại. */
 export const UPDATE_AVAILABLE = "update:available";
+
+/** Phát khi click OS notification (T-05); FE lắng nghe để tự focus đúng hội thoại (T-06). */
+export const FOCUS_CONVERSATION = "focus:conversation";

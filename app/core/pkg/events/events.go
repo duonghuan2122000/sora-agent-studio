@@ -35,3 +35,7 @@ const ChatStreamDone = "chat:stream-done"
 // UpdateAvailable phát khi App.CheckForUpdate (U-06) phát hiện bản phát hành mới hơn
 // version hiện tại — payload types.UpdateCheckResult (Available luôn true khi phát event này).
 const UpdateAvailable = "update:available"
+
+// FocusConversation phát khi người dùng click vào OS notification (T-05) — payload
+// types.FocusConversationEvent. FE lắng nghe để tự focus đúng hội thoại (T-06).
+const FocusConversation = "focus:conversation"

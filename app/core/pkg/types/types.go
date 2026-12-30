@@ -169,3 +169,9 @@ type UpdateCheckResult struct {
 	Version     string `json:"version"`
 	DownloadURL string `json:"downloadUrl"`
 }
+
+// FocusConversationEvent là payload của event FocusConversation — phát khi người dùng click
+// vào OS notification (T-05), FE dùng để tự focus đúng hội thoại (tiêu thụ ở T-06).
+type FocusConversationEvent struct {
+	ConversationID int64 `json:"conversationId"`
+}
