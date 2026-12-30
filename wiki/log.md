@@ -485,3 +485,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (mục "Lộ trình v2" + mục riêng `G-02`) và `[[man-hinh-hoi-dap-cai-dat]]` (ghi chú R-15 mục mô tả hành vi cũ đã bị thay thế).
 - `docs/lo-trinh-v2.md` đánh `✅ G-02`.
 - Nguồn: `.specify/specs/G-02/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/result.png`.
+
+## [2026-12-30] ingest | G-03: Soát layout CaiDatView khớp Settings.dc.html, khép làn G
+- Bố cục (1 cột, `max-width: 900px`, padding, card "Kết nối đã lưu") đã đúng prototype từ trước, không cần sửa.
+- Lỗi thực tế phát hiện: `.sora-view--cai-dat` thiếu `min-height: 0`/`overflow-y: auto` trong khi `.sora-app-shell__content` (cha) đã khoá `overflow: hidden` (R-10) — nội dung dài bị cắt mất, không cuộn được trên màn hình thấp. Đo bằng `agent-browser eval` đọc `scrollHeight`/`clientHeight` thật, không chỉ nhìn ảnh.
+- Sửa: thêm `min-height: 0; overflow-y: auto;` vào `.sora-view--cai-dat`. Test mới: `CaiDatView.layout.spec.ts`.
+- Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `G-03`, chốt làn `G` ✅ toàn bộ) và `[[man-hinh-hoi-dap-cai-dat]]` (ghi chú lưu ý khi soát layout tương lai).
+- `docs/lo-trinh-v2.md` đánh `✅ G-03`.
+- Nguồn: `.specify/specs/G-03/{spec,plan,tasks}.md`, `evidence/testcases.md`, `evidence/{before,result}.png`.

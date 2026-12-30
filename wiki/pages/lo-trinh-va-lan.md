@@ -66,7 +66,7 @@ Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**,
 | `U` — Update App | CD build/publish GitHub Actions, kiểm tra + thông báo bản mới (ký Ed25519) | ✅ toàn bộ (U-01…U-07) |
 | `V` — Preview Markdown trong chat | Render `.md` thật (marked+dompurify), file chip gọn + panel xem nội dung, chỉ báo file tường minh từ LLM | ✅ toàn bộ (V-01…V-07) |
 | `H` — Fix tiêu đề hội thoại | Cắt tiêu đề theo rune (không vỡ ký tự có dấu), tiêu đề khung chat theo đúng hội thoại | ✅ toàn bộ (H-01, H-02) |
-| `G` — Fix lệch giao diện (regression sau `R-15`) | Gộp cột "File trong phiên này" vào sidebar chung, ẩn "Lịch sử hội thoại" ở màn khác Hỏi đáp, soát lại layout Cài đặt | 🚧 2/3 — **`G-01`/`G-02` ✅** (gộp file vào `AppShell`; ẩn lịch sử ở màn khác Hỏi đáp), `G-03` chưa làm |
+| `G` — Fix lệch giao diện (regression sau `R-15`) | Gộp cột "File trong phiên này" vào sidebar chung, ẩn "Lịch sử hội thoại" ở màn khác Hỏi đáp, soát lại layout Cài đặt | ✅ toàn bộ (G-01, G-02, G-03) |
 | `T` — Thu gọn Tray & Thông báo | Thu nhỏ xuống system tray, OS notification khi có trả lời, focus đúng phiên khi click | 🚧 2/7 (`T-01`, `T-02` ✅) |
 | `K` — Crawl URL trong Hỏi đáp | Tự tải nội dung trang web khi câu hỏi có URL, chống SSRF, cache, hiện preview | ✅ toàn bộ (K-01…K-06) |
 | `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
@@ -87,3 +87,9 @@ Xem [[kien-truc-ky-thuat]] (composable `useSessionFiles`, `AppShell`/`HoiDapView
 ### `G-02` — Ẩn "Lịch sử hội thoại" ở các màn khác Hỏi đáp
 
 `R-15` gom "Lịch sử hội thoại" lên `AppShell.vue` nhưng hiện xuyên suốt mọi màn (kể cả Cài đặt) — không đúng ý đồ ban đầu, chỉ nên hiện ở Hỏi đáp. `G-02` bọc khối này trong `<template v-if="isHoiDap">`, tái dùng đúng computed `isHoiDap` đã thêm ở `G-01` cho khối "File trong phiên này" (route hiện tại là `/hoi-dap`) — không tạo computed mới, dùng `v-if` (ẩn hẳn khỏi DOM) chứ không `v-show`/CSS. Dữ liệu `historyItems`/`activeConversationId` (qua `useConversationHistory`) vẫn tải/giữ nguyên như cũ, chỉ ẩn phần render. **Thay đổi hành vi có chủ đích**: 2 bài test cũ của `R-15` khẳng định "Lịch sử hội thoại" hiện cả ở Cài đặt và có thể bấm mở hội thoại từ đó — nay viết lại theo hành vi mới (ẩn ở Cài đặt; bấm mở hội thoại chỉ còn thao tác được khi đang ở Hỏi đáp). Spec/plan/test case: `.specify/specs/G-02/`.
+
+### `G-03` — Soát lại layout CaiDatView khớp Settings.dc.html
+
+Soát `CaiDatView.vue` so với `prototype/Settings.dc.html` sau khi `G-01`/`G-02` đổi sidebar chung: bố cục 1 cột, `max-width: 900px`, padding `36px 44px`, khối "Kết nối đã lưu" dạng card viền nhấn cho kết nối mặc định — tất cả **đã đúng từ trước**, không cần sửa. Lỗi thực tế phát hiện khi soát: `.sora-view--cai-dat` không có `min-height: 0`/`overflow-y: auto`, trong khi khung cha `.sora-app-shell__content` (`AppShell.vue`) đã khoá `overflow: hidden` (theo quy ước R-10) — trên màn hình thấp, nội dung form dài hơn vùng hiển thị bị **cắt mất hoàn toàn, không cuộn được** (xác nhận bằng `agent-browser eval` đo `scrollHeight`/`clientHeight` thật, không chỉ nhìn ảnh tĩnh). Sửa bằng cách thêm `min-height: 0; overflow-y: auto;` vào `.sora-view--cai-dat`, đúng pattern R-10 đã áp dụng ở `HoiDapView`/`AppShell`. Test CSS mới: `CaiDatView.layout.spec.ts` (cùng kiểu với `HoiDapView.layout.spec.ts`). Spec/plan/test case: `.specify/specs/G-03/`.
+
+**Làn `G` hoàn tất toàn bộ (G-01, G-02, G-03)** sau mục này.

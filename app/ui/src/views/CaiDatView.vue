@@ -311,6 +311,8 @@ async function handleSavePrompt() {
   gap: v.$space-9;
   padding: 36px 44px;
   max-width: 900px;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .sora-view__title {
