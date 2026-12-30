@@ -34,10 +34,11 @@ const listConversationsMock = vi.fn(async () => [
   { id: 1, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
   { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
 ])
-const getConversationMock = vi.fn(async (id: number) => ({
-  conversation: { id, title: '', createdAt: '', updatedAt: '' },
-  messages: [] as Message[],
-}))
+const getConversationMock = vi.fn(async (id: number, beforeMessageID?: number, limit?: number) => {
+  void beforeMessageID
+  void limit
+  return { conversation: { id, title: '', createdAt: '', updatedAt: '' }, messages: [] as Message[], hasMore: false }
+})
 
 vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   UploadFile: uploadFileMock,
@@ -46,7 +47,8 @@ vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   ListConnections: () => listConnectionsMock(),
   SetDefaultConnection: (id: number) => setDefaultConnectionMock(id),
   ListConversations: () => listConversationsMock(),
-  GetConversation: (id: number) => getConversationMock(id),
+  GetConversation: (id: number, beforeMessageID: number, limit: number) =>
+    getConversationMock(id, beforeMessageID, limit),
   GetOrConvert: (id: number) => getOrConvertMock(id),
   ExportMarkdownFile: (id: number, name: string) => exportMarkdownFileMock(id, name),
   ExportMarkdownContent: (content: string, name: string) => exportMarkdownContentMock(content, name),
@@ -106,6 +108,7 @@ describe('HoiDapView', () => {
     getConversationMock.mockResolvedValueOnce({
       conversation: { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
       messages: [msg],
+      hasMore: false,
     })
     const wrapper = mount(HoiDapView)
     await flushPromises()
@@ -113,7 +116,7 @@ describe('HoiDapView', () => {
     useConversationHistory().openFromHistory(2)
     await flushPromises()
 
-    expect(getConversationMock).toHaveBeenCalledWith(2)
+    expect(getConversationMock).toHaveBeenCalledWith(2, 0, 0)
     expect(wrapper.find('.sora-chat-bubble').text()).toContain('Nội dung cũ')
     expect(useConversationHistory().activeConversationId.value).toBe(2)
     // H-02: tiêu đề khung chat đổi đúng theo tiêu đề hội thoại vừa mở
@@ -136,6 +139,7 @@ describe('HoiDapView', () => {
     getConversationMock.mockResolvedValueOnce({
       conversation: { id: 2, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
       messages: [msg],
+      hasMore: false,
     })
     const wrapper = mount(HoiDapView)
     await flushPromises()
@@ -160,6 +164,7 @@ describe('HoiDapView', () => {
     getConversationMock.mockResolvedValueOnce({
       conversation: { id: 2, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
       messages: [msg],
+      hasMore: false,
     })
     const wrapper = mount(HoiDapView)
     await flushPromises()
@@ -812,5 +817,68 @@ describe('HoiDapView', () => {
     expect((wrapper.find('.sora-hoi-dap__insight').element as HTMLElement).style.width).toBe('240px')
 
     window.dispatchEvent(new MouseEvent('mouseup'))
+  })
+
+  it('PG-02: cuộn lên đầu khung chat khi còn hasMore → tự động tải thêm tin cũ hơn, nối vào đầu', async () => {
+    const newMsg: Message = { id: 21, conversationId: 2, role: 'user', content: 'tin mới', createdAt: 'x' }
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 2, title: 'A', createdAt: '', updatedAt: '' },
+      messages: [newMsg],
+      hasMore: true,
+    })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    useConversationHistory().openFromHistory(2)
+    await flushPromises()
+
+    const oldMsg: Message = { id: 10, conversationId: 2, role: 'user', content: 'tin cũ', createdAt: 'x' }
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 2, title: 'A', createdAt: '', updatedAt: '' },
+      messages: [oldMsg],
+      hasMore: false,
+    })
+
+    await wrapper.find('.sora-hoi-dap__chat').trigger('scroll')
+    await flushPromises()
+
+    expect(getConversationMock).toHaveBeenLastCalledWith(2, 21, 20)
+    expect(wrapper.text()).toContain('tin cũ')
+  })
+
+  it('PG-02: cuộn lên đầu khung chat khi hasMore=false → không gọi tải thêm', async () => {
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 2, title: 'A', createdAt: '', updatedAt: '' },
+      messages: [{ id: 21, conversationId: 2, role: 'user', content: 'tin', createdAt: 'x' } as Message],
+      hasMore: false,
+    })
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+    useConversationHistory().openFromHistory(2)
+    await flushPromises()
+    getConversationMock.mockClear()
+
+    await wrapper.find('.sora-hoi-dap__chat').trigger('scroll')
+    await flushPromises()
+
+    expect(getConversationMock).not.toHaveBeenCalled()
+  })
+
+  it('PG-02: hiện loading state trong lúc mở 1 hội thoại, ẩn khung chat cho tới khi tải xong', async () => {
+    let resolveFn!: (v: Awaited<ReturnType<typeof getConversationMock>>) => void
+    getConversationMock.mockReturnValueOnce(new Promise((resolve) => { resolveFn = resolve }))
+    const wrapper = mount(HoiDapView)
+    await flushPromises()
+
+    useConversationHistory().openFromHistory(2)
+    await flushPromises()
+
+    expect(wrapper.find('.sora-hoi-dap__chat-loading').exists()).toBe(true)
+    expect(wrapper.find('.sora-hoi-dap__chat').exists()).toBe(false)
+
+    resolveFn({ conversation: { id: 2, title: 'A', createdAt: '', updatedAt: '' }, messages: [], hasMore: false })
+    await flushPromises()
+
+    expect(wrapper.find('.sora-hoi-dap__chat-loading').exists()).toBe(false)
+    expect(wrapper.find('.sora-hoi-dap__chat').exists()).toBe(true)
   })
 })

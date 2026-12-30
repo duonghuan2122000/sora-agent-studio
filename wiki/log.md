@@ -502,3 +502,12 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `PG-01`) và `[[kien-truc-ky-thuat]]` (mục riêng, lưu ý 2 tầng ý nghĩa `limit`) và `[[man-hinh-hoi-dap-cai-dat]]`.
 - `docs/lo-trinh-v2.md` đánh `✅ PG-01`.
 - Nguồn: `.specify/specs/PG-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | PG-02: FE loading + tự động tải thêm khi cuộn, khép làn PG
+- `useChat.ts` thêm `hasMore`/`loadingConversation`/`loadingMore` + `loadMoreHistory()` (gọi GetConversation với beforeMessageID=tin cũ nhất, nối đầu danh sách, tự chặn gọi chồng).
+- `HoiDapView.vue` dùng `SoraSpinner` (lần đầu dùng thật, trước chỉ có trong Component Library) cho cả 2 trạng thái tải; `@scroll` trên chatRef kích hoạt tải thêm khi gần đầu khung chat; giữ vị trí cuộn bằng công thức scrollTop += (scrollHeightAfter - scrollHeightBefore).
+- Không xung đột với watch tự-cuộn-xuống-đáy của R-12 vì điều kiện isNearBottom tự nhiên sai khi đang ở đầu khung chat — không cần cờ loại trừ thêm.
+- vitest 166/166 (7 test mới) + vue-tsc/eslint qua. Không xác nhận trực quan loading/tải-thêm bằng agent-browser được (không có BE thật độc lập trong môi trường cloud) — xác nhận qua test tự động với promise trì hoãn.
+- Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `PG-02`, chốt làn `PG` ✅ toàn bộ) và `[[man-hinh-hoi-dap-cai-dat]]`.
+- `docs/lo-trinh-v2.md` đánh `✅ PG-02`.
+- Nguồn: `.specify/specs/PG-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
