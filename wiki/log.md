@@ -582,3 +582,39 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Toàn bộ test cũ của K-03 vẫn pass; thêm test mới xác nhận không bị sidebar (tag article, toàn link) đánh lừa.
 - Cập nhật `[[kien-truc-ky-thuat]]` (mục K-03 mở rộng thêm phần K-09), `index.md` (làn K ✅ toàn bộ).
 - Nguồn: `.specify/specs/K-09/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | K3-01 — Xác nhận ExtractURL đúng với URL giữa câu, không phải nguyên nhân bug crawl
+- Bug report người dùng (ảnh chụp UI + trace `logs/llm.log`): hỏi URL w3schools qua câu tiếng Việt, model trả lời như chưa crawl được. Thêm hạng mục mới lane `K3` (sửa lỗi crawl & parse) vào `docs/lo-trinh-v2.md`, gồm K3-01→K3-05.
+- K3-01: viết test tái hiện đúng nguyên văn câu hỏi lỗi + case biên (query string trước dấu `?` kết câu, email không nhận nhầm) trong `internal/webcrawl/detect_test.go` — toàn bộ pass, không sửa `detect.go`.
+- Kết luận: `ExtractURL` không phải nguyên nhân; hướng điều tra chuyển sang K3-02 (fetch/extract thật của w3schools) và K3-03 (SendMessage có thể đang nuốt lỗi crawl im lặng).
+- Cập nhật `[[kien-truc-ky-thuat]]` (mục mới trước `K-08`), `index.md`.
+- Nguồn: `.specify/specs/K3-01/{spec,plan,tasks}.md`, `evidence/{ket-luan.md,testcases.md}`.
+
+## [2026-12-30] ingest | K3-02 — Tìm root cause thật bug crawl w3schools, sửa công thức điểm pickContentRoot
+- Fetch thật w3schools.com/html/ xác nhận HTTP 200, vượt ngưỡng K-08, nhưng `pickContentRoot` (K-09) chọn nhầm khối quảng cáo "Tạo tài khoản" thay vì nội dung bài học thật — do công thức `score = textLen - 2*linkLen` phạt quá nặng các trang tutorial/doc có nhiều link chéo hợp lệ trong nội dung chính.
+- Sửa `internal/webcrawl/extract.go`: đổi công thức sang `textLen - linkLen` (1x) + bỏ `"body"` khỏi `candidateTags` (phát sinh khi chạy test: body — superset mọi candidate — dễ thắng candidate con chỉ vì cộng dồn thêm nội dung không liên quan khi hệ số phạt nhẹ hơn).
+- Thêm test `TestExtractMarkdown_NoiDungThatNhieuLinkCheo` tái hiện đúng tình huống lỗi; `TestExtractMarkdown_KhongBiSidebarDanhLua` (K-09 cũ) vẫn pass — không hồi quy. Xác nhận lại bằng fetch thật sau khi sửa: nội dung đúng là bài học HTML.
+- Cập nhật `[[kien-truc-ky-thuat]]` (sửa đoạn K-09 cho khớp công thức mới + thêm mục root cause/fix K3-02), `index.md`.
+- Nguồn: `.specify/specs/K3-02/{spec,plan,tasks}.md`, `evidence/{dieu-tra,xac-nhan-sau-sua,testcases}.md`.
+
+## [2026-12-30] ingest | K3-03 — Xác nhận lỗi crawl không bị im lặng, giả thuyết ban đầu của K3 sai
+- Giả thuyết ban đầu của lane K3 ("SendMessage để lỗi crawl lọt qua im lặng") kiểm chứng SAI — K3-02 đã cho thấy nguyên nhân thật là chọn sai nội dung (crawl không lỗi), không phải lỗi bị nuốt.
+- Xác nhận bằng test, không sửa code chính: BE (K-05) đã trả lỗi ngay khi crawl lỗi, không gọi LLM — thêm test mới cho tổ hợp URL lỗi + file đính kèm (`TestSendMessageWithURLLoiVaFile_KhongAmThamBoQua`, trước đây chưa có coverage). FE (X-02) đã hiện đúng message lỗi thật qua `sora-chat-error-card`, không phải message mặc định — thêm test `useChat.spec.ts` xác nhận.
+- Khuyến nghị cho K3-05: xác nhận trước khi viết code mới, rất có thể FE đã đáp ứng đúng từ trước.
+- Cập nhật `[[kien-truc-ky-thuat]]` (mục mới sau `K3-02`), `index.md`.
+- Nguồn: `.specify/specs/K3-03/{spec,plan,tasks}.md`, `evidence/{ket-luan,xac-nhan-fe,testcases}.md`.
+
+## [2026-12-30] ingest | K3-04 — Sửa lỗi hiện JSON thô, unwrap JSON lồng 2 lớp
+- Root cause: model yếu (vd gemma qua LM Studio) đôi khi tự lồng 2 lớp JSON — lớp ngoài hợp lệ (1 block text) nhưng Content của nó lại là 1 khối fenced JSON mảng block khác. ParseMessageContent (V2-02) trước đây chỉ unwrap đúng 1 lớp nên hiện nguyên văn JSON/fence lồng ra UI — đúng như ảnh chụp trong bug report gốc.
+- Fix trong internal/history/content.go: tách helper tryParseBlocks (logic parse 1 lớp cũ) + isRealBlock (chặn JSON hợp lệ nhưng sai cấu trúc MessageBlock, vd [1,2,3]), thêm vòng lặp unwrap tối đa maxUnwrapDepth=3 — chỉ tiếp tục khi kết quả hiện tại là đúng 1 block text (nhiều block → dừng, tránh phá nội dung thật).
+- Thêm 3 test: tái hiện đúng bug thật (JSON lồng 2 lớp theo log — red trước khi sửa, green sau), nhiều block lớp ngoài không unwrap nhầm, JSON hỏng/sai cấu trúc không bị phá. Toàn bộ test cũ (V2-01/V2-02) vẫn pass, go test ./... toàn bộ pass.
+- Đây là hạng mục xử lý xong lỗi UI thứ 2 trong bug report gốc (lỗi 1 — w3schools không crawl được — đã xử lý K3-01/K3-02/K3-03). Chỉ còn K3-05.
+- Cập nhật `[[kien-truc-ky-thuat]]` (mục mới ngay sau `V2-02`), `index.md`.
+- Nguồn: `.specify/specs/K3-04/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | K3-05 — Xác nhận FE hiện banner lỗi crawl (lane K3 hoàn tất)
+- Theo khuyến nghị K3-03: xác nhận lại (không viết UI mới) FE đã hiện banner lỗi crawl đúng từ trước. Đọc HoiDapView.vue/useChat.ts: khi SendMessage lỗi, placeholder bong bóng trả lời bị xoá (messages.value.splice), không hiện bong bóng trả lời giả; error/errorKind set đúng để sora-chat-error-card (render tách biệt khỏi danh sách messages) hiện đúng message thật.
+- Thêm 1 test trong useChat.spec.ts xác nhận messages chỉ còn đúng 1 message role user sau lỗi crawl. Không sửa code sản phẩm. 21/21 test pass.
+- Lane K3 hoàn tất 5/5 (K3-01, K3-03, K3-05: xác nhận giả thuyết sai + bổ sung test; K3-02, K3-04: fix code thật). Cả 2 lỗi UI trong bug report gốc (w3schools không crawl được, hiện JSON thô) đã xử lý xong.
+- Cập nhật `[[kien-truc-ky-thuat]]` (nối tiếp đoạn K3-03), `index.md`.
+- Nguồn: `.specify/specs/K3-05/{spec,plan,tasks}.md`, `evidence/testcases.md`.

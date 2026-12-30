@@ -1,6 +1,6 @@
 ---
 title: Kiến trúc & quy ước kỹ thuật
-date: 2026-12-28
+date: 2026-12-30
 tags: [kien-truc, wails, quy-uoc]
 sources: [cong-nghe.md]
 ---
@@ -351,7 +351,9 @@ Research cách ChatGPT browsing/Perplexity/Readwise-Pocket xử lý "fetch 1 tra
 
 **Lưu ý khi test**: `golang.org/x/net/html.Parse` rất lenient, hầu như không bao giờ trả lỗi thật với input hỏng — nhánh lỗi của `ExtractMarkdown` chỉ đảm bảo bằng thiết kế (bọc `fmt.Errorf`, không panic), khó demo bằng test thật.
 
-**Chọn vùng nội dung chính (`pickContentRoot`, từ `K-09`)**: ban đầu (`K-03`) chỉ tìm cứng thẻ đầu tiên khớp `main`→`article`→`body` — dễ bị đánh lừa nếu `article` đầu tiên tìm thấy lại là sidebar/nav dạng danh sách link. `K-09` thay bằng heuristic chấm điểm kiểu Readability (đơn giản hoá, không phải port đầy đủ Readability.js): `collectCandidates` gom mọi node tag `article`/`main`/`div`/`section`/`body` (bỏ qua subtree `skippedTags`); `contentScoreText(n)` duyệt đệ quy subtree tính `textLen` (tổng độ dài text của `p`/`li`/`h1`-`h6`) và `linkLen` (tổng độ dài text trong `a`); điểm mỗi candidate = `textLen - 2*linkLen`. Một sidebar dạng `<article><ul><li><a>...</a></li></ul></article>` có text vừa tính vào `textLen` (qua `li`) vừa tính vào `linkLen` (qua `a`) nên điểm luôn âm, trong khi `div` chứa đoạn văn thật (không có `a`) điểm dương cao — candidate điểm cao nhất thắng, fallback `<body>` nếu không candidate nào điểm dương. Không cần loại trừ `body` thủ công: vì `body` là superset chứa cả sidebar lẫn nội dung thật, điểm của nó luôn thấp hơn candidate con chỉ chứa nội dung thật (phần link trừ điểm kéo điểm `body` xuống dưới điểm `div`).
+**Chọn vùng nội dung chính (`pickContentRoot`, từ `K-09`, công thức điểm sửa lại ở `K3-02`)**: ban đầu (`K-03`) chỉ tìm cứng thẻ đầu tiên khớp `main`→`article`→`body` — dễ bị đánh lừa nếu `article` đầu tiên tìm thấy lại là sidebar/nav dạng danh sách link. `K-09` thay bằng heuristic chấm điểm kiểu Readability (đơn giản hoá, không phải port đầy đủ Readability.js): `collectCandidates` gom mọi node tag `article`/`main`/`div`/`section` (bỏ qua subtree `skippedTags`); `contentScoreText(n)` duyệt đệ quy subtree tính `textLen` (tổng độ dài text của `p`/`li`/`h1`-`h6`) và `linkLen` (tổng độ dài text trong `a`); điểm mỗi candidate = `textLen - linkLen`. Một sidebar dạng `<article><ul><li><a>...</a></li></ul></article>` có text vừa tính vào `textLen` (qua `li`) vừa tính vào `linkLen` (qua `a`, bằng nhau tuyệt đối vì không có text nào ngoài `a`) nên điểm luôn bằng 0, trong khi `div` chứa đoạn văn thật điểm dương — candidate điểm cao nhất thắng, fallback `<body>` (qua `findFirst`, không phải candidate được chấm điểm) nếu không candidate nào điểm dương.
+
+**Vì sao công thức ban đầu là `2*linkLen` nhưng đổi thành `linkLen` ở `K3-02`**: bug report thật (xem mục dưới) cho thấy hệ số `2x` quá nặng với trang tutorial/doc có nhiều link chéo *hợp lệ* ngay trong nội dung chính (vd "Try it Yourself" của w3schools) — nội dung thật bị phạt nặng tới mức thua một khối quảng cáo ngắn không link. Giảm xuống `1x` thì nội dung thật thắng, nhưng phát sinh vấn đề mới: bỏ `"body"` ra khỏi `candidateTags` cũng là một phần của fix — xem chi tiết ngay bên dưới (`K3-02`), đừng chỉ đọc đoạn này mà tưởng `body` vẫn được chấm điểm như candidate.
 
 ## Cache crawl theo URL + TTL trong `internal/webcrawl` (từ `K-04`)
 
@@ -360,6 +362,34 @@ Migration `0009_web_pages.sql`: bảng `web_pages(url PK, title, md_content, fet
 ## Ghép crawl URL vào SendMessage (từ `K-05`)
 
 `SendMessage` (`app.go`) thêm nhánh độc lập với `fileContextMsgs`: `webcrawl.ExtractURL(content)` phát hiện URL trong câu hỏi, `buildURLContextMessages` gọi `a.webcrawl.GetOrCrawl` (cache K-04, TTL `6*time.Hour`) với callback `crawlURL` (package-level var, swap trong test để tránh mock mạng/SSRF thật — cùng pattern `fetchClient` ở `K-02`). Nội dung trang bọc qua `analysis.BuildReferenceBlock` (A-07) y hệt cách file ngữ cảnh được bọc — tái dùng nguyên hàm, không sửa làn `A`. Lỗi crawl (timeout/SSRF/HTTP lỗi) làm `SendMessage` trả lỗi ngay, không gọi LLM — giống hành vi lỗi đã có của `buildFileContextMessages`/`X-02`. `urlContextMsgs` ghép vào `chatHistory` sau `fileContextMsgs`, cho phép câu hỏi có cả URL và file chọn sẵn cùng lúc, không nguồn nào loại trừ nguồn kia.
+
+### Xác nhận `ExtractURL` đã đúng với URL giữa câu tiếng Việt (từ `K3-01`)
+
+Bug report thực tế (trace qua `logs/llm.log`): hỏi `"Bạn có truy cập được trang https://www.w3schools.com/html/ không?"` model trả lời như chưa hề crawl. `K3-01` viết test tái hiện đúng nguyên văn câu này cộng vài case biên (query string trước dấu `?` kết câu, email không bị nhận nhầm) — **tất cả pass ngay, không sửa `detect.go`**. Kết luận: `ExtractURL` không phải nguyên nhân — nghi vấn chuyển sang bước fetch/extract thật của `w3schools.com` và điều tra tiếp ở `K3-02`.
+
+### Root cause thật + fix: `pickContentRoot` chọn sai vùng nội dung trên trang nhiều link chéo (từ `K3-02`)
+
+Fetch thật `https://www.w3schools.com/html/` qua `Fetch`/`ExtractMarkdown` (môi trường implement có mạng ra ngoài) xác nhận: **HTTP 200, không bị chặn**, **vượt ngưỡng `K-08`** (452 ký tự, trên 200) — nên không có lỗi nào được báo, nhưng nội dung trích ra là khối quảng cáo "Tạo tài khoản W3Schools" (`div.ws-hide-on-logged-in`, điểm `394`) thay vì bài học HTML thật (`div#main`, 1599 ký tự text nhưng 742 ký tự nằm trong các link "Try it Yourself"/link bài liên quan — với công thức cũ `2*linkLen` chỉ còn điểm `115`, thua khối quảng cáo). Đây là **gốc rễ thật** của bug người dùng gặp: model nhận ngữ cảnh vô nghĩa (nội dung quảng cáo) nên trả lời như không biết gì về trang.
+
+Fix 2 phần trong `pickContentRoot`/`contentScoreText`:
+
+1. Giảm hệ số phạt link từ `2*linkLen` xuống `linkLen` (1x) — nội dung thật của trang tutorial/doc có nhiều link chéo hợp lệ không còn bị phạt quá tay.
+2. **Bỏ `"body"` khỏi `candidateTags`** — phát sinh khi chạy test sau bước 1: với công thức nhẹ hơn, `body` (luôn là superset mọi candidate khác, cộng dồn toàn bộ `textLen`/`linkLen` của trang) dễ hoà điểm hoặc thắng một candidate con cụ thể chỉ vì cộng thêm nội dung không liên quan (quảng cáo, sidebar điểm ~0) vào tổng — việc dùng `body` làm fallback cuối (qua `findFirst`, không qua chấm điểm) đã đủ xử lý trường hợp không có candidate nào điểm dương, không cần nó tham gia so điểm.
+
+Xác nhận lại bằng fetch thật sau khi sửa: nội dung trích ra đúng là bài học HTML ("Learning by Examples", "Try it Yourself", "HTML Examples"...), không còn quảng cáo. Test mới `TestExtractMarkdown_NoiDungThatNhieuLinkCheo` tái hiện tình huống lỗi (khối nội dung dài nhiều link chéo vs. khối quảng cáo ngắn không link); toàn bộ test cũ của `K-09` (gồm `TestExtractMarkdown_KhongBiSidebarDanhLua`) vẫn pass không hồi quy.
+
+Hướng điều tra tiếp theo (chưa làm): `K3-04` (unwrap JSON lồng khi model tự bọc 2 lớp) — xem `K3-03` ngay dưới đây để biết vì sao đường xử lý lỗi crawl **không** còn nằm trong danh sách cần điều tra.
+
+### Xác nhận đường xử lý lỗi `SendMessage` đã đúng từ trước, không bị im lặng (từ `K3-03`)
+
+Giả thuyết ban đầu của lane `K3` ("lỗi crawl bị nuốt im lặng, khiến model tự bịa câu trả lời") **sai** — `K3-02` đã cho thấy nguyên nhân thật là chọn sai nội dung (crawl không hề lỗi), không phải lỗi bị nuốt. `K3-03` xác nhận lại bằng test (không sửa code chính, chỉ lấp lỗ hổng coverage thật tìm được):
+
+- **BE** (`K-05`): `buildURLContextMessages` bọc lỗi crawl bằng `fmt.Errorf("lấy nội dung trang %q thất bại: %w", ...)`, `SendMessage` trả lỗi ngay, không gọi LLM — đã có test `TestSendMessageWithURL_CrawlLoi_TraLoiRoRang` từ lúc làm `K-05`. `K3-03` phát hiện tổ hợp **chưa có test**: câu hỏi vừa có URL lỗi vừa có file đính kèm hợp lệ — thêm `TestSendMessageWithURLLoiVaFile_KhongAmThamBoQua` xác nhận lỗi crawl vẫn chặn toàn bộ `SendMessage`, không âm thầm bỏ qua URL để trả lời chỉ dựa vào file.
+- **FE** (`X-02`): `useChat.ts` bắt mọi lỗi IPC (gồm lỗi crawl) vào `error`/`errorKind` qua đúng 1 nhánh `catch` chung (dòng 153-156), không có xử lý riêng/loại trừ nào cho lỗi crawl; `HoiDapView.vue` (dòng 344-349) truyền `:message="chatError"` (nội dung lỗi thật) vào `sora-chat-error-card`, không phải message mặc định của component. Thêm test `useChat.spec.ts` mô phỏng đúng dạng message lỗi crawl thật — xác nhận hiển thị đúng.
+
+**Kết luận**: không có code nào cần sửa cho `K3-03`.
+
+`K3-05` xác nhận đúng dự đoán trên: FE đã đáp ứng từ trước, không cần viết UI mới. Khi `SendMessage` lỗi, `useChat.ts` xoá placeholder bong bóng trả lời đang chờ (`messages.value.splice`, không để lại bong bóng trả lời giả) rồi set `error`/`errorKind`; `sora-chat-error-card` render tách biệt khỏi danh sách `messages` nên không lẫn với luồng trả lời bình thường. Thêm 1 test xác nhận (`messages` chỉ còn đúng 1 message `role: user` sau lỗi crawl) — đóng lane `K3` (5/5 hạng mục), không sửa code sản phẩm.
 
 ## Báo lỗi rõ ràng khi crawl trang không đủ nội dung (từ `K-08`)
 
@@ -461,6 +491,8 @@ Với `T-07`, làn `T` đã **hoàn tất toàn bộ `T-01`→`T-07`**. Giới h
 - **Đã xoá** `fileMarkerRe`/`extractGeneratedFile` (regex riêng ở `app.go`) — thay bằng gọi thẳng `history.ParseMessageContent`/`SerializeMessageContent` (đã có từ `V2-01`, đọc được cả JSON mới lẫn marker cũ) ở cả `SendMessage` (lưu DB) lẫn `App.GetConversation` (đọc lại) — một nguồn đọc/ghi duy nhất, không còn 2 nơi tự đoán định dạng.
 - `app.go` thêm 2 helper nhỏ dùng ở cả `SendMessage`/`GetConversation`: `joinTextBlocks(blocks) string` (nối các block `text` bằng `"\n\n"`, dùng làm `Content` hiển thị — tương thích ngược cho FE chưa đổi) và `firstFileBlock(blocks) *types.GeneratedFile` (lấy block `file` đầu tiên).
 - Nội dung lưu trong cột `content` của DB giờ **luôn là JSON mảng block** (kể cả câu trả lời thường, 1 block `text` duy nhất) — không còn lưu raw text kèm marker như `V-06`. Dữ liệu cũ (plain string, marker cũ) vẫn đọc đúng qua `ParseMessageContent`, không cần di trú.
+
+**Unwrap JSON lồng khi model tự bọc 2 lớp (từ `K3-04`)**: bug report thật (lane `K3`, xem mục "Lộ trình v3" phía dưới) cho thấy một số model yếu (vd `google/gemma-4-e2b` qua LM Studio) đôi khi trả đúng cấu trúc ngoài hợp lệ (1 block `text`) nhưng `Content` của block đó lại là **1 khối fenced JSON mảng block khác** (model nhầm lẫn giữa hướng dẫn format và nội dung cần trả lời, tự bọc output 2 lần). `ParseMessageContent` trước `K3-04` chỉ unwrap đúng 1 lớp nên hiện nguyên văn JSON/fence lồng ra UI. Fix: tách helper `tryParseBlocks(s) ([]MessageBlock, bool)` (logic parse 1 lớp cũ, tái dùng cho cả lớp ngoài lẫn vòng lặp unwrap) + `isRealBlock(inner)` (chặn trường hợp JSON hợp lệ nhưng không đúng cấu trúc `MessageBlock`, vd `[1,2,3]` hay thiếu field `type` — `json.Unmarshal` vẫn "thành công" với `Type`/`Content` rỗng do field không khớp bị bỏ qua, phải tự kiểm `Type != ""`). `ParseMessageContent` sau khi parse lớp ngoài, lặp tối đa `maxUnwrapDepth = 3` lần: chỉ tiếp tục unwrap khi kết quả hiện tại là **đúng 1 block `text`** (nhiều block → dừng ngay, tránh phá nội dung thật mà model tình cờ trả đúng nhiều block) và `Content` của nó parse tiếp được thành block hợp lệ.
 
 ### `PG-01` — `GetConversation` đổi hẳn sang phân trang (breaking IPC change)
 

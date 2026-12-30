@@ -80,12 +80,18 @@ func extractBlocks(n *html.Node, blocks *[]string) {
 }
 
 // candidateTags là các thẻ có thể là vùng nội dung chính — ứng viên cho pickContentRoot (K-09).
-var candidateTags = map[string]bool{"article": true, "main": true, "div": true, "section": true, "body": true}
+// Không gồm "body" (K3-02): body luôn là superset của mọi candidate khác, nên với công thức điểm
+// nhẹ hơn (1x link) nó dễ hoà/thắng candidate con cụ thể chỉ vì cộng dồn thêm nội dung không liên
+// quan (vd quảng cáo) — "body" chỉ dùng làm fallback cuối cùng khi không có candidate nào điểm
+// dương, xem nhánh fallback trong pickContentRoot.
+var candidateTags = map[string]bool{"article": true, "main": true, "div": true, "section": true}
 
 // contentScoreText duyệt đệ quy subtree của n (bỏ qua skippedTags), trả về tổng độ dài text của
 // các thẻ mang nội dung thật (p/li/h1-h6) và tổng độ dài text nằm trong thẻ a (K-09) — dùng để
-// chấm điểm candidate: textLen - 2*linkLen. Một khối toàn link (sidebar/nav dạng danh sách link)
-// có text vừa tính vào textLen (qua li) vừa tính vào linkLen (qua a) nên điểm luôn âm.
+// chấm điểm candidate: textLen - linkLen (K3-02, trước là 2*linkLen — quá nặng, khiến nội dung
+// chính của trang tutorial/doc có nhiều liên kết chéo hợp lệ (vd w3schools) bị vùi dưới một khối
+// quảng cáo ngắn không link). Một khối toàn link (sidebar/nav dạng danh sách link, text nằm trọn
+// trong <a>) có textLen == linkLen nên điểm bằng 0 — vẫn luôn thua nội dung thật có điểm dương.
 func contentScoreText(n *html.Node) (textLen, linkLen int) {
 	if n.Type == html.ElementNode {
 		if skippedTags[n.Data] {
@@ -132,7 +138,7 @@ func pickContentRoot(doc *html.Node) *html.Node {
 	bestScore := 0
 	for _, c := range candidates {
 		textLen, linkLen := contentScoreText(c)
-		score := textLen - 2*linkLen
+		score := textLen - linkLen
 		if best == nil || score > bestScore {
 			best = c
 			bestScore = score

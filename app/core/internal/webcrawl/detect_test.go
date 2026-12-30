@@ -50,3 +50,20 @@ func TestExtractURL_TrongNgoacKep(t *testing.T) {
 		t.Fatalf("got (%q, %v)", url, ok)
 	}
 }
+
+// TestExtractURL_CauHoiNguoiDungBaoLoi tái hiện đúng nguyên văn câu hỏi người dùng báo lỗi
+// (K3-01): "AI trả lời như không crawl được trang" — xác nhận ExtractURL vẫn nhận đúng URL dù
+// nằm giữa câu tiếng Việt và theo ngay sau là dấu "?" kết câu.
+func TestExtractURL_CauHoiNguoiDungBaoLoi(t *testing.T) {
+	url, ok := ExtractURL("Bạn có truy cập được trang https://www.w3schools.com/html/ không?")
+	if !ok || url != "https://www.w3schools.com/html/" {
+		t.Fatalf("got (%q, %v)", url, ok)
+	}
+}
+
+func TestExtractURL_QueryStringTruocDauCauHoi(t *testing.T) {
+	url, ok := ExtractURL("Xem trang https://example.com/search?x=1&y=2 có đúng không?")
+	if !ok || url != "https://example.com/search?x=1&y=2" {
+		t.Fatalf("got (%q, %v)", url, ok)
+	}
+}
