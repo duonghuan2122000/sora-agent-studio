@@ -278,30 +278,6 @@ describe('HoiDapView', () => {
     expect(wrapper.findAll('.sora-chat-bubble')).toHaveLength(2)
   })
 
-  it('ẩn panel "Chỉ số nổi bật" mặc định và toggle được qua nút header', async () => {
-    const wrapper = mount(HoiDapView)
-
-    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
-
-    const toggle = wrapper.find('.sora-hoi-dap__insight-toggle')
-    await toggle.trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
-
-    await toggle.trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
-  })
-
-  it('hiện panel "Chỉ số nổi bật" khi bấm link trong câu trả lời', async () => {
-    const reply: Message = { id: 2, conversationId: 9, role: 'assistant', content: 'Chào bạn!', createdAt: 'x' }
-    sendMessageMock.mockResolvedValue({ message: reply, contextUsage: { used: 1, total: 8192 } })
-    const wrapper = mount(HoiDapView)
-    await askQuestion(wrapper, 'Xin chào')
-
-    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(false)
-    await wrapper.find('.sora-hoi-dap__insight-link').trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight').exists()).toBe(true)
-  })
-
   it('hiện overlay khi kéo file thật vào khung chat, ẩn và không phát gì khi kéo ra mà không thả', async () => {
     const wrapper = mount(HoiDapView)
     const body = wrapper.find('.sora-hoi-dap__body')
@@ -638,29 +614,6 @@ describe('HoiDapView', () => {
     expect(block.element.tagName).toBe('PRE')
   })
 
-  it('panel file và panel chỉ số nổi bật dùng chung 1 khu vực, mở cái này tự đóng cái kia (V-05)', async () => {
-    getOrConvertMock.mockResolvedValue('## Tiêu đề')
-    const wrapper = mount(HoiDapView)
-
-    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
-    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
-    await wrapper.vm.$nextTick()
-    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
-    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
-
-    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('bao-cao.md')
-
-    await askQuestion(wrapper, 'câu hỏi khác để có bong bóng cuối hiện nút chỉ số nổi bật')
-    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('Chỉ số nổi bật')
-    expect(wrapper.findAll('.sora-hoi-dap__insight')).toHaveLength(1)
-
-    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
-    expect(wrapper.find('.sora-hoi-dap__insight-title').text()).toBe('bao-cao.md')
-    expect(wrapper.findAll('.sora-hoi-dap__insight')).toHaveLength(1)
-  })
-
   it('khối markdownFile bị lỗi convert vẫn hiện trực tiếp trong bong bóng, không ẩn sau file chip (V-05)', async () => {
     getOrConvertMock.mockRejectedValue(new Error('lỗi đọc file'))
     const wrapper = mount(HoiDapView)
@@ -778,9 +731,14 @@ describe('HoiDapView', () => {
   })
 
   it('kéo handle resize panel bên phải → width đổi đúng theo chiều kéo, giữ qua lần mở panel khác trong phiên (V-07)', async () => {
+    getOrConvertMock.mockResolvedValue('## Tiêu đề')
     const wrapper = mount(HoiDapView)
-    await flushPromises()
-    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
+    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
 
     const aside = wrapper.find('.sora-hoi-dap__insight')
     expect((aside.element as HTMLElement).style.width).toBe('300px')
@@ -796,14 +754,19 @@ describe('HoiDapView', () => {
 
     // đóng rồi mở lại panel khác trong cùng phiên → vẫn giữ width đã chỉnh
     await wrapper.find('.sora-hoi-dap__insight-close').trigger('click')
-    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
     expect((wrapper.find('.sora-hoi-dap__insight').element as HTMLElement).style.width).toBe('400px')
   })
 
   it('kéo handle vượt quá giới hạn → width dừng lại đúng min/max, không vượt (V-07)', async () => {
+    getOrConvertMock.mockResolvedValue('## Tiêu đề')
     const wrapper = mount(HoiDapView)
-    await flushPromises()
-    await wrapper.find('.sora-hoi-dap__insight-toggle').trigger('click')
+    emit(FILE_PARSING_STARTED, { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' })
+    emit(FILE_PARSING_DONE, { file: { id: 5, path: 'bao-cao.xlsx', name: 'bao-cao.xlsx', fileType: 'xlsx', createdAt: '' } })
+    await wrapper.vm.$nextTick()
+    await wrapper.find('.sora-hoi-dap__file-context-select select').setValue('5')
+    await askQuestion(wrapper, 'xem nội dung file này dưới dạng markdown')
+    await wrapper.find('.sora-hoi-dap__file-chip-trigger').trigger('click')
 
     await wrapper.find('.sora-hoi-dap__insight-resize-handle').trigger('mousedown', { clientX: 1000 })
     // kéo mạnh sang trái (clientX giảm) → rộng ra, chặn ở max

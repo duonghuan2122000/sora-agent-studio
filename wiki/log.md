@@ -511,3 +511,14 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (mục riêng `PG-02`, chốt làn `PG` ✅ toàn bộ) và `[[man-hinh-hoi-dap-cai-dat]]`.
 - `docs/lo-trinh-v2.md` đánh `✅ PG-02`.
 - Nguồn: `.specify/specs/PG-02/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | RM-01: Gỡ bỏ toàn bộ tính năng Chỉ số nổi bật
+- Xóa BE: `AnalyzeHighlights` (`app.go`), `internal/analysis/highlight.go` + test, type `HighlightCard`/`HighlightResult`.
+- Xóa FE: `useHighlights.ts`/`.spec.ts`, `useInsightPanel.ts`, mirror type `shared/types.ts`.
+- `HoiDapView.vue`: panel bên phải (`aside.sora-hoi-dap__insight`, V-05/V-07) trước dùng chung 2 chế độ (xem file / chỉ số nổi bật) qua `v-if="insightVisible || filePanelIndex !== null"`, nay rút gọn còn đúng 1 nhánh `v-if="filePanelIndex !== null"` (chỉ xem file); xóa nút header + nút "Xem chỉ số nổi bật →"; xóa CSS orphan liên quan.
+- Test resize panel (V-07) trong `HoiDapView.spec.ts` đổi cách mở panel sang qua file chip (nút toggle highlight đã gỡ) — hành vi resize không đổi; xóa 3 test riêng của tính năng highlight.
+- `go build`/`go test` (trừ main package — giới hạn GTK3 đã biết) qua; `vitest run` 161/161, `vue-tsc`/`eslint` sạch.
+- **Mâu thuẫn đã đánh dấu**: các trang wiki cũ mô tả A-06/M-04 như tính năng đang hoạt động (`nghiep-vu-cot-loi.md`, `kien-truc-ky-thuat.md`, `man-hinh-hoi-dap-cai-dat.md`, `lo-trinh-va-lan.md`) — đã sửa thành "ĐÃ GỠ BỎ ở RM-01", giữ đoạn lịch sử ở dạng ghi chú `>` để không mất ngữ cảnh quyết định cũ. `wails-v3-migration.md` và `prototype-ui.md` là ghi chép tại thời điểm migration/prototype cũ, không sửa (đúng lịch sử lúc đó).
+- Khép làn `RM` (chỉ có RM-01) — ✅ toàn bộ.
+- `docs/lo-trinh-v2.md` đánh `✅ RM-01`.
+- Nguồn: `.specify/specs/RM-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.

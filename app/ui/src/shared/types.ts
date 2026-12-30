@@ -135,21 +135,6 @@ export interface FileRecord {
   createdAt: string;
 }
 
-/**
- * HighlightCard là một chỉ số nổi bật trong panel "Chỉ số nổi bật" (A-06), ví dụ
- * {label: "Doanh thu Q4", value: "4.82 tỷ ₫", note: "↑ 12.4% so với Q3"}.
- */
-export interface HighlightCard {
-  label: string;
-  value: string;
-  note: string;
-}
-
-/** HighlightResult là kết quả IPC AnalyzeHighlights (A-06). */
-export interface HighlightResult {
-  cards: HighlightCard[];
-}
-
 /** Trạng thái của một bước trong ProcessingStepEvent (A-05). */
 export type ProcessingStepStatus = "doing" | "done" | "pending";
 

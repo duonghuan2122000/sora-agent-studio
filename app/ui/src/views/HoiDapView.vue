@@ -14,44 +14,26 @@ import SoraMarkdownPreview from '../components/sora-markdown-preview/sora-markdo
 import SoraTabs, { type SoraTabItem } from '../components/sora-tabs/sora-tabs.vue'
 import SoraSpinner from '../components/sora-spinner/sora-spinner.vue'
 import ProcessingSteps from '../components/ProcessingSteps.vue'
-import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
 import { useChat } from '../composables/useChat'
 import { useSessionFiles } from '../composables/useSessionFiles'
-import { useHighlights } from '../composables/useHighlights'
 import { useConnections } from '../composables/useConnections'
 import { useConversationHistory } from '../composables/useConversationHistory'
 import { ExportMarkdownFile, ExportMarkdownContent, SelectFiles } from '../../bindings/sora-agent-studio/core/app'
 import { BLOCK_TYPE_FILE, BLOCK_TYPE_TEXT, type MessageBlock } from '../shared/types'
 import type { ChatMessage } from '../composables/useChat'
 
-const { visible: insightVisible, toggle: toggleInsight, hide: hideInsight, show: showInsight } = useInsightPanel()
-
 // F-06: file thật nạp qua IPC UploadFile, trạng thái đi theo event file:parsing-started/-done
 const { files: sessionFiles, uploadFiles, uploadFilePaths } = useSessionFiles()
 
-// A-06: chỉ số nổi bật thật cho file Excel mới nhất đã nạp xong trong phiên, thay số mock
-const { cards: highlightCards, loading: highlightsLoading, error: highlightsError, analyze: analyzeHighlights } =
-  useHighlights()
-
-function excelFile() {
-  return [...sessionFiles.value].reverse().find((f) => f.ext === 'XLSX' && f.status === 'done')
-}
-
-function refreshHighlights() {
-  const file = excelFile()
-  if (file) analyzeHighlights(file.id)
-}
-
-// V-05: panel bên phải dùng chung giữa "Chỉ số nổi bật" và nội dung file markdown (chip trong
-// bong bóng chat) — chỉ 1 trong 2 mở tại một thời điểm. `filePanelIndex` = index trong `messages`
+// V-05: panel bên phải hiện nội dung file markdown (chip trong bong bóng chat, RM-01 — đã gỡ
+// tính năng "Chỉ số nổi bật" từng dùng chung panel này). `filePanelIndex` = index trong `messages`
 // của message đang mở (null = không mở panel file); `filePanelBlockIndex` = index của block
 // "file" trong message đó (V2-03, null khi là khối markdownFile — không đi qua blocks).
 const filePanelIndex = ref<number | null>(null)
 const filePanelBlockIndex = ref<number | null>(null)
 
 function openFilePanel(i: number, blockIndex: number | null = null) {
-  hideInsight()
   filePanelIndex.value = i
   filePanelBlockIndex.value = blockIndex
 }
@@ -106,19 +88,6 @@ function filePanelContent(): string {
   if (m.markdownFile) return m.markdownFile.content
   if (filePanelBlockIndex.value === null) return ''
   return messageBlocks(m)[filePanelBlockIndex.value]?.content ?? ''
-}
-
-function showInsightPanel() {
-  filePanelIndex.value = null
-  showInsight()
-  refreshHighlights()
-}
-
-function toggleInsightPanel() {
-  const wasVisible = insightVisible.value
-  filePanelIndex.value = null
-  toggleInsight()
-  if (!wasVisible) refreshHighlights()
 }
 
 // M-08: gửi/nhận câu hỏi tự do qua IPC thật, thay mock của M-01
@@ -288,14 +257,6 @@ function onModelSelect(id: string) {
       <header class="sora-hoi-dap__header">
         <div class="sora-hoi-dap__title">{{ conversationTitle }}</div>
         <context-usage-badge class="sora-hoi-dap__context-usage" :used="contextUsage.used" :total="contextUsage.total" />
-        <button
-          type="button"
-          class="sora-hoi-dap__insight-toggle"
-          :class="{ 'sora-hoi-dap__insight-toggle--active': insightVisible }"
-          @click="toggleInsightPanel"
-        >
-          Chỉ số nổi bật
-        </button>
         <sora-select
           class="sora-hoi-dap__model-select"
           aria-label="Chọn model AI"
@@ -378,14 +339,6 @@ function onModelSelect(id: string) {
               />
               <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ m.crawledPage.content }}</pre>
             </template>
-            <button
-              v-if="m.role === 'assistant' && !m.markdownFile && i === messages.length - 1"
-              type="button"
-              class="sora-hoi-dap__insight-link"
-              @click="showInsightPanel"
-            >
-              Xem chỉ số nổi bật →
-            </button>
           </sora-chat-bubble>
           <ProcessingSteps v-if="sending" :steps="processingSteps" />
           <sora-chat-error-card
@@ -397,7 +350,7 @@ function onModelSelect(id: string) {
         </div>
 
         <aside
-          v-if="insightVisible || filePanelIndex !== null"
+          v-if="filePanelIndex !== null"
           class="sora-hoi-dap__insight"
           :style="{ width: `${insightWidth}px` }"
         >
@@ -405,67 +358,26 @@ function onModelSelect(id: string) {
             class="sora-hoi-dap__insight-resize-handle"
             @mousedown="startInsightResize"
           />
-          <template v-if="filePanelIndex !== null">
-            <div class="sora-hoi-dap__insight-header">
-              <div class="sora-hoi-dap__insight-title">{{ filePanelTitle() }}</div>
-              <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="closeFilePanel">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <sora-tabs
-              class="sora-hoi-dap__markdown-tabs"
-              :items="markdownViewTabs"
-              :active-key="markdownViewMode(filePanelIndex)"
-              @update:active-key="markdownViewModes[filePanelIndex] = $event"
-            />
-            <sora-markdown-preview
-              v-if="markdownViewMode(filePanelIndex) === 'preview'"
-              class="sora-hoi-dap__markdown-block"
-              :source="filePanelContent()"
-            />
-            <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ filePanelContent() }}</pre>
-          </template>
-          <template v-else>
-            <div class="sora-hoi-dap__insight-header">
-              <div class="sora-hoi-dap__insight-title">Chỉ số nổi bật</div>
-              <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="hideInsight">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M18 6 6 18M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-            <div class="sora-hoi-dap__insight-meta">
-              <span class="sora-hoi-dap__insight-auto">AI tự động tạo</span>
-              <button
-                type="button"
-                class="sora-hoi-dap__insight-refresh"
-                :disabled="highlightsLoading"
-                @click="refreshHighlights"
-              >
-                Phân tích lại
-              </button>
-            </div>
-            <div v-if="highlightsLoading" class="sora-hoi-dap__insight-card">Đang phân tích...</div>
-            <template v-else-if="highlightsError">
-              <div class="sora-hoi-dap__chat-error">{{ highlightsError }}</div>
-            </template>
-            <div v-else-if="highlightCards.length === 0" class="sora-hoi-dap__insight-card">
-              Chưa có file Excel nào trong phiên để phân tích.
-            </div>
-            <template v-else>
-              <div v-for="(card, ci) in highlightCards" :key="ci" class="sora-hoi-dap__insight-card">
-                <div class="sora-hoi-dap__insight-card-label">{{ card.label }}</div>
-                <div class="sora-hoi-dap__insight-card-value">{{ card.value }}</div>
-                <div v-if="card.note" class="sora-hoi-dap__insight-card-delta">{{ card.note }}</div>
-              </div>
-            </template>
-            <div v-if="excelFile()" class="sora-hoi-dap__insight-card">
-              <div class="sora-hoi-dap__insight-card-label">Nguồn dữ liệu</div>
-              <sora-file-chip :name="excelFile()!.name" :ext="excelFile()!.ext" :removable="false" />
-            </div>
-          </template>
+          <div class="sora-hoi-dap__insight-header">
+            <div class="sora-hoi-dap__insight-title">{{ filePanelTitle() }}</div>
+            <button type="button" aria-label="Đóng" class="sora-hoi-dap__insight-close" @click="closeFilePanel">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <sora-tabs
+            class="sora-hoi-dap__markdown-tabs"
+            :items="markdownViewTabs"
+            :active-key="markdownViewMode(filePanelIndex)"
+            @update:active-key="markdownViewModes[filePanelIndex] = $event"
+          />
+          <sora-markdown-preview
+            v-if="markdownViewMode(filePanelIndex) === 'preview'"
+            class="sora-hoi-dap__markdown-block"
+            :source="filePanelContent()"
+          />
+          <pre v-else class="sora-hoi-dap__markdown-block sora-hoi-dap__markdown-block--source">{{ filePanelContent() }}</pre>
         </aside>
       </div>
 
@@ -639,27 +551,6 @@ function onModelSelect(id: string) {
   }
 }
 
-.sora-hoi-dap__insight-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 11px;
-  border: 1px solid v.$color-border;
-  border-radius: v.$radius-md;
-  background: #fff;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: v.$color-text-muted;
-  cursor: pointer;
-
-  &--active {
-    border-color: v.$color-accent;
-    background: v.$color-accent-soft;
-    color: v.$color-accent;
-  }
-}
-
 .sora-hoi-dap__file-chip-trigger {
   display: block;
   border: none;
@@ -731,71 +622,6 @@ function onModelSelect(id: string) {
   background: transparent;
   color: v.$color-text-muted;
   cursor: pointer;
-}
-
-.sora-hoi-dap__insight-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.sora-hoi-dap__insight-auto {
-  font-size: 11.5px;
-  color: v.$color-text-muted;
-}
-
-.sora-hoi-dap__insight-refresh {
-  padding: 4px 8px;
-  border: 1px solid v.$color-border;
-  border-radius: v.$radius-sm;
-  background: #fff;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  color: v.$color-text-muted;
-  cursor: pointer;
-}
-
-.sora-hoi-dap__insight-card {
-  background: #fff;
-  border: 1px solid v.$color-border;
-  border-radius: v.$radius-lg;
-  padding: v.$space-6;
-}
-
-.sora-hoi-dap__insight-card-label {
-  font-size: 12.5px;
-  color: v.$color-text-muted;
-  margin-bottom: 4px;
-}
-
-.sora-hoi-dap__insight-card-value {
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.sora-hoi-dap__insight-card-delta {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: v.$color-accent;
-  margin-top: 4px;
-}
-
-.sora-hoi-dap__insight-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: v.$space-4;
-  height: 70px;
-}
-
-.sora-hoi-dap__insight-bar {
-  flex: 1;
-  background: v.$color-accent-soft;
-  border-radius: 4px 4px 0 0;
-
-  &--danger {
-    background: v.$color-danger;
-  }
 }
 
 .sora-hoi-dap__input-bar {
