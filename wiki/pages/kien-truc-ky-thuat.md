@@ -383,6 +383,12 @@ Trong `SendMessage`, ngay sau khi có `clean` (nội dung text cuối cùng, đ�
 
 **Giới hạn quan trọng, chưa làm**: `beeep.Notify` không có API click callback cross-platform (fire-and-forget). `OnClick` có logic đúng + unit test, nhưng **main.go chưa nối nó với một click thật** trên notification OS thật — cần API riêng từng nền tảng (D-Bus action trên Linux, Toast Activation COM trên Windows, `NSUserNotificationCenter` delegate macOS) và desktop thật để verify (một số desktop environment không kích hoạt action khi click thân thông báo) — không làm được trong môi trường cloud (cùng loại giới hạn đã chấp nhận ở `X-03`). Hệ quả: `events.FocusConversation`/`FOCUS_CONVERSATION` (payload `FocusConversationEvent{ConversationID}`) đã **chốt hợp đồng** cho `T-06` dùng (`(hđ)` trong bảng phụ thuộc), nhưng **chưa có nơi nào thật sự phát event này** — cần nối khi có máy thật.
 
+## FE tự focus đúng hội thoại khi nhận FOCUS_CONVERSATION (từ `T-06`)
+
+`useFocusConversation()` (`app/ui/src/composables/useFocusConversation.ts`) đăng ký `Events.On(FOCUS_CONVERSATION, ...)`, khi nhận gọi `openFromHistory(payload.conversationId)` — **tái dùng nguyên** cơ chế `pendingConversationId`/`pendingNonce` đã có từ `R-15` cho "Lịch sử hội thoại" (không tạo luồng mở hội thoại song song mới: `HoiDapView` đã watch sẵn `pendingNonce` để `loadConversation`), rồi `router.push('/hoi-dap')` nếu đang ở màn khác. Gọi trong `AppShell.vue` (mounted toàn cục, cùng vị trí với `useConversationHistory`/`useAppUpdate`) để đúng FR "lắng nghe suốt vòng đời ứng dụng, không phụ thuộc màn đang mở".
+
+Vì `T-05` chưa nối `OnClick` với một click thật trên OS notification (xem mục `T-05` ở trên), `FOCUS_CONVERSATION` hiện **chưa có nơi nào phát thật** ngoài test — `useFocusConversation` đã sẵn sàng và sẽ tự chạy đúng ngay khi `T-05` nối xong click thật, không cần sửa gì thêm ở composable này.
+
 ## Log request/response gửi LLM (từ `L-01`)
 
 `internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).
