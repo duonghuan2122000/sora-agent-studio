@@ -215,6 +215,31 @@ func TestSendMessageNotifierTatTuyChon(t *testing.T) {
 	}
 }
 
+// TestExtractCrawledMarkdown_SpaRong_BaoLoiRoRang (K-08): HTML thô kiểu SPA (chỉ có khung div
+// rỗng, nội dung thật render bằng JS phía client) phải báo lỗi rõ ràng, không coi là thành công
+// với nội dung gần rỗng.
+func TestExtractCrawledMarkdown_SpaRong_BaoLoiRoRang(t *testing.T) {
+	spaHTML := []byte(`<html><head><title>App</title></head><body><div id="root"></div></body></html>`)
+	title, md, err := extractCrawledMarkdown(spaHTML)
+	if err == nil {
+		t.Fatalf("expected lỗi cho HTML dạng SPA rỗng, got title=%q md=%q", title, md)
+	}
+}
+
+// TestExtractCrawledMarkdown_BaiVietBinhThuong_VanThanhCong (K-08): bài viết có nội dung tĩnh đủ
+// dài vẫn crawl thành công như trước, không bị ngưỡng mới ảnh hưởng.
+func TestExtractCrawledMarkdown_BaiVietBinhThuong_VanThanhCong(t *testing.T) {
+	longParagraph := strings.Repeat("Đây là một đoạn văn bản dài đủ để vượt qua ngưỡng tối thiểu. ", 5)
+	html := `<html><head><title>Bài viết</title></head><body><article><p>` + longParagraph + `</p></article></body></html>`
+	title, md, err := extractCrawledMarkdown([]byte(html))
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if title != "Bài viết" || md == "" {
+		t.Fatalf("got title=%q md=%q", title, md)
+	}
+}
+
 // TestPreviewTextCatNganTheoRune (T-04): preview không vỡ ký tự UTF-8 đa byte.
 func TestPreviewTextCatNganTheoRune(t *testing.T) {
 	if got := previewText("ngắn", 120); got != "ngắn" {
