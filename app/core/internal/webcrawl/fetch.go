@@ -15,6 +15,12 @@ const (
 	fetchTimeout = 10 * time.Second
 	// shortcut: 5MB đủ cho hầu hết trang bài viết/blog; trang quá lớn sẽ báo lỗi thay vì đọc hết.
 	maxBodySize = 5 * 1024 * 1024
+
+	// userAgent giống trình duyệt thật (K-07) — nhiều site chặn thẳng User-Agent mặc định của Go
+	// ("Go-http-client/1.1") bằng 403, dù không có logic chống bot nào khác.
+	userAgent      = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+	acceptHeader   = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+	acceptLanguage = "vi,en;q=0.9"
 )
 
 // FetchResult là nội dung thô tải về từ một URL.
@@ -76,6 +82,9 @@ func Fetch(ctx context.Context, rawURL string) (FetchResult, error) {
 	if err != nil {
 		return FetchResult{}, fmt.Errorf("webcrawl: dựng request thất bại: %w", err)
 	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", acceptHeader)
+	req.Header.Set("Accept-Language", acceptLanguage)
 
 	resp, err := fetchClient.Do(req)
 	if err != nil {

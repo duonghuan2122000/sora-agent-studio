@@ -339,6 +339,12 @@ Khởi tạo package mới `internal/webcrawl` (làn `K` — Crawl URL trong `do
 
 **Quy ước test cho pattern này**: `httptest.Server` luôn bind ở `127.0.0.1` (loopback), nên gọi `Fetch` qua client SSRF-guard thật với URL của `httptest.Server` chính là cách test "chặn SSRF" tự nhiên nhất (không cần mock riêng). Để test các hành vi khác (đọc nội dung, giới hạn kích thước) cần dùng `httptest.Server`, phải tạm thay package-level `var fetchClient` bằng client không có `safeDialContext` trong lúc test đó (xem `withPlainClient` trong `fetch_test.go`).
 
+### Set `User-Agent` giống trình duyệt thật (từ `K-07`) — fix crawl bị chặn 403
+
+`Fetch` ban đầu không set header gì, nên Go gửi `User-Agent: Go-http-client/1.1` mặc định — **đã xác nhận thực tế** nhiều site (Wikipedia, ...) chặn thẳng request này bằng `403`, dù không có logic chống bot nào phức tạp khác (đây là nguyên nhân chính khiến người dùng thấy "crawl không hoạt động"). `K-07` thêm 3 header cố định trước khi gọi `fetchClient.Do(req)`: `User-Agent` (chuỗi Chrome/Windows bản mới), `Accept` (ưu tiên HTML), `Accept-Language`. Khai báo hằng số package-level (`userAgent`, `acceptHeader`, `acceptLanguage`) — không cấu hình được qua setting vì không ai cần đổi UA runtime.
+
+Research cách ChatGPT browsing/Perplexity/Readwise-Pocket xử lý "fetch 1 trang do người dùng dán link" (không phải crawler lập chỉ mục hàng loạt): UA giống trình duyệt thật giải quyết phần lớn case chặn bot; site vẫn chặn sau khi đổi UA (Cloudflare challenge, chặn theo IP) thì chấp nhận thua, nằm ngoài phạm vi `K-07`; không cần check `robots.txt` cho use-case này.
+
 ## Extractor HTML → Markdown trong `internal/webcrawl` (từ `K-03`)
 
 `ExtractMarkdown(htmlSrc) (title, markdown, err)` dùng `golang.org/x/net/html` (đã có trong `go.mod`, `go mod tidy` promote từ indirect lên direct khi import trực tiếp — không thêm dependency mới) để parse DOM, trích tiêu đề (`<title>`) và nội dung chính (ưu tiên `<main>`, rồi `<article>`, fallback `<body>`). Duyệt đệ quy bỏ hẳn subtree `script`/`style`/`nav`/`footer`; `h1`-`h6`/`p`/`ul`/`ol` sinh block Markdown cơ bản, các thẻ khác chỉ đệ quy xuống con (không tự sinh block). Không dùng thuật toán readability — đơn giản, đủ cho nhu cầu "bỏ rác nav/footer/script, giữ nội dung chính" của làn `K`.

@@ -35,6 +35,33 @@ func TestFetch_ThanhCong(t *testing.T) {
 	}
 }
 
+// TestFetch_GuiHeaderGiongTrinhDuyet (K-07): request crawl phải mang User-Agent/Accept/
+// Accept-Language giống trình duyệt thật, không phải mặc định "Go-http-client/..." của Go.
+func TestFetch_GuiHeaderGiongTrinhDuyet(t *testing.T) {
+	withPlainClient(t)
+	var gotUA, gotAccept, gotLang string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotUA = r.Header.Get("User-Agent")
+		gotAccept = r.Header.Get("Accept")
+		gotLang = r.Header.Get("Accept-Language")
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+
+	if _, err := Fetch(context.Background(), srv.URL); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if gotUA == "" || strings.Contains(gotUA, "Go-http-client") {
+		t.Fatalf("User-Agent phải giống trình duyệt thật, got %q", gotUA)
+	}
+	if gotAccept == "" {
+		t.Fatalf("thiếu header Accept")
+	}
+	if gotLang == "" {
+		t.Fatalf("thiếu header Accept-Language")
+	}
+}
+
 func TestFetch_VuotGioiHanKichThuoc(t *testing.T) {
 	withPlainClient(t)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

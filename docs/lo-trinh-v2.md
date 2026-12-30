@@ -212,6 +212,14 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | ✅ K-05 | Ghép vào luồng `SendMessage` (M-08): câu hỏi chứa URL (K-01) → `GetOrCrawl` (K-04) → bọc nội dung theo khối chống prompt-injection (tái dùng hàm dựng khối của `A-07`, nhãn nguồn là URL thay vì tên file) → ghép vào `chatHistory` → gọi LLM; lỗi fetch/crawl (timeout, bị chặn SSRF, HTTP lỗi) → trả lời bằng thông báo lỗi rõ ràng cho người dùng, không crash, không gọi LLM với dữ liệu rỗng; `ProcessingSteps` hiện bước "Đang tải nội dung trang web" | BE | 3 | K-02, K-03, K-04, M-08, M-09 (hđ), A-07 (hđ) | Unit test: câu hỏi có URL + mock crawl thành công → model nhận được nội dung trang trong khối dữ liệu tham khảo (không lẫn vào message `role:"system"`); mock crawl lỗi → trả lời lỗi rõ ràng, `SendMessage` không panic |
 | ✅ K-06 | FE: khi câu trả lời có kèm nội dung crawl (K-05), hiện khối "Nội dung đã lấy từ `<url>`" tái dùng `sora-markdown-preview` + toggle preview/mã nguồn (pattern `sora-tabs` của `V-03`) giống khối markdown file (V-02/V-03), không tạo component mới | FE | 2 | K-05, V-01 (hđ), V-03 (hđ) | Hỏi kèm 1 URL mẫu (mock IPC) → khối trả lời hiện nội dung đã render + toggle xem mã nguồn hoạt động đúng như khối markdown file; `vitest run` qua |
 
+**Bổ sung sau khi phát hiện crawl không hoạt động với nhiều trang thật** (đã kiểm chứng: `fetch.go` không set `User-Agent`, Go mặc định gửi `Go-http-client/1.1` → nhiều site như Wikipedia trả về `403` thẳng; test cùng URL với `User-Agent` trình duyệt thật → `200` OK). Research cách ChatGPT browsing/Perplexity/Readwise-Pocket xử lý fetch 1 trang do người dùng dán link: UA giống trình duyệt thật giải quyết phần lớn case chặn bot; trang SPA (React/Vue, HTML thô rỗng) không fetch tĩnh trích được — chấp nhận giới hạn, báo lỗi rõ ràng thay vì âm thầm trả nội dung rỗng; trích nội dung chính dùng thuật toán kiểu Mozilla Readability (chấm điểm mật độ text) chính xác hơn tìm cứng `main`/`article`/`body`. Headless browser (Playwright/Puppeteer) để render SPA nằm **ngoài phạm vi** — cần bundle Chromium runtime vào app desktop người dùng cài, quá nặng cho 1 tính năng phụ.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| ✅ K-07 | Set `User-Agent` giống trình duyệt thật (vd Chrome trên Windows) + header `Accept`/`Accept-Language` cho request trong `internal/webcrawl/fetch.go` | BE | 1 | K-02 | Unit test (mock HTTP server local) kiểm tra request gửi đi có đúng header `User-Agent`/`Accept`/`Accept-Language`; crawl thử URL thật trước đây bị `403` (vd Wikipedia) → `200`, có nội dung |
+| K-08 | Ngưỡng nội dung quá ngắn sau `ExtractMarkdown` (K-03): nếu Markdown trích được dưới ngưỡng ký tự cấu hình được (vd 200) → trả lỗi rõ ràng "trang này cần JavaScript để hiển thị nội dung, không crawl được" thay vì coi là thành công với nội dung gần rỗng; lỗi này được `buildURLContextMessages`/`SendMessage` (K-05) hiển thị cho người dùng giống các lỗi crawl khác | BE | 1 | K-03, K-05 (hđ) | Unit test: HTML mẫu dạng SPA rỗng (chỉ có `<div id="root"></div>`) → `ExtractMarkdown`/hàm kiểm ngưỡng trả lỗi rõ ràng, không trả `(title, md, nil)` với `md` gần rỗng; HTML bài viết bình thường vẫn qua ngưỡng, không bị báo lỗi nhầm |
+| K-09 | Nâng cấp `extractBlocks` (K-03) sang thuật toán kiểu Readability: chấm điểm mật độ text/thẻ (ưu tiên node có nhiều đoạn văn dài, phạt node có nhiều link/thẻ con là list điều hướng) để chọn đúng vùng nội dung chính, thay vì chỉ tìm cứng thẻ đầu tiên khớp `main`/`article`/`body` — giữ nguyên `skippedTags`/convert heading/list hiện có, chỉ đổi cách chọn `root` | BE | 3 | K-03 | Unit test với HTML mẫu có nhiều khối giống nội dung (sidebar nhiều link ngắn, nav lặp lại) xen giữa bài viết thật — thuật toán mới chọn đúng vùng bài viết chính, không bị sidebar/nav có vẻ giống `article` đánh lừa; toàn bộ test cũ của `K-03` vẫn qua |
+
 ## 6d. Làn mới: `V2` — Content message có cấu trúc (thay marker-in-text)
 
 | Làn | Phạm vi | Dựa theo |
@@ -382,6 +390,9 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [x] K-04 — Bảng `web_pages` + cache `GetOrCrawl`
 - [x] K-05 — Ghép crawl vào `SendMessage` (chống prompt injection)
 - [x] K-06 — FE hiện khối nội dung đã crawl (preview/mã nguồn)
+- [x] K-07 — Set `User-Agent` giống trình duyệt thật cho request crawl
+- [ ] K-08 — Ngưỡng nội dung quá ngắn → báo lỗi rõ ràng (SPA)
+- [ ] K-09 — Nâng cấp extractor sang thuật toán kiểu Readability
 
 ### Làn V2 — Content message có cấu trúc (thay marker-in-text)
 
