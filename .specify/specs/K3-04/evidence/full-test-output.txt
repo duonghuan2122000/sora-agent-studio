@@ -1,0 +1,20 @@
+ok  	sora-agent-studio/core	0.212s
+ok  	sora-agent-studio/core/cmd/sign-release	(cached)
+?   	sora-agent-studio/core/database/migrations	[no test files]
+ok  	sora-agent-studio/core/internal/analysis	(cached)
+ok  	sora-agent-studio/core/internal/connections	(cached)
+ok  	sora-agent-studio/core/internal/converter	(cached)
+ok  	sora-agent-studio/core/internal/crypto	(cached)
+ok  	sora-agent-studio/core/internal/database	(cached)
+ok  	sora-agent-studio/core/internal/embedding	(cached)
+ok  	sora-agent-studio/core/internal/files	(cached)
+ok  	sora-agent-studio/core/internal/history	0.416s
+ok  	sora-agent-studio/core/internal/llm	(cached)
+ok  	sora-agent-studio/core/internal/notify	(cached)
+ok  	sora-agent-studio/core/internal/parser	(cached)
+ok  	sora-agent-studio/core/internal/settings	(cached)
+ok  	sora-agent-studio/core/internal/tray	(cached)
+ok  	sora-agent-studio/core/internal/update	(cached)
+ok  	sora-agent-studio/core/internal/webcrawl	(cached)
+?   	sora-agent-studio/core/pkg/events	[no test files]
+?   	sora-agent-studio/core/pkg/types	[no test files]

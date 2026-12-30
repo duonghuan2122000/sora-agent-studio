@@ -712,6 +712,41 @@ func TestSendMessageWithURLVaFile_CaHaiNguonThamKhao(t *testing.T) {
 	}
 }
 
+// TestSendMessageWithURLLoiVaFile_KhongAmThamBoQua (K3-03): câu hỏi có cả URL lỗi và file đính
+// kèm hợp lệ — lỗi crawl phải chặn toàn bộ SendMessage, không được âm thầm bỏ qua phần URL rồi
+// trả lời chỉ dựa vào file.
+func TestSendMessageWithURLLoiVaFile_KhongAmThamBoQua(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Fatal("không được gọi model khi crawl lỗi, dù có file đính kèm")
+	}))
+	defer srv.Close()
+
+	withCrawlURL(t, func(rawURL string) (string, string, error) {
+		return "", "", fmt.Errorf("tải trang thất bại: timeout")
+	})
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+	fileID := seedTestFile(t, a, "bao-cao.docx", "Doanh thu quý 4 đạt 4.82 tỷ đồng.")
+
+	_, err := a.SendMessage(0, "so sánh https://example.com/loi với báo cáo", fileID)
+	if err == nil {
+		t.Fatal("expected error khi crawl thất bại dù có file đính kèm")
+	}
+
+	detail, err := a.history.GetConversation(1, 0, 0)
+	if err != nil {
+		t.Fatalf("get conversation: %v", err)
+	}
+	if len(detail.Messages) != 1 || detail.Messages[0].Role != "user" {
+		t.Fatalf("message lỗi không được lưu, chỉ còn message user: %+v", detail.Messages)
+	}
+}
+
 // TestSendMessageWithGeneratedFileMarker (V-06, T007): response LLM có chỉ báo file kết quả →
 // ChatReply.GeneratedFile đúng tên, Message.Content đã lưu không còn chỉ báo.
 func TestSendMessageWithGeneratedFileMarker(t *testing.T) {

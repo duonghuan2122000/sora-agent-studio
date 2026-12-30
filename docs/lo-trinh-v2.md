@@ -319,6 +319,26 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | LG-02 | Icon system tray dùng logo thật: thêm hàm nạp icon (PNG/ICO nhúng qua `//go:embed`) trong `internal/tray` và gọi `systray.SetIcon(...)` trong `Run`, dùng cùng nguồn logo với `LG-01` (thu nhỏ phù hợp kích thước tray) | BE | 1 | LG-01 | `go build -tags gtk3 ./...` qua; icon tray hiển thị đúng logo app thay vì icon mặc định/trắng (xác nhận bằng ảnh chụp `xvfb-run -a wails3 dev`) |
 | LG-03 | Viết mô tả ứng dụng thật: sửa `description`/`comments` trong `build/config.yml` cho đúng với nghiệp vụ thật của app (tham khảo `docs/nghiep-vu.md` mục tổng quan) | D (đóng gói) | 1 | — | `build/config.yml` không còn placeholder "Some Product Comments"; `description` mô tả đúng chức năng app (đọc/chuyển đổi/phân tích file + hỏi đáp AI), không chỉ lặp lại tên app |
 
+## 7f. Làn mới: `K3` — Sửa lỗi crawl URL và hiển thị JSON thô (phát hiện qua log thực tế)
+
+| Làn | Phạm vi | Dựa theo |
+| --- | --- | --- |
+| `K3` — Sửa lỗi crawl & parse | 2 lỗi phát hiện khi dùng app thật với model `google/gemma-4-e2b` qua LM Studio: (1) hỏi URL `https://www.w3schools.com/html/` model trả lời "không truy cập được trang" dù `K-05`/`K-07` đã crawl; (2) một câu trả lời khác hiện nguyên JSON thô (`[{"type":"text",...}]`) trong bong bóng chat thay vì nội dung đã parse | Bug report người dùng kèm ảnh chụp UI; trace qua `logs/llm.log` |
+
+**Trace log thực tế** (`%APPDATA%/sora-agent-studio/logs/llm.log`, dòng ghi request/response gửi LLM của `L` — Log request/response):
+
+- Câu hỏi 1 `"Bạn có truy cập được trang https://www.w3schools.com/html/ không?"` — URL nằm giữa câu, không phải message chỉ có URL. `webcrawl.ExtractURL` (K-01) trích được URL hợp lệ dù nằm giữa câu, nhưng log không thấy nội dung trang được ghép vào context — model trả lời đúng theo kiểu "không có internet real-time", tức là **không có khối dữ liệu tham khảo nào được bơm vào `chatHistory`** cho câu này.
+- Câu hỏi 2 (chỉ gửi `"https://www.w3schools.com/html/"` — URL đơn) — model vẫn trả lời y hệt "tôi không có khả năng truy cập trực tiếp...", trong khi URL thứ 3 (`vi.wikipedia.org`) gửi ngay sau đó crawl **thành công**, model trả lời đúng nội dung trang. → nghi vấn `w3schools.com` bị `K-08` (ngưỡng nội dung quá ngắn) hoặc lỗi fetch khác chặn, nhưng **lỗi không hiện cho người dùng thấy** — `SendMessage` xử lý sai đường lỗi của `buildURLContextMessages` (K-05 dự kiến trả thông báo lỗi rõ ràng) khiến UI hiện như model trả lời bình thường, không có khối "Nội dung đã lấy từ..." (K-06) và cũng không có thông báo lỗi crawl — cần log/so vết thêm tại `buildURLContextMessages`/`SendMessage` để xác định lỗi bị nuốt ở đâu (có thể do `ExtractURL` không nhận URL kèm câu dẫn tiếng Việt ở câu hỏi 1, và riêng câu hỏi 2 fetch/extract thật sự lỗi nhưng lỗi đó không tới được người dùng).
+- JSON thô hiện trong bong bóng: log cho thấy model trả về đúng mảng JSON cấp ngoài hợp lệ `[{"type":"text","content":"...", "filename":"response.md"}]`, nhưng giá trị của field `content` bên trong lại là **một khối markdown code-fence chứa JSON lồng** (model tự bọc 2 lớp JSON do nhầm lẫn giữa hướng dẫn format và nội dung trả lời). `ParseMessageContent` (V2-02) parse đúng lớp ngoài (1 block `text`), nhưng không xử lý trường hợp giá trị `content` của block đó lại trông giống JSON/code-fence lồng bên trong — nên UI hiện nguyên văn khối JSON lồng đó như một đoạn text bình thường.
+
+| Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
+| --- | --- | --- | --- | --- | --- |
+| ✅ K3-01 | Rà lại `ExtractURL` (K-01): xác nhận có nhận diện đúng URL khi nằm giữa câu tiếng Việt (không chỉ khi message chỉ có URL); nếu đã đúng, thêm log debug tạm thời (hoặc test) xác nhận `buildURLContextMessages` có được gọi cho câu hỏi dạng "Bạn có truy cập được trang `<url>` không?" | BE | 1 | K-01, K-05 | Unit test: câu hỏi tiếng Việt có URL nằm giữa câu → `ExtractURL` trả `ok=true` đúng URL; nếu test đã qua từ trước, bổ sung test case email/URL kèm dấu câu cuối (`?`, `.`) để chắc không bị cắt nhầm |
+| ✅ K3-02 | Rà lỗi fetch/crawl thật với `w3schools.com` (thử `wails3 dev`/unit test với HTML thật hoặc mock gần giống): xác định do `K-08` (ngưỡng nội dung ngắn) hay lỗi khác (HTTP status, timeout, block theo `robots`/Cloudflare); sửa `extractCrawledMarkdown`/`ExtractMarkdown` (K-03/K-09) nếu do thuật toán chọn sai vùng nội dung (trang w3schools có nhiều sidebar/nav dạng danh sách link, dễ đánh lừa thuật toán Readability của `K-09`) | BE | 2 | K-02, K-03, K-07, K-08, K-09 | Unit test với HTML mẫu rút gọn từ `w3schools.com/html/` (hoặc cấu trúc tương tự: sidebar menu dài + nội dung bài học ngắn) → `ExtractMarkdown` trích đúng nội dung bài học, không rơi vào ngưỡng lỗi `K-08` một cách sai; nếu trang thật sự không crawl được (chặn bot thật), xác nhận lỗi đó hiển thị đúng cho người dùng (xem `K3-03`) thay vì để model tự bịa câu trả lời |
+| ✅ K3-03 | Sửa đường lỗi `buildURLContextMessages`/`SendMessage` (K-05): khi crawl lỗi (timeout, `K-08`, HTTP lỗi, SSRF-block), phải luôn trả về thông báo lỗi rõ ràng hiện cho người dùng (không được rơi vào nhánh gọi LLM bình thường khiến model tự trả lời không có ngữ cảnh, đánh lừa người dùng tưởng đã xem được trang); viết test tái hiện đúng case "crawl lỗi nhưng chatHistory vẫn được gửi đi không có cảnh báo" nếu xác nhận đây là nguyên nhân | BE | 2 | K-05, K3-02 | Unit test: mock `crawlURL` trả lỗi → `SendMessage` trả lỗi rõ ràng (không gọi `llm.ChatStream`) **hoặc** nếu nghiệp vụ muốn vẫn trả lời nhưng không có ngữ cảnh crawl thì phải kèm cảnh báo rõ trong câu trả lời/metadata cho FE hiện banner lỗi — chọn 1 trong 2 hành vi, áp dụng nhất quán, không im lặng như hiện tại |
+| ✅ K3-04 | `ParseMessageContent` (V2-02, `internal/history/content.go`): khi block `text` parse được có `Content` tự nó lại khớp pattern JSON-mảng-block (có/không bọc code-fence \`\`\`json), đệ quy unwrap thêm 1 lớp để lấy đúng nội dung text thật, tránh hiện nguyên JSON lồng ra UI; đồng thời cân nhắc làm rõ hơn trong system prompt (`fileMarkerInstruction`) để giảm khả năng model yếu (vd Gemma nhỏ) tự lồng 2 lớp JSON | BE | 2 | V2-02 | Unit test: input `raw` là mảng JSON 1 phần tử `type:text` có `content` là chuỗi dạng `` ```json\n[{"type":"text","content":"..."}]\n``` `` → `ParseMessageContent` trả về block cuối cùng đã unwrap, `Content` là text thật sự, không còn ký tự `` ``` ``/`"type"` dư thừa; test cũ của `V2-02` (block hợp lệ 1 lớp, legacy marker) vẫn qua |
+| ✅ K3-05 | FE: khi `SendMessage` trả lỗi crawl (K3-03), hiện banner/toast lỗi rõ ràng trong khung chat (tái dùng pattern báo lỗi hiện có, không chỉ để màn hình như đang xử lý bình thường) | FE | 1 | K3-03 | Hỏi 1 URL mock trả lỗi crawl (IPC mock) → UI hiện banner lỗi rõ ràng kèm lý do (vd "không tải được nội dung trang"), không hiện bong bóng trả lời như câu hỏi bình thường; `vitest run` qua |
+
 ## 8. Checklist tiến độ thi công
 
 ### Làn P — Plugin (Connectors & Skills)
@@ -418,3 +438,11 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 - [ ] LG-01 — Thay icon ứng dụng (start bar/taskbar/dock + title bar cửa sổ) bằng logo thật
 - [ ] LG-02 — Icon system tray dùng logo thật
 - [ ] LG-03 — Viết mô tả ứng dụng thật thay placeholder
+
+### Làn K3 — Sửa lỗi crawl URL và hiển thị JSON thô
+
+- [x] K3-01 — Rà lại `ExtractURL` nhận URL giữa câu tiếng Việt
+- [x] K3-02 — Rà lỗi fetch/crawl thật với `w3schools.com` (K-08/K-09)
+- [x] K3-03 — Sửa đường lỗi crawl trong `SendMessage` không được im lặng
+- [x] K3-04 — `ParseMessageContent` unwrap thêm 1 lớp JSON lồng
+- [x] K3-05 — FE hiện banner lỗi rõ ràng khi crawl lỗi

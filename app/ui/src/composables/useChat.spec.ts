@@ -177,6 +177,32 @@ describe('useChat', () => {
     expect(chat.errorKind.value).toBe('unknown')
   })
 
+  it('lỗi crawl URL thật (K3-03) hiện đúng message thật, không phải message mặc định', async () => {
+    const { useChat } = await import('./useChat')
+    const crawlErrorMessage = 'lấy nội dung trang "https://example.com" thất bại: tải trang thất bại: timeout'
+    sendMessageMock.mockRejectedValue(new Error(crawlErrorMessage))
+
+    const chat = useChat()
+    await chat.send('xem giúp https://example.com')
+
+    expect(chat.error.value).toBe(crawlErrorMessage)
+    expect(chat.errorKind.value).toBe('unknown')
+  })
+
+  it('lỗi crawl không để lại bong bóng trả lời giả, chỉ còn message user (K3-05)', async () => {
+    const { useChat } = await import('./useChat')
+    const crawlErrorMessage = 'lấy nội dung trang "https://example.com" thất bại: tải trang thất bại: timeout'
+    sendMessageMock.mockRejectedValue(new Error(crawlErrorMessage))
+
+    const chat = useChat()
+    await chat.send('xem giúp https://example.com')
+
+    expect(chat.messages.value).toHaveLength(1)
+    expect(chat.messages.value[0].role).toBe('user')
+    expect(chat.error.value).toBe(crawlErrorMessage)
+    expect(chat.errorKind.value).toBe('unknown')
+  })
+
   it('retry() gửi lại đúng câu hỏi/fileID vừa thất bại, không thêm message user mới (X-02)', async () => {
     const { useChat } = await import('./useChat')
     sendMessageMock.mockRejectedValueOnce(new Error('hết thời gian chờ kết nối tới http://x'))

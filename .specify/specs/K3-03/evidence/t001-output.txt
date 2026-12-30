@@ -1,0 +1,8 @@
+=== RUN   TestSendMessageWithURL_CrawlThanhCong_DuaVaoThamKhao
+--- PASS: TestSendMessageWithURL_CrawlThanhCong_DuaVaoThamKhao (0.02s)
+=== RUN   TestSendMessageWithURL_CrawlLoi_TraLoiRoRang
+--- PASS: TestSendMessageWithURL_CrawlLoi_TraLoiRoRang (0.01s)
+=== RUN   TestSendMessageWithURLVaFile_CaHaiNguonThamKhao
+--- PASS: TestSendMessageWithURLVaFile_CaHaiNguonThamKhao (0.02s)
+PASS
+ok  	sora-agent-studio/core	(cached)
