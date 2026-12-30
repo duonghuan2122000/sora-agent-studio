@@ -6,7 +6,7 @@ import HoiDapView from '../views/HoiDapView.vue'
 import CaiDatView from '../views/CaiDatView.vue'
 import { resetConversationHistory } from '../composables/useConversationHistory'
 import { resetAppUpdate } from '../composables/useAppUpdate'
-import { FILE_PARSING_STARTED } from '../shared/events'
+import { FILE_PARSING_STARTED, FOCUS_CONVERSATION } from '../shared/events'
 
 // HoiDapView/AppShell dùng useSessionFiles (F-06/G-01), đăng ký EventsOn ngay trong setup (đồng
 // bộ) — mock giữ lại listener để test có thể giả lập event thật, không chạm window.runtime thật.
@@ -143,6 +143,21 @@ describe('AppShell', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/hoi-dap')
+  })
+
+  it('T-06: nhận FOCUS_CONVERSATION từ màn Cài đặt → chuyển sang Hỏi đáp + mở đúng hội thoại', async () => {
+    const router = createTestRouter()
+    router.push('/cai-dat')
+    await router.isReady()
+
+    mount(AppShell, { global: { plugins: [router] } })
+    await flushPromises()
+
+    emit(FOCUS_CONVERSATION, { conversationId: 2 })
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/hoi-dap')
+    expect(getConversationMock).toHaveBeenCalledWith(2)
   })
 
   it('G-01: "File trong phiên này" hiện trong sidebar chung khi ở Hỏi đáp, ẩn ở Cài đặt', async () => {

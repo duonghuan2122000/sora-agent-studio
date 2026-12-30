@@ -8,6 +8,7 @@ import SoraFileChip from './sora-file-chip/sora-file-chip.vue'
 import { useConversationHistory } from '../composables/useConversationHistory'
 import { useAppUpdate } from '../composables/useAppUpdate'
 import { useSessionFiles } from '../composables/useSessionFiles'
+import { useFocusConversation } from '../composables/useFocusConversation'
 
 // R-15: "Lịch sử hội thoại" gom lên cấp menu chính (AppShell), không còn riêng của HoiDapView —
 // luôn thấy/truy cập được dù đang ở màn nào (ví dụ Cài đặt).
@@ -20,6 +21,8 @@ const { files: sessionFiles } = useSessionFiles()
 const isHoiDap = computed(() => router.currentRoute.value.path === '/hoi-dap')
 // U-07: kiểm tra cập nhật khi mở app, hiện banner ở cấp khung ứng dụng (thấy dù đang ở màn nào).
 const { updateInfo, dismissed, checkForUpdate, dismiss } = useAppUpdate()
+// T-06: click OS notification (T-05) → mở đúng hội thoại + chuyển sang Hỏi đáp.
+useFocusConversation()
 onMounted(() => {
   loadHistory()
   checkForUpdate()

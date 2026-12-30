@@ -547,3 +547,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - **Giới hạn chưa làm**: `OnClick` chưa nối với click thật trên OS notification (beeep không có API đó, cần D-Bus action/Toast Activation/NSUserNotificationCenter theo từng OS + desktop thật để verify) — để lại khi có máy thật, cùng giới hạn `X-03`. `FocusConversation` vì vậy mới chỉ là hợp đồng, chưa có nơi phát thật.
 - Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 4/7 → 5/7, có ghi chú giới hạn), `[[kien-truc-ky-thuat]]` (mục mới).
 - Nguồn: `.specify/specs/T-05/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | T-06: FE tự focus đúng hội thoại khi nhận FOCUS_CONVERSATION
+- Composable mới `useFocusConversation` (`app/ui/src/composables/`): lắng nghe `FOCUS_CONVERSATION`, gọi `openFromHistory` (tái dùng cơ chế `pendingNonce` từ `R-15`), điều hướng `/hoi-dap` nếu cần.
+- Gọi `useFocusConversation()` trong `AppShell.vue` (mounted toàn cục, giống `useConversationHistory`/`useAppUpdate`).
+- Test: `useFocusConversation.spec.ts` (đơn vị) + 1 test tích hợp mới trong `AppShell.spec.ts` (mount AppShell+HoiDapView qua router thật, emit event → đúng route + đúng `GetConversation`).
+- Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 5/7 → 6/7), `[[kien-truc-ky-thuat]]` (mục mới, nối tiếp mục `T-05`).
+- Ghi chú: composable đã sẵn sàng, tự chạy đúng khi `T-05` nối xong click thật trên OS notification (hiện `FOCUS_CONVERSATION` chưa có nơi phát thật ngoài test, như đã ghi ở `T-05`).
+- Nguồn: `.specify/specs/T-06/{spec,plan,tasks}.md`, `evidence/testcases.md`.
