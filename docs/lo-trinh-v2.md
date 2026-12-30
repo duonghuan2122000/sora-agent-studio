@@ -176,7 +176,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 | Mã | Hạng mục | Phạm vi | Giờ | Phụ thuộc | Tiêu chí xong |
 | --- | --- | --- | --- | --- | --- |
 | ✅ G-01 | Bỏ cột `<aside class="sora-hoi-dap__sidebar">` ("File trong phiên này") trong `HoiDapView.vue` — không còn là cột riêng che diện tích khung chat; nếu vẫn cần hiển thị file đính kèm của phiên, gộp vào đúng 1 cột sidebar chung (`AppShell.vue`, dưới "Lịch sử hội thoại" hoặc theo đúng vị trí prototype), không tạo cột thứ 3 | FE | 2 | — | So khớp bằng mắt với `Main.dc.html`: khung Hỏi đáp chỉ còn 2 cột (sidebar chung + khung chat), không còn cột "File trong phiên này" độc lập; `vitest run` qua (cập nhật test layout nếu có) |
-| G-02 | Sửa `AppShell.vue:71`: bọc khối "Lịch sử hội thoại" trong điều kiện route hiện tại là `/hoi-dap` (ẩn hẳn khối, không chỉ ẩn bằng CSS) khi ở màn khác (`/cai-dat`...) | FE | 1 | — | Mở màn Cài đặt → không còn thấy khối "Lịch sử hội thoại" trong sidebar; quay lại Hỏi đáp → hiện lại đúng như cũ; `vitest run` qua (test route-aware hiển thị) |
+| ✅ G-02 | Sửa `AppShell.vue:71`: bọc khối "Lịch sử hội thoại" trong điều kiện route hiện tại là `/hoi-dap` (ẩn hẳn khối, không chỉ ẩn bằng CSS) khi ở màn khác (`/cai-dat`...) | FE | 1 | — | Mở màn Cài đặt → không còn thấy khối "Lịch sử hội thoại" trong sidebar; quay lại Hỏi đáp → hiện lại đúng như cũ; `vitest run` qua (test route-aware hiển thị) |
 | G-03 | Soát lại `CaiDatView.vue` so với `Settings.dc.html`: layout 1 cột nội dung full chiều cao, `max-width`/padding khớp prototype, khối "Kết nối đã lưu" đúng dạng card viền nhấn cho kết nối mặc định (không phải bảng) như prototype gốc; sửa phần lệch thực tế phát hiện lúc code (chiều rộng available sau khi G-01/G-02 đổi layout có thể ảnh hưởng) | FE | 2 | G-01, G-02 | So khớp bằng mắt với `Settings.dc.html`: khung nội dung Cài đặt chiếm đúng tỉ lệ còn lại sau sidebar chung, không còn khoảng trắng lệch bất thường do cột thừa; `vitest run` qua |
 
 ## 7. Làn mới: `K` — Crawl URL trong Hỏi đáp
@@ -341,7 +341,7 @@ Theo đúng nguyên tắc chia việc ở `lo-trinh.md` mục 1: mỗi hạng m�
 ### Làn G — Sửa lệch giao diện so với prototype (regression R-15)
 
 - [x] G-01 — Bỏ cột riêng "File trong phiên này" trong HoiDapView
-- [ ] G-02 — Ẩn "Lịch sử hội thoại" ở các màn khác Hỏi đáp
+- [x] G-02 — Ẩn "Lịch sử hội thoại" ở các màn khác Hỏi đáp
 - [ ] G-03 — Soát lại layout CaiDatView khớp Settings.dc.html
 
 ### Làn T — Thu gọn Tray & Thông báo

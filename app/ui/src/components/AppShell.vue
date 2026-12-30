@@ -74,19 +74,21 @@ function onNewSession() {
         Phiên hỏi đáp mới
       </sora-button>
 
-      <div class="sora-app-shell__section-label">Lịch sử hội thoại</div>
-      <div class="sora-app-shell__history">
-        <button
-          v-for="item in historyItems"
-          :key="item.id"
-          type="button"
-          class="sora-app-shell__history-item"
-          :class="{ 'sora-app-shell__history-item--active': item.id === activeConversationId }"
-          @click="openHistoryItem(item.id)"
-        >
-          {{ item.title }}
-        </button>
-      </div>
+      <template v-if="isHoiDap">
+        <div class="sora-app-shell__section-label">Lịch sử hội thoại</div>
+        <div class="sora-app-shell__history">
+          <button
+            v-for="item in historyItems"
+            :key="item.id"
+            type="button"
+            class="sora-app-shell__history-item"
+            :class="{ 'sora-app-shell__history-item--active': item.id === activeConversationId }"
+            @click="openHistoryItem(item.id)"
+          >
+            {{ item.title }}
+          </button>
+        </div>
+      </template>
 
       <template v-if="isHoiDap && sessionFiles.length">
         <div class="sora-app-shell__section-label">File trong phiên này</div>
