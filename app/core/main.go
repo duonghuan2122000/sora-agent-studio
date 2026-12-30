@@ -15,14 +15,16 @@ import (
 
 // appWindowController nối hành động menu tray tới API cửa sổ/app Wails thật (T-01).
 type appWindowController struct {
-	win *application.WebviewWindow
-	app *application.App
+	win     *application.WebviewWindow
+	app     *application.App
+	coreApp *App
 }
 
 func (c *appWindowController) Show() {
 	c.win.Restore()
 	c.win.Show()
 	c.win.Focus()
+	c.coreApp.SetWindowHidden(false)
 }
 
 func (c *appWindowController) Quit() {
@@ -61,7 +63,8 @@ func main() {
 		},
 	})
 
-	app.RegisterService(application.NewService(NewApp(app)))
+	coreApp := NewApp(app)
+	app.RegisterService(application.NewService(coreApp))
 
 	if cfg, err := update.Config(updaterRepo, version, updaterPublicKeyHex); err != nil {
 		log.Printf("updater: không cấu hình được (%v), bỏ qua kiểm tra cập nhật", err)
@@ -76,12 +79,15 @@ func main() {
 		BackgroundColour: application.NewRGBA(27, 38, 54, 255),
 	})
 
-	go tray.Run(&appWindowController{win: win, app: app})
+	go tray.Run(&appWindowController{win: win, app: app, coreApp: coreApp})
 
 	// T-02: bấm nút X chỉ ẩn cửa sổ xuống khay, không thoát app — chỉ "Thoát hẳn" ở tray mới
 	// gọi app.Quit() thật (nhánh đó độc lập, không đi qua WindowClosing).
 	win.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		tray.HandleClosing(e, func() { win.Hide() })
+		tray.HandleClosing(e, func() {
+			win.Hide()
+			coreApp.SetWindowHidden(true) // T-04: cửa sổ xuống khay → đánh dấu đang ẩn
+		})
 	})
 
 	if err := app.Run(); err != nil {

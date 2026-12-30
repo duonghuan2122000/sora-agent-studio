@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -29,14 +30,48 @@ import (
 
 // App struct
 type App struct {
-	app         *application.App
-	db          *sql.DB
-	connections *connections.Repository
-	history     *history.Repository
-	settings    *settings.Repository
-	files       *files.Repository
-	embedding   *embedding.Repository
-	webcrawl    *webcrawl.Repository
+	app           *application.App
+	db            *sql.DB
+	connections   *connections.Repository
+	history       *history.Repository
+	settings      *settings.Repository
+	files         *files.Repository
+	embedding     *embedding.Repository
+	webcrawl      *webcrawl.Repository
+	windowHidden  atomic.Bool
+	replyNotifier ReplyNotifier
+}
+
+// ReplyNotifier (T-04) nhận thông báo khi 1 câu trả lời đã hoàn tất hẳn lúc cửa sổ đang ẩn
+// — dùng để gửi OS notification (T-05). Không set (nil) thì không có gì xảy ra.
+type ReplyNotifier func(conversationID int64, preview string)
+
+// SetWindowHidden (T-04) cập nhật trạng thái ẩn/hiện cửa sổ, gọi từ callback tray/window
+// thật (main.go) mỗi khi cửa sổ bị ẩn xuống khay hoặc được khôi phục lại.
+func (a *App) SetWindowHidden(hidden bool) {
+	a.windowHidden.Store(hidden)
+}
+
+// SetReplyNotifier (T-04) đăng ký hàm nhận thông báo câu trả lời hoàn tất lúc cửa sổ ẩn.
+func (a *App) SetReplyNotifier(fn ReplyNotifier) {
+	a.replyNotifier = fn
+}
+
+// notifyIfHidden (T-04) phát tín hiệu nội bộ qua replyNotifier nếu cửa sổ đang ẩn.
+func (a *App) notifyIfHidden(conversationID int64, content string) {
+	if !a.windowHidden.Load() || a.replyNotifier == nil {
+		return
+	}
+	a.replyNotifier(conversationID, previewText(content, 120))
+}
+
+// previewText cắt content còn tối đa maxRunes ký tự (an toàn UTF-8), thêm "..." nếu bị cắt.
+func previewText(content string, maxRunes int) string {
+	runes := []rune(content)
+	if len(runes) <= maxRunes {
+		return content
+	}
+	return string(runes[:maxRunes]) + "..."
 }
 
 // NewApp creates a new App application struct
@@ -407,6 +442,7 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		GeneratedFile: firstFileBlock(blocks),
 		Blocks:        blocks,
 	}
+	a.notifyIfHidden(userMsg.ConversationID, clean)
 	a.emitChatStreamDone(userMsg.ConversationID, reply)
 	return reply, nil
 }

@@ -98,12 +98,81 @@ func TestSendMessageSuccess(t *testing.T) {
 		t.Fatalf("expected ContextUsage dương, got %+v", reply.ContextUsage)
 	}
 
-	detail, err := a.history.GetConversation(msg.ConversationID)
+	detail, err := a.history.GetConversation(msg.ConversationID, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
 	if len(detail.Messages) != 2 || detail.Messages[0].Role != "user" || detail.Messages[0].Content != "xin chào" {
 		t.Fatalf("unexpected messages đã lưu: %+v", detail.Messages)
+	}
+}
+
+// TestSendMessageNotifiesOnlyWhenWindowHidden (T-04): SendMessage hoàn tất lúc cửa sổ ẩn →
+// replyNotifier được gọi đúng 1 lần kèm đúng conversationID + preview; lúc cửa sổ hiện (mặc
+// định, hoặc sau khi SetWindowHidden(false)) → không gọi.
+func TestSendMessageNotifiesOnlyWhenWindowHidden(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(sseChat(strings.Repeat("a", 150))))
+	}))
+	defer srv.Close()
+
+	a := newTestApp(t)
+	if _, err := a.connections.Save(types.ModelConnection{
+		Name: "Mặc định", BaseURL: srv.URL, DefaultModelID: "gpt-4o", IsDefault: true,
+	}); err != nil {
+		t.Fatalf("save connection: %v", err)
+	}
+
+	var gotConvID int64
+	var gotPreview string
+	calls := 0
+	a.SetReplyNotifier(func(conversationID int64, preview string) {
+		calls++
+		gotConvID = conversationID
+		gotPreview = preview
+	})
+
+	reply, err := a.SendMessage(0, "mặc định đang hiện", 0)
+	if err != nil {
+		t.Fatalf("send message (hiện): %v", err)
+	}
+	if calls != 0 {
+		t.Fatalf("không được gọi notifier khi cửa sổ đang hiện, calls=%d", calls)
+	}
+
+	a.SetWindowHidden(true)
+	reply, err = a.SendMessage(reply.Message.ConversationID, "khi ẩn", 0)
+	if err != nil {
+		t.Fatalf("send message (ẩn): %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected notifier gọi đúng 1 lần, calls=%d", calls)
+	}
+	if gotConvID != reply.Message.ConversationID {
+		t.Fatalf("conversationID sai: got %d want %d", gotConvID, reply.Message.ConversationID)
+	}
+	if len([]rune(gotPreview)) != 123 || !strings.HasSuffix(gotPreview, "...") {
+		t.Fatalf("preview chưa cắt ngắn đúng: %q", gotPreview)
+	}
+
+	a.SetWindowHidden(false)
+	if _, err := a.SendMessage(reply.Message.ConversationID, "lại hiện", 0); err != nil {
+		t.Fatalf("send message (lại hiện): %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("không được gọi thêm khi cửa sổ hiện lại, calls=%d", calls)
+	}
+}
+
+// TestPreviewTextCatNganTheoRune (T-04): preview không vỡ ký tự UTF-8 đa byte.
+func TestPreviewTextCatNganTheoRune(t *testing.T) {
+	if got := previewText("ngắn", 120); got != "ngắn" {
+		t.Fatalf("không nên cắt chuỗi ngắn, got %q", got)
+	}
+	long := strings.Repeat("đ", 200)
+	got := previewText(long, 120)
+	if len([]rune(got)) != 123 || !strings.HasSuffix(got, "...") {
+		t.Fatalf("cắt sai: len=%d got=%q", len([]rune(got)), got)
 	}
 }
 
@@ -459,7 +528,7 @@ func TestSendMessageModelError(t *testing.T) {
 		t.Fatal("expected error khi model trả lỗi")
 	}
 
-	detail, err := a.history.GetConversation(1)
+	detail, err := a.history.GetConversation(1, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
@@ -529,7 +598,7 @@ func TestSendMessageWithURL_CrawlLoi_TraLoiRoRang(t *testing.T) {
 		t.Fatal("expected error khi crawl thất bại")
 	}
 
-	detail, err := a.history.GetConversation(1)
+	detail, err := a.history.GetConversation(1, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
@@ -596,7 +665,7 @@ func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
 	// V2-02: nội dung LƯU trong DB giờ là JSON mảng block (không còn chỉ báo text thô) — để mở
 	// lại hội thoại còn tái tạo được generatedFile; chỉ `App.GetConversation` (qua IPC) mới tách
 	// ra Content/GeneratedFile, repo thô thì vẫn là JSON nguyên dạng.
-	rawDetail, err := a.history.GetConversation(reply.Message.ConversationID)
+	rawDetail, err := a.history.GetConversation(reply.Message.ConversationID, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
@@ -605,7 +674,7 @@ func TestSendMessageWithGeneratedFileMarker(t *testing.T) {
 		t.Fatalf("nội dung lưu trong DB phải là JSON block có file kết quả, got %q", rawLast.Content)
 	}
 
-	detail, err := a.GetConversation(reply.Message.ConversationID)
+	detail, err := a.GetConversation(reply.Message.ConversationID, 0, 0)
 	if err != nil {
 		t.Fatalf("App.GetConversation: %v", err)
 	}
@@ -717,7 +786,7 @@ func TestSaveMessageTitleCatTheoRuneKhongVoUTF8(t *testing.T) {
 		t.Fatalf("save message: %v", err)
 	}
 
-	conv, err := a.GetConversation(msg.ConversationID)
+	conv, err := a.GetConversation(msg.ConversationID, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
@@ -739,7 +808,7 @@ func TestSaveMessageTitleTrimKhoangTrangDauCuoi(t *testing.T) {
 		t.Fatalf("save message: %v", err)
 	}
 
-	conv, err := a.GetConversation(msg.ConversationID)
+	conv, err := a.GetConversation(msg.ConversationID, 0, 0)
 	if err != nil {
 		t.Fatalf("get conversation: %v", err)
 	}
