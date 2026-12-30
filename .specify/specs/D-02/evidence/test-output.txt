@@ -1,8 +1,0 @@
-=== RUN   TestConvertDocxToMarkdown
---- PASS: TestConvertDocxToMarkdown (0.00s)
-=== RUN   TestConvertDocxToMarkdown_EmptyTable
---- PASS: TestConvertDocxToMarkdown_EmptyTable (0.00s)
-=== RUN   TestConvertDocxToMarkdown_EscapePipeInCell
---- PASS: TestConvertDocxToMarkdown_EscapePipeInCell (0.00s)
-PASS
-ok  	sora-agent-studio/core/internal/converter	(cached)
