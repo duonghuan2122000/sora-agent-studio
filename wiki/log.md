@@ -522,3 +522,12 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Khép làn `RM` (chỉ có RM-01) — ✅ toàn bộ.
 - `docs/lo-trinh-v2.md` đánh `✅ RM-01`.
 - Nguồn: `.specify/specs/RM-01/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | T-03: Khôi phục cửa sổ từ tray (double-click icon)
+- Thêm `WireDoubleClick(ctrl WindowController) func(systray.IMenu)` trong `internal/tray/tray.go` — closure gọi `ctrl.Show()`, cùng pattern `WireMenu` (T-01); `Run` gọi `systray.SetOnDClick(WireDoubleClick(ctrl))`.
+- Không đổi `WindowController` interface, không đụng `main.go`.
+- Test `TestWireDoubleClick_GoiDungHamKhoiPhuc` (mock, giống pattern test menu "Hiện ứng dụng" đã có).
+- `go build`/`go test ./internal/...` qua toàn bộ, không hồi quy gói khác.
+- Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 2/7 → 3/7) và `[[kien-truc-ky-thuat]]` (mục mới nối tiếp `T-01`/`T-02`).
+- `docs/lo-trinh-v2.md` đánh `✅ T-03`.
+- Nguồn: `.specify/specs/T-03/{spec,plan,tasks}.md`, `evidence/testcases.md`.

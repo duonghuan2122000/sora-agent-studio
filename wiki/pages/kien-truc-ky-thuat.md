@@ -365,6 +365,10 @@ Mở rộng tối thiểu hợp đồng `ChatReply` (BE `pkg/types/types.go` ↔
 
 `internal/tray` thêm `HandleClosing(e closeCanceller, hide func())` (`closeCanceller{Cancel()}` — phần tối thiểu của `*application.WindowEvent`) — tách khỏi API Wails v3 thật để test bằng mock. `main.go` nối `win.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) { tray.HandleClosing(e, func() { win.Hide() }) })`: bấm X chặn đóng mặc định (`e.Cancel()`) và ẩn cửa sổ xuống khay thay vào đó. Nhánh "Thoát hẳn" (`T-01`, `appWindowController.Quit`) độc lập hoàn toàn với `WindowClosing` — không cần code/test riêng để đảm bảo nó vẫn thoát thật. Lưu ý: lộ trình ghi API theo Wails v2 (`OnBeforeClose`/`runtime.WindowHide`) nhưng dự án đã migrate v3 — dùng `OnWindowEvent`/`WindowEvent.Cancel()`/`WebviewWindow.Hide()` tương đương.
 
+## Double-click icon tray cũng khôi phục cửa sổ (từ `T-03`)
+
+Nối tiếp `T-01`: thêm `WireDoubleClick(ctrl WindowController) func(systray.IMenu)` trong `internal/tray/tray.go`, trả về closure gọi `ctrl.Show()` — cùng hành vi khôi phục với menu "Hiện ứng dụng" (không viết logic khôi phục riêng). `Run` gọi `systray.SetOnDClick(WireDoubleClick(ctrl))` (hàm package-level của `energye/systray`, khác `item.Click` theo method như menu). Test bằng mock `WindowController` giống `WireMenu` — không test `systray.SetOnDClick` thật (cần icon tray thật). "Không lỗi khi cửa sổ đã hiện sẵn" không cần thêm kiểm tra trạng thái: dựa vào `Restore()/Show()/Focus()` của Wails vốn an toàn khi gọi lại (đã đúng từ `T-01`).
+
 ## Log request/response gửi LLM (từ `L-01`)
 
 `internal/llm/logger.go` ghi lại mọi lần gọi `Chat`/`ChatStream` ra 1 file JSON Lines (`logs/llm.log`, cạnh `app.db` trong thư mục config người dùng), phục vụ debug khi model không tuân prompt hay provider lỗi — vấn đề thực tế gặp khi thi công `V-06` (phải soi network inspector của LM Studio để biết request thật gửi đi là gì).
