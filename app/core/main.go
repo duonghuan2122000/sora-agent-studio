@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"sora-agent-studio/core/internal/notify"
 	"sora-agent-studio/core/internal/tray"
 	"sora-agent-studio/core/internal/update"
 )
@@ -65,6 +66,14 @@ func main() {
 
 	coreApp := NewApp(app)
 	app.RegisterService(application.NewService(coreApp))
+
+	// T-05: gửi OS notification khi câu trả lời hoàn tất lúc cửa sổ ẩn (tín hiệu nội bộ T-04).
+	// Best-effort — lỗi gửi notification không được làm gián đoạn SendMessage (FR-002).
+	coreApp.SetReplyNotifier(func(conversationID int64, preview string) {
+		if err := notify.Send(conversationID, "sora-agent-studio — câu trả lời mới", preview); err != nil {
+			log.Printf("notify: gửi thông báo lỗi (%v), bỏ qua", err)
+		}
+	})
 
 	if cfg, err := update.Config(updaterRepo, version, updaterPublicKeyHex); err != nil {
 		log.Printf("updater: không cấu hình được (%v), bỏ qua kiểm tra cập nhật", err)

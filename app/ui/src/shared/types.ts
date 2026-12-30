@@ -158,3 +158,8 @@ export interface UpdateCheckResult {
   version: string;
   downloadUrl: string;
 }
+
+/** Payload của event FOCUS_CONVERSATION — phát khi click OS notification (T-05). */
+export interface FocusConversationEvent {
+  conversationId: number;
+}

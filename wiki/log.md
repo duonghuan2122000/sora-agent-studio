@@ -539,3 +539,11 @@ Page đã cập nhật/tạo: `wails-v3-migration.md` (**mới** — bảng đ�
 - Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 3/7 → 4/7), `[[kien-truc-ky-thuat]]` (mục mới), `[[moi-truong-thi-cong]]` (gói GTK3 dev nay cài được qua apt-get trong phiên này, khác các lần thử trước).
 - Phát hiện + sửa bug tồn đọng từ `PG-01`: `app_test.go` gọi `GetConversation` thiếu tham số — lộ ra lần đầu vì `package main` build/test được (trước đó không bao giờ chạy được do thiếu GTK3 dev packages).
 - Nguồn: `.specify/specs/T-04/{spec,plan,tasks}.md`, `evidence/testcases.md`.
+
+## [2026-12-30] ingest | T-05: Gửi OS notification khi trả lời xong lúc cửa sổ ẩn
+- Gói mới `internal/notify`: `Send` gọi `github.com/gen2brain/beeep` (best-effort), `OnClick` logic thuần (pattern `tray.WireMenu`) có unit test.
+- `main.go` nối `coreApp.SetReplyNotifier` (hạ tầng `T-04`) → `notify.Send`.
+- Hợp đồng mới `events.FocusConversation`/`FOCUS_CONVERSATION` + `FocusConversationEvent` (BE+FE) cho `T-06`.
+- **Giới hạn chưa làm**: `OnClick` chưa nối với click thật trên OS notification (beeep không có API đó, cần D-Bus action/Toast Activation/NSUserNotificationCenter theo từng OS + desktop thật để verify) — để lại khi có máy thật, cùng giới hạn `X-03`. `FocusConversation` vì vậy mới chỉ là hợp đồng, chưa có nơi phát thật.
+- Cập nhật `[[lo-trinh-va-lan]]` (làn `T` 4/7 → 5/7, có ghi chú giới hạn), `[[kien-truc-ky-thuat]]` (mục mới).
+- Nguồn: `.specify/specs/T-05/{spec,plan,tasks}.md`, `evidence/testcases.md`.
