@@ -62,6 +62,35 @@ func TestExtractMarkdown_KhongCoCauTrucRoRang(t *testing.T) {
 	}
 }
 
+// TestExtractMarkdown_KhongBiSidebarDanhLua (K-09): sidebar dạng danh sách link (bọc trong
+// <article>, trông giống nội dung chính) không được chọn làm root thay cho div chứa bài viết thật.
+func TestExtractMarkdown_KhongBiSidebarDanhLua(t *testing.T) {
+	htmlSrc := `<html><body>
+<article>
+<ul>
+<li><a href="#">Liên kết điều hướng 1</a></li>
+<li><a href="#">Liên kết điều hướng 2</a></li>
+<li><a href="#">Liên kết điều hướng 3</a></li>
+</ul>
+</article>
+<div>
+<p>Đây là đoạn văn thật rất dài về chủ đề chính của bài viết, chứa nhiều thông tin hữu ích mà người đọc thật sự cần biết khi tìm kiếm thông tin trên mạng.</p>
+<p>Đoạn văn thứ hai tiếp tục trình bày chi tiết hơn về chủ đề, với nhiều câu dài để đảm bảo nội dung thật vượt trội điểm số so với sidebar toàn liên kết ngắn ở trên.</p>
+</div>
+</body></html>`
+
+	_, md, err := ExtractMarkdown(htmlSrc)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if strings.Contains(md, "Liên kết điều hướng") {
+		t.Fatalf("bị sidebar đánh lừa, markdown lẫn link điều hướng: %q", md)
+	}
+	if !strings.Contains(md, "Đây là đoạn văn thật") || !strings.Contains(md, "Đoạn văn thứ hai") {
+		t.Fatalf("thiếu nội dung bài viết thật: %q", md)
+	}
+}
+
 func TestExtractMarkdown_RongKhongCrash(t *testing.T) {
 	title, md, err := ExtractMarkdown("")
 	if err != nil {

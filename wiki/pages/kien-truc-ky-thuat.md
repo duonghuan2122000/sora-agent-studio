@@ -345,11 +345,13 @@ Khởi tạo package mới `internal/webcrawl` (làn `K` — Crawl URL trong `do
 
 Research cách ChatGPT browsing/Perplexity/Readwise-Pocket xử lý "fetch 1 trang do người dùng dán link" (không phải crawler lập chỉ mục hàng loạt): UA giống trình duyệt thật giải quyết phần lớn case chặn bot; site vẫn chặn sau khi đổi UA (Cloudflare challenge, chặn theo IP) thì chấp nhận thua, nằm ngoài phạm vi `K-07`; không cần check `robots.txt` cho use-case này.
 
-## Extractor HTML → Markdown trong `internal/webcrawl` (từ `K-03`)
+## Extractor HTML → Markdown trong `internal/webcrawl` (từ `K-03`, nâng cấp chọn root ở `K-09`)
 
-`ExtractMarkdown(htmlSrc) (title, markdown, err)` dùng `golang.org/x/net/html` (đã có trong `go.mod`, `go mod tidy` promote từ indirect lên direct khi import trực tiếp — không thêm dependency mới) để parse DOM, trích tiêu đề (`<title>`) và nội dung chính (ưu tiên `<main>`, rồi `<article>`, fallback `<body>`). Duyệt đệ quy bỏ hẳn subtree `script`/`style`/`nav`/`footer`; `h1`-`h6`/`p`/`ul`/`ol` sinh block Markdown cơ bản, các thẻ khác chỉ đệ quy xuống con (không tự sinh block). Không dùng thuật toán readability — đơn giản, đủ cho nhu cầu "bỏ rác nav/footer/script, giữ nội dung chính" của làn `K`.
+`ExtractMarkdown(htmlSrc) (title, markdown, err)` dùng `golang.org/x/net/html` (đã có trong `go.mod`, `go mod tidy` promote từ indirect lên direct khi import trực tiếp — không thêm dependency mới) để parse DOM, trích tiêu đề (`<title>`) và nội dung chính. Duyệt đệ quy bỏ hẳn subtree `script`/`style`/`nav`/`footer`; `h1`-`h6`/`p`/`ul`/`ol` sinh block Markdown cơ bản, các thẻ khác chỉ đệ quy xuống con (không tự sinh block).
 
 **Lưu ý khi test**: `golang.org/x/net/html.Parse` rất lenient, hầu như không bao giờ trả lỗi thật với input hỏng — nhánh lỗi của `ExtractMarkdown` chỉ đảm bảo bằng thiết kế (bọc `fmt.Errorf`, không panic), khó demo bằng test thật.
+
+**Chọn vùng nội dung chính (`pickContentRoot`, từ `K-09`)**: ban đầu (`K-03`) chỉ tìm cứng thẻ đầu tiên khớp `main`→`article`→`body` — dễ bị đánh lừa nếu `article` đầu tiên tìm thấy lại là sidebar/nav dạng danh sách link. `K-09` thay bằng heuristic chấm điểm kiểu Readability (đơn giản hoá, không phải port đầy đủ Readability.js): `collectCandidates` gom mọi node tag `article`/`main`/`div`/`section`/`body` (bỏ qua subtree `skippedTags`); `contentScoreText(n)` duyệt đệ quy subtree tính `textLen` (tổng độ dài text của `p`/`li`/`h1`-`h6`) và `linkLen` (tổng độ dài text trong `a`); điểm mỗi candidate = `textLen - 2*linkLen`. Một sidebar dạng `<article><ul><li><a>...</a></li></ul></article>` có text vừa tính vào `textLen` (qua `li`) vừa tính vào `linkLen` (qua `a`) nên điểm luôn âm, trong khi `div` chứa đoạn văn thật (không có `a`) điểm dương cao — candidate điểm cao nhất thắng, fallback `<body>` nếu không candidate nào điểm dương. Không cần loại trừ `body` thủ công: vì `body` là superset chứa cả sidebar lẫn nội dung thật, điểm của nó luôn thấp hơn candidate con chỉ chứa nội dung thật (phần link trừ điểm kéo điểm `body` xuống dưới điểm `div`).
 
 ## Cache crawl theo URL + TTL trong `internal/webcrawl` (từ `K-04`)
 
