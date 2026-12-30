@@ -265,20 +265,6 @@ function onModelSelect(id: string) {
 
 <template>
   <div class="sora-view sora-view--hoi-dap">
-    <aside class="sora-hoi-dap__sidebar">
-      <div class="sora-hoi-dap__section-label">File trong phiên này</div>
-      <div class="sora-hoi-dap__files">
-        <sora-file-chip
-          v-for="f in sessionFiles"
-          :key="f.id"
-          :name="f.name"
-          :ext="f.ext"
-          :status="f.status"
-          :removable="false"
-        />
-      </div>
-    </aside>
-
     <section class="sora-hoi-dap__main">
       <header class="sora-hoi-dap__header">
         <div class="sora-hoi-dap__title">{{ conversationTitle }}</div>
@@ -511,33 +497,6 @@ function onModelSelect(id: string) {
   width: 100%;
   height: 100%;
   overflow: hidden;
-}
-
-.sora-hoi-dap__sidebar {
-  width: 240px;
-  min-width: 200px;
-  flex: 0 0 240px;
-  min-height: 0;
-  flex-direction: column;
-  padding: v.$space-7 v.$space-5;
-  border-right: 1px solid v.$color-border;
-}
-
-.sora-hoi-dap__section-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: v.$color-text-muted;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0 v.$space-1;
-  margin-bottom: v.$space-3;
-}
-
-.sora-hoi-dap__files {
-  display: flex;
-  flex-direction: column;
-  gap: v.$space-1;
-  margin-bottom: v.$space-8;
 }
 
 .sora-hoi-dap__main {

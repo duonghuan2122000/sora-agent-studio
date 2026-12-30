@@ -1,17 +1,23 @@
 <script lang="ts" setup>
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import SoraButton from './sora-button/sora-button.vue'
 import SoraAvatar from './sora-avatar/sora-avatar.vue'
 import SoraUpdateBanner from './sora-update-banner/sora-update-banner.vue'
+import SoraFileChip from './sora-file-chip/sora-file-chip.vue'
 import { useConversationHistory } from '../composables/useConversationHistory'
 import { useAppUpdate } from '../composables/useAppUpdate'
+import { useSessionFiles } from '../composables/useSessionFiles'
 
 // R-15: "Lịch sử hội thoại" gom lên cấp menu chính (AppShell), không còn riêng của HoiDapView —
 // luôn thấy/truy cập được dù đang ở màn nào (ví dụ Cài đặt).
 const router = useRouter()
 const { historyItems, activeConversationId, loadHistory, openFromHistory, requestNewSession } =
   useConversationHistory()
+// G-01: "File trong phiên này" gộp vào sidebar chung (không còn cột riêng ở HoiDapView),
+// chỉ hiện khi đang ở màn Hỏi đáp.
+const { files: sessionFiles } = useSessionFiles()
+const isHoiDap = computed(() => router.currentRoute.value.path === '/hoi-dap')
 // U-07: kiểm tra cập nhật khi mở app, hiện banner ở cấp khung ứng dụng (thấy dù đang ở màn nào).
 const { updateInfo, dismissed, checkForUpdate, dismiss } = useAppUpdate()
 onMounted(() => {
@@ -81,6 +87,20 @@ function onNewSession() {
           {{ item.title }}
         </button>
       </div>
+
+      <template v-if="isHoiDap && sessionFiles.length">
+        <div class="sora-app-shell__section-label">File trong phiên này</div>
+        <div class="sora-app-shell__files">
+          <sora-file-chip
+            v-for="f in sessionFiles"
+            :key="f.id"
+            :name="f.name"
+            :ext="f.ext"
+            :status="f.status"
+            :removable="false"
+          />
+        </div>
+      </template>
 
       <div class="sora-app-shell__user">
         <sora-avatar initials="DH" />
@@ -190,6 +210,13 @@ function onNewSession() {
     overflow: auto;
     flex: 1;
     min-height: 0;
+  }
+
+  &__files {
+    display: flex;
+    flex-direction: column;
+    gap: v.$space-1;
+    margin-bottom: v.$space-8;
   }
 
   &__history-item {

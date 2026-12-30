@@ -6,10 +6,25 @@ import HoiDapView from '../views/HoiDapView.vue'
 import CaiDatView from '../views/CaiDatView.vue'
 import { resetConversationHistory } from '../composables/useConversationHistory'
 import { resetAppUpdate } from '../composables/useAppUpdate'
+import { FILE_PARSING_STARTED } from '../shared/events'
 
-// HoiDapView dùng useSessionFiles (F-06), đăng ký EventsOn ngay trong setup (đồng bộ) — mock để
-// không chạm window.runtime/window.go thật khi chạy test ngoài ứng dụng Wails.
-vi.mock('@wailsio/runtime', () => ({ Events: { On: vi.fn(() => () => {}) } }))
+// HoiDapView/AppShell dùng useSessionFiles (F-06/G-01), đăng ký EventsOn ngay trong setup (đồng
+// bộ) — mock giữ lại listener để test có thể giả lập event thật, không chạm window.runtime thật.
+const { listeners } = vi.hoisted(() => ({ listeners: {} as Record<string, ((...args: unknown[]) => void)[]> }))
+vi.mock('@wailsio/runtime', () => ({
+  Events: {
+    On: vi.fn((event: string, cb: (...args: unknown[]) => void) => {
+      listeners[event] = listeners[event] ?? []
+      listeners[event].push(cb)
+      return () => {
+        listeners[event] = (listeners[event] ?? []).filter((f) => f !== cb)
+      }
+    }),
+  },
+}))
+function emit(event: string, data: unknown) {
+  for (const cb of listeners[event] ?? []) cb({ data })
+}
 const listConversationsMock = vi.fn(async () => [
   { id: 1, title: 'Tóm tắt báo cáo Q4', createdAt: '', updatedAt: '' },
   { id: 2, title: 'So sánh 2 bảng Excel chi phí', createdAt: '', updatedAt: '' },
@@ -42,6 +57,7 @@ beforeEach(() => {
   listConversationsMock.mockClear()
   getConversationMock.mockClear()
   checkForUpdateMock.mockClear()
+  for (const k of Object.keys(listeners)) delete listeners[k]
 })
 
 afterEach(() => {
@@ -119,5 +135,27 @@ describe('AppShell', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.path).toBe('/hoi-dap')
+  })
+
+  it('G-01: "File trong phiên này" hiện trong sidebar chung khi ở Hỏi đáp, ẩn ở Cài đặt', async () => {
+    const router = createTestRouter()
+    router.push('/hoi-dap')
+    await router.isReady()
+
+    const wrapper = mount(AppShell, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.find('.sora-app-shell__files').exists()).toBe(false)
+
+    emit(FILE_PARSING_STARTED, { id: 1, path: 'a.pdf', name: 'a.pdf', fileType: 'pdf', createdAt: '' })
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.sora-app-shell__files').exists()).toBe(true)
+    expect(wrapper.find('.sora-app-shell__files').text()).toContain('a.pdf')
+
+    await router.push('/cai-dat')
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('.sora-app-shell__files').exists()).toBe(false)
   })
 })

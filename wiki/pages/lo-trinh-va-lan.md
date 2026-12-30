@@ -1,8 +1,8 @@
 ---
 title: Lộ trình thi công & các làn
-date: 2026-12-28
+date: 2026-12-30
 tags: [lo-trinh, quan-ly-du-an]
-sources: [lo-trinh.md]
+sources: [lo-trinh.md, lo-trinh-v2.md]
 ---
 
 # Lộ trình thi công & các làn
@@ -54,3 +54,32 @@ Slash command `/sora-new-feature [mã]`: spec → plan → task → implement ch
 Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**, **làn `C` — Component Library (C-01…C-08)**, **làn `S` — Cài đặt (S-01…S-05, S-07, S-08)** và **làn `F` — Đọc file (F-01…F-07)** đã ✅ toàn bộ (xem [[component-library]], [[man-hinh-hoi-dap-cai-dat]]). Làn `M` — Hỏi đáp: **M-01…M-10 đã ✅ toàn bộ**. Làn `D` — Chuyển đổi `.md`: **D-01…D-05 đã ✅ toàn bộ**. Làn `A` — Phân tích: **A-01…A-07 đã ✅ toàn bộ** (`A-05` ghép RAG+file nhỏ vào `SendMessage` thật, kèm khối "các bước xử lý" hiện đúng tiến trình thật thay vì mock — khép lại làn A, xem [[kien-truc-ky-thuat]]). Làn `X` — Hoàn thiện: **X-01, X-02, X-03, X-04 đã ✅ toàn bộ** (`X-02` nối `SoraChatErrorCard` vào state lỗi thật khi gửi câu hỏi, xem [[kien-truc-ky-thuat]]) — khép lại toàn bộ lộ trình gốc `N`...`X`. Làn `R` — Phản hồi vòng 2 (phát sinh từ phản hồi người dùng khi chạy thử app thật, không có trong lộ trình gốc): **R-01…R-15 đã ✅ toàn bộ** (R-07 sửa vị trí khối "đang xử lý"; R-08 render markdown thật cho câu trả lời AI; R-09 sửa bug Vue reactivity khiến streaming không hiện dần; R-10 khoá `height`+`overflow` để sidebar/khung chat cuộn riêng; R-11 xoá `text-align: center` toàn cục sót lại trong `style.css`; R-12 auto-scroll khung chat khi đang stream; R-13 bỏ lựa chọn "chat tự do" tường minh khỏi dropdown file ngữ cảnh; R-14 chuyển sang dialog chọn file native của Wails, không tái hiện được bug gốc trong cloud nhưng vẫn áp dụng fix theo hướng tiêu chí xong; R-15 gom lịch sử hội thoại lên cùng cấp menu chính `AppShell`) — khép lại toàn bộ làn `R`. Xem [[man-hinh-hoi-dap-cai-dat]], [[kien-truc-ky-thuat]]. Danh sách chi tiết luôn tra ở `docs/lo-trinh.md` mục 11 (Checklist tiến độ thi công) và mục 12 (bảng làn `R`).
 
 > **Lưu ý vận hành (2026-12-28)**: `M-09` và `X-01` chạy song song cùng sửa `App.SendMessage` (`app/core/app.go`) — PR #81 (M-09, chèn `system_prompt`) và PR #82 (X-01, đổi kiểu trả về sang `ChatReply`/đếm token) **xung đột khi merge PR thứ hai**, đã resolve thủ công (giữ cả đoạn chèn `system_prompt` đầu `chatHistory` của M-09 và đoạn đổi kiểu trả về `types.ChatReply`/đếm token của X-01). Lượt chạy song song tiếp theo (`A-06`, `A-07`, `M-10`) **không có xung đột file**: chỉ `M-10` sửa `app.go` (ở vùng `SendMessage`, khác vùng `A-06` thêm `AnalyzeHighlights`), `A-06`/`A-07` không đụng nhau trong `internal/analysis` (A-06 thêm file `highlight.go` riêng, A-07 chỉ sửa `prompt.go`).
+
+## Lộ trình v2 (`docs/lo-trinh-v2.md`) — bổ sung, không sửa `lo-trinh.md`
+
+`lo-trinh-v2.md` thêm các làn mới, độc lập về mã với v1, mỗi làn phụ thuộc một số hạng mục `✅` của v1 (chi tiết tra `raw/lo-trinh-v2.md` mục "Phụ thuộc vào lộ trình v1" của từng làn):
+
+| Làn | Phạm vi | Trạng thái (2026-12-30) |
+| --- | --- | --- |
+| `P` — Plugin (Connectors & Skills) | Tool-calling core, CRUD/thực thi Connector, lưu trữ/nạp Skill, màn Plugin | Chưa làm (P-01…P-10) |
+| `W` — Nâng cấp Wails v2→v3 | Tiền đề để dùng package updater chính thức ở làn `U` | ✅ toàn bộ (W-01…W-04) |
+| `U` — Update App | CD build/publish GitHub Actions, kiểm tra + thông báo bản mới (ký Ed25519) | ✅ toàn bộ (U-01…U-07) |
+| `V` — Preview Markdown trong chat | Render `.md` thật (marked+dompurify), file chip gọn + panel xem nội dung, chỉ báo file tường minh từ LLM | ✅ toàn bộ (V-01…V-07) |
+| `H` — Fix tiêu đề hội thoại | Cắt tiêu đề theo rune (không vỡ ký tự có dấu), tiêu đề khung chat theo đúng hội thoại | ✅ toàn bộ (H-01, H-02) |
+| `G` — Fix lệch giao diện (regression sau `R-15`) | Gộp cột "File trong phiên này" vào sidebar chung, ẩn "Lịch sử hội thoại" ở màn khác Hỏi đáp, soát lại layout Cài đặt | 🚧 1/3 — **`G-01` ✅** (gộp file vào `AppShell`), `G-02`/`G-03` chưa làm |
+| `T` — Thu gọn Tray & Thông báo | Thu nhỏ xuống system tray, OS notification khi có trả lời, focus đúng phiên khi click | 🚧 2/7 (`T-01`, `T-02` ✅) |
+| `K` — Crawl URL trong Hỏi đáp | Tự tải nội dung trang web khi câu hỏi có URL, chống SSRF, cache, hiện preview | ✅ toàn bộ (K-01…K-06) |
+| `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
+| `L` — Log request/response LLM | Ghi log mỗi lần gọi `llm.Chat`/`ChatStream` ra file, phục vụ debug | ✅ toàn bộ (L-01) |
+| `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | Chưa làm (PG-01, PG-02) |
+| `RM` — Bỏ tính năng Chỉ số nổi bật | Gỡ `AnalyzeHighlights`/`HighlightResult`/`useHighlights`, giữ nguyên panel xem file | Chưa làm (RM-01) |
+
+### `G-01` — Gộp cột "File trong phiên này" vào sidebar chung
+
+Trước đây `HoiDapView.vue` giữ riêng `<aside class="sora-hoi-dap__sidebar">` làm cột thứ 3 (lệch so với prototype chỉ có 2 cột: sidebar chung + khung chat) — hệ quả của `R-15` khi "Lịch sử hội thoại" được gom lên `AppShell` nhưng khối file vẫn ở lại `HoiDapView`. `G-01` chuyển khối này sang `AppShell.vue` (dưới "Lịch sử hội thoại"), chỉ hiện khi route là `/hoi-dap`:
+
+- `AppShell.vue` gọi thêm 1 instance `useSessionFiles()` độc lập (composable không phải singleton — mỗi lần gọi tạo `ref`+listener riêng) chỉ để hiển thị; `HoiDapView.vue` vẫn giữ instance riêng của nó cho logic chat (`useChat`, `excelFile`, `doneFiles`) — chấp nhận 2 cặp listener cùng nghe 1 event global thay vì refactor sang chia sẻ state qua provide/inject (tránh đổi kiến trúc chỉ để hiển thị 1 danh sách).
+- Khối file dùng lại nguyên `sora-file-chip`, pattern `&__section-label` đã có ở `AppShell`.
+- Spec/plan/test case: `.specify/specs/G-01/`.
+
+Xem [[kien-truc-ky-thuat]] (composable `useSessionFiles`, `AppShell`/`HoiDapView`), [[man-hinh-hoi-dap-cai-dat]] (bố cục màn Hỏi đáp).
