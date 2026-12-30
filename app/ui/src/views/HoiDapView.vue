@@ -12,6 +12,7 @@ import ContextUsageBadge from '../components/ContextUsageBadge.vue'
 import SoraDragOverlay from '../components/sora-drag-overlay/sora-drag-overlay.vue'
 import SoraMarkdownPreview from '../components/sora-markdown-preview/sora-markdown-preview.vue'
 import SoraTabs, { type SoraTabItem } from '../components/sora-tabs/sora-tabs.vue'
+import SoraSpinner from '../components/sora-spinner/sora-spinner.vue'
 import ProcessingSteps from '../components/ProcessingSteps.vue'
 import { useInsightPanel } from '../composables/useInsightPanel'
 import { useFileDragOverlay } from '../composables/useFileDragOverlay'
@@ -130,9 +131,13 @@ const {
   errorKind: chatErrorKind,
   contextUsage,
   processingSteps,
+  hasMore,
+  loadingConversation,
+  loadingMore,
   send,
   retry: retryChat,
   loadConversation,
+  loadMoreHistory,
   reset: resetChat,
 } = useChat(sessionFiles)
 const draft = ref('')
@@ -235,6 +240,20 @@ watch(
   },
 )
 
+// PG-02: cuộn lên đầu khung chat → tải thêm tin nhắn cũ hơn (nếu còn), giữ nguyên vị trí
+// xem hiện tại (không nhảy) bằng cách bù lại đúng phần chiều cao vừa chèn thêm ở trên.
+const NEAR_TOP_PX = 40
+async function onChatScroll() {
+  const el = chatRef.value
+  if (!el || !hasMore.value || loadingMore.value) return
+  if (el.scrollTop > NEAR_TOP_PX) return
+  const scrollTopBefore = el.scrollTop
+  const scrollHeightBefore = el.scrollHeight
+  await loadMoreHistory()
+  await nextTick()
+  el.scrollTop = scrollTopBefore + (el.scrollHeight - scrollHeightBefore)
+}
+
 const { isDragging, onDragEnter, onDragOver, onDragLeave, onDrop } = useFileDragOverlay(uploadFiles)
 
 // R-14: dialog chọn file native của Wails (runtime.OpenMultipleFilesDialog ở Go) thay
@@ -294,7 +313,13 @@ function onModelSelect(id: string) {
         @drop="onDrop"
       >
         <sora-drag-overlay v-if="isDragging" />
-        <div ref="chatRef" class="sora-hoi-dap__chat">
+        <div v-if="loadingConversation" class="sora-hoi-dap__chat-loading">
+          <SoraSpinner />
+        </div>
+        <div v-else ref="chatRef" class="sora-hoi-dap__chat" @scroll="onChatScroll">
+          <div v-if="loadingMore" class="sora-hoi-dap__chat-loading-more">
+            <SoraSpinner />
+          </div>
           <sora-chat-bubble
             v-for="(m, i) in messages"
             :key="m.id !== 0 ? m.id : `tmp-${i}`"
@@ -540,6 +565,19 @@ function onModelSelect(id: string) {
   display: flex;
   flex-direction: column;
   gap: v.$space-7;
+}
+
+.sora-hoi-dap__chat-loading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sora-hoi-dap__chat-loading-more {
+  display: flex;
+  justify-content: center;
+  padding: v.$space-3 0;
 }
 
 .sora-hoi-dap__chat-error {

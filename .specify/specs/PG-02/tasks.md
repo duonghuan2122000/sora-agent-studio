@@ -1,0 +1,7 @@
+# Tasks: PG-02 — FE loading + tải thêm lịch sử khi cuộn lên đầu khung chat
+
+- [X] T001 Thêm state `hasMore`, `loadingConversation`, `loadingMore` + hàm `loadMoreHistory()` vào `app/ui/src/composables/useChat.ts`; `loadConversation` set `loadingConversation`/`hasMore` đúng vòng đời
+- [X] T002 [P] Viết test cho `useChat.ts` (`useChat.spec.ts`): `loadConversation` set `loadingConversation` true→false quanh await, `hasMore` đúng theo response; `loadMoreHistory` gọi đúng `GetConversation(id, beforeMessageID, 20)`, nối đầu danh sách, không gọi khi `hasMore=false` hoặc đang `loadingMore`
+- [X] T003 Sửa `app/ui/src/views/HoiDapView.vue`: hiện `sora-spinner` khi `loadingConversation`, chỉ báo nhỏ khi `loadingMore`, `@scroll` trên `chatRef` gọi `loadMoreHistory()` khi gần đầu, giữ vị trí cuộn sau khi nối tin cũ, không để watch R-12 (auto-scroll-xuống-đáy) chạy nhầm khi tải thêm
+- [X] T004 [P] Viết/sửa test cho `HoiDapView.vue` (`HoiDapView.spec.ts` hoặc file mới): cuộn lên đầu khi `hasMore=true` → gọi `loadMoreHistory`; `hasMore=false` → không gọi; không tự cuộn xuống đáy khi tải thêm tin cũ
+- [X] T005 Chạy `vitest run`, `vue-tsc --noEmit`, `eslint .`; xác nhận trực quan bằng `agent-browser` (loading spinner khi mở hội thoại, chỉ báo tải thêm khi cuộn lên đầu — dùng mock BE tối thiểu hoặc kiểm chứng qua test nếu BE thật không khả thi trong môi trường cloud); ghi `.specify/specs/PG-02/evidence/testcases.md`

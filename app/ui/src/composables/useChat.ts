@@ -52,6 +52,12 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
   const contextUsage = ref<ContextUsage>({ used: 0, total: 0 })
   // A-05: các bước xử lý thật khi câu hỏi có chọn file làm ngữ cảnh — rỗng = không hiện khối bước.
   const processingSteps = ref<ProcessingStep[]>([])
+  // PG-02: còn tin nhắn cũ hơn để tải thêm hay không (theo HasMore của GetConversation, PG-01).
+  const hasMore = ref(false)
+  // PG-02: đang tải nội dung hội thoại được chọn (thay cả khung chat bằng loading state).
+  const loadingConversation = ref(false)
+  // PG-02: đang tải thêm tin nhắn cũ hơn (cuộn lên đầu) — tách riêng để không chặn lẫn nhau.
+  const loadingMore = ref(false)
 
   const offProcessingStep = Events.On(CHAT_PROCESSING_STEP, (ev) => {
     const payload = ev.data as ProcessingStepEvent
@@ -200,19 +206,48 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     }
   }
 
-  /** R-01: tải đúng lịch sử tin nhắn của một hội thoại đã lưu vào khung chat. */
+  /** R-01: tải đúng lịch sử tin nhắn của một hội thoại đã lưu vào khung chat.
+   * PG-02: hiện loading state trong lúc tải (loadingConversation), ghi nhận hasMore để
+   * biết còn tin nhắn cũ hơn có thể tải thêm hay không (loadMoreHistory). */
   async function loadConversation(id: number) {
-    const detail = await GetConversation(id, 0, 0)
-    conversationId.value = detail.conversation.id
-    messages.value = (detail.messages ?? []).map((m) => ({
-      ...m,
-      generatedFile: m.generatedFile ?? undefined,
-      blocks: m.blocks ?? undefined,
-    }))
-    error.value = null
-    errorKind.value = null
-    lastFailed.value = null
-    processingSteps.value = []
+    loadingConversation.value = true
+    try {
+      const detail = await GetConversation(id, 0, 0)
+      conversationId.value = detail.conversation.id
+      messages.value = (detail.messages ?? []).map((m) => ({
+        ...m,
+        generatedFile: m.generatedFile ?? undefined,
+        blocks: m.blocks ?? undefined,
+      }))
+      hasMore.value = detail.hasMore
+      error.value = null
+      errorKind.value = null
+      lastFailed.value = null
+      processingSteps.value = []
+    } finally {
+      loadingConversation.value = false
+    }
+  }
+
+  /** PG-02: cuộn lên đầu khung chat → tải thêm tối đa 20 tin nhắn cũ hơn, nối vào đầu
+   * danh sách hiện có. Không làm gì nếu đang tải, đã hết tin cũ hơn, hoặc chưa có tin
+   * nhắn nào (chưa biết beforeMessageID để tải tiếp). */
+  async function loadMoreHistory() {
+    if (loadingMore.value || !hasMore.value || messages.value.length === 0) return
+    const beforeMessageID = messages.value[0].id
+    loadingMore.value = true
+    try {
+      const detail = await GetConversation(conversationId.value, beforeMessageID, 20)
+      const older = (detail.messages ?? []).map((m) => ({
+        ...m,
+        generatedFile: m.generatedFile ?? undefined,
+        blocks: m.blocks ?? undefined,
+      }))
+      messages.value = [...older, ...messages.value]
+      hasMore.value = detail.hasMore
+    } finally {
+      loadingMore.value = false
+    }
   }
 
   /** R-01: "Phiên hỏi đáp mới" — về khung chat trống, không xoá hội thoại cũ. */
@@ -224,6 +259,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     lastFailed.value = null
     processingSteps.value = []
     contextUsage.value = { used: 0, total: 0 }
+    hasMore.value = false
   }
 
   return {
@@ -234,9 +270,13 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
     errorKind,
     contextUsage,
     processingSteps,
+    hasMore,
+    loadingConversation,
+    loadingMore,
     send,
     retry,
     loadConversation,
+    loadMoreHistory,
     reset,
   }
 }

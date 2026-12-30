@@ -6,6 +6,7 @@ import type { SessionFileItem } from './useSessionFiles'
 
 const sendMessageMock = vi.fn()
 const getOrConvertMock = vi.fn()
+const getConversationMock = vi.fn()
 
 const { listeners } = vi.hoisted(() => ({
   listeners: {} as Record<string, ((...args: unknown[]) => void)[]>,
@@ -26,6 +27,7 @@ vi.mock('@wailsio/runtime', () => ({
 vi.mock('../../bindings/sora-agent-studio/core/app', () => ({
   SendMessage: (...args: unknown[]) => sendMessageMock(...args),
   GetOrConvert: (...args: unknown[]) => getOrConvertMock(...args),
+  GetConversation: (...args: unknown[]) => getConversationMock(...args),
 }))
 
 function emit(event: string, payload: unknown) {
@@ -36,6 +38,7 @@ describe('useChat', () => {
   beforeEach(() => {
     sendMessageMock.mockReset()
     getOrConvertMock.mockReset()
+    getConversationMock.mockReset()
     for (const key of Object.keys(listeners)) delete listeners[key]
   })
 
@@ -275,5 +278,83 @@ describe('useChat', () => {
     emit('chat:stream-chunk', { conversationId: 7, delta: 'rác' })
 
     expect(chat.messages.value[1]).toEqual(message)
+  })
+
+  it('PG-02: loadConversation set loadingConversation true→false quanh await, ghi nhận hasMore', async () => {
+    const { useChat } = await import('./useChat')
+    const conv = { id: 5, title: 'A', createdAt: 'x', updatedAt: 'x' }
+    const msgs: Message[] = [{ id: 21, conversationId: 5, role: 'user', content: 'a', createdAt: 'x' }]
+    let resolveFn!: (v: unknown) => void
+    getConversationMock.mockReturnValue(new Promise((resolve) => { resolveFn = resolve }))
+
+    const chat = useChat()
+    const p = chat.loadConversation(5)
+    expect(chat.loadingConversation.value).toBe(true)
+    resolveFn({ conversation: conv, messages: msgs, hasMore: true })
+    await p
+
+    expect(chat.loadingConversation.value).toBe(false)
+    expect(chat.hasMore.value).toBe(true)
+    expect(chat.messages.value).toHaveLength(1)
+    expect(getConversationMock).toHaveBeenCalledWith(5, 0, 0)
+  })
+
+  it('PG-02: loadMoreHistory gọi đúng beforeMessageID, nối tin cũ vào đầu danh sách', async () => {
+    const { useChat } = await import('./useChat')
+    const conv = { id: 5, title: 'A', createdAt: 'x', updatedAt: 'x' }
+    getConversationMock.mockResolvedValueOnce({
+      conversation: conv,
+      messages: [{ id: 21, conversationId: 5, role: 'user', content: 'tin mới', createdAt: 'x' }],
+      hasMore: true,
+    })
+    const chat = useChat()
+    await chat.loadConversation(5)
+
+    getConversationMock.mockResolvedValueOnce({
+      conversation: conv,
+      messages: [{ id: 10, conversationId: 5, role: 'user', content: 'tin cũ', createdAt: 'x' }],
+      hasMore: false,
+    })
+    await chat.loadMoreHistory()
+
+    expect(getConversationMock).toHaveBeenLastCalledWith(5, 21, 20)
+    expect(chat.messages.value.map((m) => m.id)).toEqual([10, 21])
+    expect(chat.hasMore.value).toBe(false)
+  })
+
+  it('PG-02: loadMoreHistory không gọi API khi hasMore=false', async () => {
+    const { useChat } = await import('./useChat')
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 5, title: 'A', createdAt: 'x', updatedAt: 'x' },
+      messages: [{ id: 21, conversationId: 5, role: 'user', content: 'tin', createdAt: 'x' }],
+      hasMore: false,
+    })
+    const chat = useChat()
+    await chat.loadConversation(5)
+    getConversationMock.mockClear()
+
+    await chat.loadMoreHistory()
+
+    expect(getConversationMock).not.toHaveBeenCalled()
+  })
+
+  it('PG-02: loadMoreHistory không gọi chồng khi đang tải (loadingMore)', async () => {
+    const { useChat } = await import('./useChat')
+    getConversationMock.mockResolvedValueOnce({
+      conversation: { id: 5, title: 'A', createdAt: 'x', updatedAt: 'x' },
+      messages: [{ id: 21, conversationId: 5, role: 'user', content: 'tin', createdAt: 'x' }],
+      hasMore: true,
+    })
+    const chat = useChat()
+    await chat.loadConversation(5)
+
+    let resolveFn!: (v: unknown) => void
+    getConversationMock.mockReturnValueOnce(new Promise((resolve) => { resolveFn = resolve }))
+    const p1 = chat.loadMoreHistory()
+    const p2 = chat.loadMoreHistory()
+    resolveFn({ conversation: { id: 5, title: 'A', createdAt: 'x', updatedAt: 'x' }, messages: [], hasMore: false })
+    await Promise.all([p1, p2])
+
+    expect(getConversationMock).toHaveBeenCalledTimes(2) // 1 lần loadConversation + 1 lần loadMoreHistory (p2 bị chặn)
   })
 })

@@ -71,7 +71,7 @@ Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**,
 | `K` — Crawl URL trong Hỏi đáp | Tự tải nội dung trang web khi câu hỏi có URL, chống SSRF, cache, hiện preview | ✅ toàn bộ (K-01…K-06) |
 | `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
 | `L` — Log request/response LLM | Ghi log mỗi lần gọi `llm.Chat`/`ChatStream` ra file, phục vụ debug | ✅ toàn bộ (L-01) |
-| `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | 🚧 1/2 — **`PG-01` ✅** (BE phân trang), `PG-02` chưa làm (FE loading + tải thêm khi cuộn) |
+| `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | ✅ toàn bộ (PG-01, PG-02) |
 | `RM` — Bỏ tính năng Chỉ số nổi bật | Gỡ `AnalyzeHighlights`/`HighlightResult`/`useHighlights`, giữ nguyên panel xem file | Chưa làm (RM-01) |
 
 ### `G-01` — Gộp cột "File trong phiên này" vào sidebar chung
@@ -101,3 +101,16 @@ Soát `CaiDatView.vue` so với `prototype/Settings.dc.html` sau khi `G-01`/`G-0
 **Quyết định kỹ thuật quan trọng — tách 2 tầng để tránh hồi quy ngữ cảnh gửi model**: `App.GetConversation` (tầng IPC công khai, `app/core/app.go`) luôn ép `limit = 20` khi FE gọi với `limit <= 0` — khớp tiêu chí "API công khai mặc định trả 20 message gần nhất". Nhưng call site **nội bộ** trong luồng `SendMessage` (build ngữ cảnh lịch sử gửi cho model trả lời) gọi thẳng `a.history.GetConversation(id, 0, 0)` — `limit=0` ở tầng repository nghĩa là "không giới hạn" — nên model vẫn nhận toàn bộ lịch sử hội thoại như trước `PG-01`, không bị cắt còn 20 tin nhắn gần nhất (tránh hồi quy chất lượng trả lời khi hội thoại dài). Đây là lý do `limit` có 2 tầng ý nghĩa khác nhau (repository: "0 = không giới hạn"; App/IPC: "0 = mặc định 20") — cố ý, ghi rõ trong code comment và `plan.md`.
 
 FE (`app/ui/src/composables/useChat.ts`, `loadConversation`) đổi lời gọi thành `GetConversation(id, 0, 0)` — chỉ để khớp chữ ký IPC mới, chưa có UX tải thêm khi cuộn (đó là `PG-02`). Bindings Wails phải regenerate lại (`wails3 generate bindings`) vì đổi chữ ký `App.GetConversation`. Spec/plan/test case: `.specify/specs/PG-01/`.
+
+### `PG-02` — FE loading + tự động tải thêm khi cuộn lên đầu khung chat
+
+Hoàn thiện UX phân trang ở `useChat.ts`/`HoiDapView.vue`, dùng `HasMore` từ `PG-01`:
+
+- `useChat.ts` thêm `hasMore`, `loadingConversation` (đang mở hội thoại), `loadingMore` (đang tải thêm tin cũ), và `loadMoreHistory()` — gọi `GetConversation(conversationId, beforeMessageID, 20)` với `beforeMessageID = messages.value[0].id` (tin nhắn cũ nhất đang có), nối kết quả vào **đầu** `messages.value`. Tự chặn gọi chồng (return sớm nếu `loadingMore`/`!hasMore`/chưa có tin nhắn nào).
+- `HoiDapView.vue`: `v-if="loadingConversation"` hiện `SoraSpinner` thay cả khung chat (component có sẵn từ Component Library, lần đầu được dùng thật trong code); `v-if="loadingMore"` hiện spinner nhỏ ở đầu danh sách (không thay cả khung).
+- **Giữ vị trí cuộn khi tải thêm (kỹ thuật chuẩn cho "infinite scroll lên trên")**: `@scroll` trên `chatRef`, khi `scrollTop <= 40px` và còn `hasMore` → lưu `scrollTopBefore`/`scrollHeightBefore`, gọi `loadMoreHistory()`, `await nextTick()`, rồi `scrollTop = scrollTopBefore + (scrollHeightAfter - scrollHeightBefore)` — bù đúng phần chiều cao vừa chèn thêm ở trên để điểm đang xem không nhảy.
+- **Không xung đột với watch tự-cuộn-xuống-đáy của R-12**: watch đó kiểm `isNearBottom(el)` (đọc `scrollTop` hiện tại) trước khi quyết định cuộn xuống — khi người dùng đang ở đầu khung chat (not near bottom) để trigger tải thêm, điều kiện này tự nhiên là `false` nên R-12 không chạy nhầm; không cần thêm cờ loại trừ nào khác.
+- Test (`useChat.spec.ts`, `HoiDapView.spec.ts`) xác nhận bằng promise trì hoãn (giữ `GetConversation` chưa resolve) để quan sát đúng trạng thái loading trung gian — jsdom không tính layout thật (`scrollHeight`/`clientHeight` luôn 0), nên không kiểm tra giữ-vị-trí-cuộn bằng pixel thật được; xác nhận qua test gọi đúng API + hiển thị đúng state, phần hành vi cuộn thật để lại cho đối chiếu bằng mắt khi có BE thật.
+- Spec/plan/test case: `.specify/specs/PG-02/`.
+
+**Làn `PG` hoàn tất toàn bộ (PG-01, PG-02)** sau mục này.
