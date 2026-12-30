@@ -202,7 +202,7 @@ export function useChat(sessionFiles: Ref<SessionFileItem[]> = ref([])) {
 
   /** R-01: tải đúng lịch sử tin nhắn của một hội thoại đã lưu vào khung chat. */
   async function loadConversation(id: number) {
-    const detail = await GetConversation(id)
+    const detail = await GetConversation(id, 0, 0)
     conversationId.value = detail.conversation.id
     messages.value = (detail.messages ?? []).map((m) => ({
       ...m,

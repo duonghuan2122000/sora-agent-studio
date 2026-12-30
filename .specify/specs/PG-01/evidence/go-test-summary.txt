@@ -1,0 +1,20 @@
+=== RUN   TestParseMessageContentDuLieuHong
+--- PASS: TestParseMessageContentDuLieuHong (0.00s)
+=== RUN   TestSerializeThenParseRoundtrip
+--- PASS: TestSerializeThenParseRoundtrip (0.00s)
+=== RUN   TestCreateAndListConversations
+--- PASS: TestCreateAndListConversations (0.00s)
+=== RUN   TestGetConversationByID
+--- PASS: TestGetConversationByID (0.00s)
+=== RUN   TestGetConversationNotFound
+--- PASS: TestGetConversationNotFound (0.00s)
+=== RUN   TestSaveMessageAppendsAndOrders
+--- PASS: TestSaveMessageAppendsAndOrders (0.00s)
+=== RUN   TestSaveMessageNotFound
+--- PASS: TestSaveMessageNotFound (0.00s)
+=== RUN   TestGetConversationPaginated
+--- PASS: TestGetConversationPaginated (0.00s)
+=== RUN   TestGetConversationPaginatedUnderLimit
+--- PASS: TestGetConversationPaginatedUnderLimit (0.00s)
+PASS
+ok  	sora-agent-studio/core/internal/history	(cached)

@@ -175,9 +175,14 @@ func (a *App) ListConversations() ([]types.Conversation, error) {
 	return a.history.ListConversations()
 }
 
-// GetConversation trả về một phiên hội thoại cùng toàn bộ message của nó theo id.
-func (a *App) GetConversation(id int64) (types.ConversationDetail, error) {
-	detail, err := a.history.GetConversation(id)
+// GetConversation trả về một phiên hội thoại cùng message của nó theo id, phân trang
+// theo thời gian gần nhất trước (PG-01): mặc định 20 message gần nhất khi limit <= 0;
+// truyền beforeMessageID (id message cũ nhất đã có) để lấy tiếp trang cũ hơn.
+func (a *App) GetConversation(id int64, beforeMessageID int64, limit int) (types.ConversationDetail, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	detail, err := a.history.GetConversation(id, beforeMessageID, limit)
 	if err != nil {
 		return types.ConversationDetail{}, err
 	}
@@ -332,7 +337,9 @@ func (a *App) SendMessage(conversationID int64, content string, fileID int64) (t
 		}
 	}
 
-	detail, err := a.history.GetConversation(userMsg.ConversationID)
+	// PG-01: limit=0 ở tầng repository nghĩa là không giới hạn — giữ nguyên toàn bộ lịch sử
+	// làm ngữ cảnh gửi model, không bị cắt theo trang 20 tin (đó chỉ áp dụng ở IPC công khai).
+	detail, err := a.history.GetConversation(userMsg.ConversationID, 0, 0)
 	if err != nil {
 		return types.ChatReply{}, err
 	}

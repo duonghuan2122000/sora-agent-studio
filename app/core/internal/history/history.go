@@ -62,18 +62,37 @@ func (r *Repository) ListConversations() ([]types.Conversation, error) {
 	return result, nil
 }
 
-// GetConversation trả về một conversation cùng toàn bộ message của nó (theo thời gian tăng dần).
+// GetConversation trả về một conversation cùng message của nó (theo thời gian tăng dần).
 // Trả về ErrNotFound nếu id không tồn tại.
-func (r *Repository) GetConversation(id int64) (types.ConversationDetail, error) {
+//
+// limit <= 0: không giới hạn, trả về toàn bộ message (hành vi cũ — dùng cho luồng nội bộ
+// cần toàn bộ lịch sử, như build ngữ cảnh gửi model ở SendMessage, PG-01/FR-005).
+// limit > 0: phân trang — trả về tối đa limit message gần nhất (hoặc gần nhất trước
+// beforeMessageID nếu beforeMessageID > 0), kèm HasMore báo còn message cũ hơn hay không.
+func (r *Repository) GetConversation(id int64, beforeMessageID int64, limit int) (types.ConversationDetail, error) {
 	conv, err := r.getConversation(id)
 	if err != nil {
 		return types.ConversationDetail{}, err
 	}
 
-	rows, err := r.db.Query(`
-		SELECT id, conversation_id, role, content, created_at
-		FROM messages WHERE conversation_id = ? ORDER BY id ASC
-	`, id)
+	var rows *sql.Rows
+	switch {
+	case limit <= 0:
+		rows, err = r.db.Query(`
+			SELECT id, conversation_id, role, content, created_at
+			FROM messages WHERE conversation_id = ? ORDER BY id ASC
+		`, id)
+	case beforeMessageID > 0:
+		rows, err = r.db.Query(`
+			SELECT id, conversation_id, role, content, created_at
+			FROM messages WHERE conversation_id = ? AND id < ? ORDER BY id DESC LIMIT ?
+		`, id, beforeMessageID, limit+1)
+	default:
+		rows, err = r.db.Query(`
+			SELECT id, conversation_id, role, content, created_at
+			FROM messages WHERE conversation_id = ? ORDER BY id DESC LIMIT ?
+		`, id, limit+1)
+	}
 	if err != nil {
 		return types.ConversationDetail{}, fmt.Errorf("truy vấn messages: %w", err)
 	}
@@ -91,7 +110,18 @@ func (r *Repository) GetConversation(id int64) (types.ConversationDetail, error)
 		return types.ConversationDetail{}, fmt.Errorf("đọc messages: %w", err)
 	}
 
-	return types.ConversationDetail{Conversation: conv, Messages: messages}, nil
+	hasMore := false
+	if limit > 0 {
+		hasMore = len(messages) > limit
+		if hasMore {
+			messages = messages[:limit]
+		}
+		for i, j := 0, len(messages)-1; i < j; i, j = i+1, j-1 {
+			messages[i], messages[j] = messages[j], messages[i]
+		}
+	}
+
+	return types.ConversationDetail{Conversation: conv, Messages: messages, HasMore: hasMore}, nil
 }
 
 // SaveMessage thêm một message vào conversation, cập nhật updated_at của conversation,

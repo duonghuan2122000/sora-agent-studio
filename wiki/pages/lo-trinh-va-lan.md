@@ -71,7 +71,7 @@ Tính đến lần ingest gần nhất (2026-12-28): **Đợt 0 (N-01…N-07)**,
 | `K` — Crawl URL trong Hỏi đáp | Tự tải nội dung trang web khi câu hỏi có URL, chống SSRF, cache, hiện preview | ✅ toàn bộ (K-01…K-06) |
 | `V2` — Content message có cấu trúc | Đổi `content` sang mảng `MessageBlock` (JSON) thay marker-in-text, fallback khi LLM trả sai định dạng | ✅ toàn bộ (V2-01…V2-03) |
 | `L` — Log request/response LLM | Ghi log mỗi lần gọi `llm.Chat`/`ChatStream` ra file, phục vụ debug | ✅ toàn bộ (L-01) |
-| `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | Chưa làm (PG-01, PG-02) |
+| `PG` — Phân trang tin nhắn | `GetConversation` tải 20 message gần nhất + `HasMore`, tải thêm khi cuộn lên đầu | 🚧 1/2 — **`PG-01` ✅** (BE phân trang), `PG-02` chưa làm (FE loading + tải thêm khi cuộn) |
 | `RM` — Bỏ tính năng Chỉ số nổi bật | Gỡ `AnalyzeHighlights`/`HighlightResult`/`useHighlights`, giữ nguyên panel xem file | Chưa làm (RM-01) |
 
 ### `G-01` — Gộp cột "File trong phiên này" vào sidebar chung
@@ -93,3 +93,11 @@ Xem [[kien-truc-ky-thuat]] (composable `useSessionFiles`, `AppShell`/`HoiDapView
 Soát `CaiDatView.vue` so với `prototype/Settings.dc.html` sau khi `G-01`/`G-02` đổi sidebar chung: bố cục 1 cột, `max-width: 900px`, padding `36px 44px`, khối "Kết nối đã lưu" dạng card viền nhấn cho kết nối mặc định — tất cả **đã đúng từ trước**, không cần sửa. Lỗi thực tế phát hiện khi soát: `.sora-view--cai-dat` không có `min-height: 0`/`overflow-y: auto`, trong khi khung cha `.sora-app-shell__content` (`AppShell.vue`) đã khoá `overflow: hidden` (theo quy ước R-10) — trên màn hình thấp, nội dung form dài hơn vùng hiển thị bị **cắt mất hoàn toàn, không cuộn được** (xác nhận bằng `agent-browser eval` đo `scrollHeight`/`clientHeight` thật, không chỉ nhìn ảnh tĩnh). Sửa bằng cách thêm `min-height: 0; overflow-y: auto;` vào `.sora-view--cai-dat`, đúng pattern R-10 đã áp dụng ở `HoiDapView`/`AppShell`. Test CSS mới: `CaiDatView.layout.spec.ts` (cùng kiểu với `HoiDapView.layout.spec.ts`). Spec/plan/test case: `.specify/specs/G-03/`.
 
 **Làn `G` hoàn tất toàn bộ (G-01, G-02, G-03)** sau mục này.
+
+### `PG-01` — BE phân trang GetConversation
+
+Đổi hẳn `Repository.GetConversation` (`app/core/internal/history/history.go`) sang nhận `beforeMessageID int64, limit int` thay vì chỉ `id int64`: `limit <= 0` → không giới hạn (lấy hết, thứ tự tăng dần ASC — giữ nguyên hành vi cũ); `limit > 0` → lấy `limit+1` dòng mới nhất (DESC, có điều kiện `id < beforeMessageID` nếu đã truyền), tính `HasMore` (còn dư 1 dòng), cắt về đúng `limit`, đảo lại thành thứ tự tăng dần. Thêm field `HasMore bool` vào `types.ConversationDetail` (mirror `app/ui/src/shared/types.ts`).
+
+**Quyết định kỹ thuật quan trọng — tách 2 tầng để tránh hồi quy ngữ cảnh gửi model**: `App.GetConversation` (tầng IPC công khai, `app/core/app.go`) luôn ép `limit = 20` khi FE gọi với `limit <= 0` — khớp tiêu chí "API công khai mặc định trả 20 message gần nhất". Nhưng call site **nội bộ** trong luồng `SendMessage` (build ngữ cảnh lịch sử gửi cho model trả lời) gọi thẳng `a.history.GetConversation(id, 0, 0)` — `limit=0` ở tầng repository nghĩa là "không giới hạn" — nên model vẫn nhận toàn bộ lịch sử hội thoại như trước `PG-01`, không bị cắt còn 20 tin nhắn gần nhất (tránh hồi quy chất lượng trả lời khi hội thoại dài). Đây là lý do `limit` có 2 tầng ý nghĩa khác nhau (repository: "0 = không giới hạn"; App/IPC: "0 = mặc định 20") — cố ý, ghi rõ trong code comment và `plan.md`.
+
+FE (`app/ui/src/composables/useChat.ts`, `loadConversation`) đổi lời gọi thành `GetConversation(id, 0, 0)` — chỉ để khớp chữ ký IPC mới, chưa có UX tải thêm khi cuộn (đó là `PG-02`). Bindings Wails phải regenerate lại (`wails3 generate bindings`) vì đổi chữ ký `App.GetConversation`. Spec/plan/test case: `.specify/specs/PG-01/`.

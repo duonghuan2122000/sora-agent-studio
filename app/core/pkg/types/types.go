@@ -69,6 +69,7 @@ type Message struct {
 type ConversationDetail struct {
 	Conversation Conversation `json:"conversation"`
 	Messages     []Message    `json:"messages"`
+	HasMore      bool         `json:"hasMore"`
 }
 
 // ContextUsage mô tả số token đã dùng/tổng số token khả dụng của model đang chọn,

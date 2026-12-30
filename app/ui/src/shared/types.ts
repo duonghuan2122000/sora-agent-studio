@@ -67,6 +67,7 @@ export interface Message {
 export interface ConversationDetail {
   conversation: Conversation;
   messages: Message[];
+  hasMore: boolean;
 }
 
 /**
